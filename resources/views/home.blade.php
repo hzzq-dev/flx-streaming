@@ -205,25 +205,63 @@
   @endphp
 
   <!-- Navbar Superior -->
-  <header class="sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
+  @php
+    $hdrTheme = is_array($settings->theme_settings ?? null)
+        ? $settings->theme_settings
+        : (json_decode((string) ($settings->theme_settings ?? "{}"), true) ?: []);
+    $hdrCfg = is_array($hdrTheme["header_menu"] ?? null) ? $hdrTheme["header_menu"] : [];
+    $hdrUseCustom = (bool) ($hdrCfg["use_custom_items"] ?? false);
+    $hdrCollapseMobile = (bool) ($hdrCfg["collapse_nav_on_mobile_scroll"] ?? true);
+    $hdrItems = is_array($hdrCfg["items"] ?? null) ? $hdrCfg["items"] : [];
+  @endphp
+
+  <style>
+    @media (max-width: 767px) {
+      header#flx-main-header.flx-mobile-scroll-collapse.is-scrolled nav.flx-mobile-cat-nav {
+        display: none !important;
+      }
+    }
+  </style>
+
+  <header id="flx-main-header" class="{{ $hdrCollapseMobile ? 'flx-mobile-scroll-collapse' : '' }} sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
     <div class="px-4 md:px-14 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-6 md:gap-8 min-w-0">
         <a href="{{ route('home') }}" class="text-2xl font-black tracking-wider text-red-600 shrink-0">FLUXO</a>
 
         <nav class="hidden md:flex items-center gap-2 text-sm text-[#5c574e] dark:text-gray-300">
-          <a href="{{ route('home') }}" class="bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition">
-            Início
-          </a>
-          <a href="{{ route('audio.index') }}"
-             class="inline-flex items-center gap-1.5 hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
-            <span class="w-2 h-2 rounded-full bg-red-600"></span>
-            <span>Rádios</span>
-          </a>
-          @foreach($safeCategories as $cat)
-            <a href="#cat-{{ $cat->slug }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
-              {{ $cat->name }}
+          @if($hdrUseCustom && count($hdrItems) > 0)
+            @foreach($hdrItems as $item)
+              @php
+                $lbl = (string) ($item["label"] ?? "Item");
+                $url = (string) ($item["url"] ?? "/");
+                $dot = trim((string) ($item["dot_color"] ?? ""));
+                $newTab = (bool) ($item["new_tab"] ?? false);
+                $pill = (bool) ($item["active_pill"] ?? false);
+              @endphp
+              <a href="{{ $url }}"
+                 @if($newTab) target="_blank" rel="noopener noreferrer" @endif
+                 class="{{ $pill ? 'bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition whitespace-nowrap inline-flex items-center gap-1.5' : 'inline-flex items-center gap-1.5 hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap' }}">
+                @if($dot !== "")
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ e($dot) }};"></span>
+                @endif
+                <span>{{ $lbl }}</span>
+              </a>
+            @endforeach
+          @else
+            <a href="{{ route('home') }}" class="bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition">
+              Início
             </a>
-          @endforeach
+            <a href="{{ route('audio.index') }}"
+               class="inline-flex items-center gap-1.5 hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
+              <span class="w-2 h-2 rounded-full bg-red-600"></span>
+              <span>Rádios</span>
+            </a>
+            @foreach($safeCategories as $cat)
+              <a href="#cat-{{ $cat->slug }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
+                {{ $cat->name }}
+              </a>
+            @endforeach
+          @endif
         </nav>
       </div>
 
@@ -323,9 +361,29 @@
       </div>
     </div>
 
-    <!-- Pílulas de Categorias no Mobile -->
-    @if($hasCategories)
-      <nav class="md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
+    <!-- Pílulas de Navegação no Mobile -->
+    @if($hdrUseCustom && count($hdrItems) > 0)
+      <nav class="flx-mobile-cat-nav md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
+        @foreach($hdrItems as $item)
+          @php
+            $lbl = (string) ($item["label"] ?? "Item");
+            $url = (string) ($item["url"] ?? "/");
+            $dot = trim((string) ($item["dot_color"] ?? ""));
+            $newTab = (bool) ($item["new_tab"] ?? false);
+            $pill = (bool) ($item["active_pill"] ?? false);
+          @endphp
+          <a href="{{ $url }}"
+             @if($newTab) target="_blank" rel="noopener noreferrer" @endif
+             class="{{ $pill ? 'shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full' : 'shrink-0 inline-flex items-center gap-1.5 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition' }}">
+            @if($dot !== "")
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ e($dot) }};"></span>
+            @endif
+            <span>{{ $lbl }}</span>
+          </a>
+        @endforeach
+      </nav>
+    @elseif($hasCategories)
+      <nav class="flx-mobile-cat-nav md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
         <a href="{{ route('home') }}" class="shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full">
           Início
         </a>
@@ -342,6 +400,26 @@
       </nav>
     @endif
   </header>
+
+  <script>
+    (function () {
+      const hdr = document.getElementById("flx-main-header");
+      if (!hdr || !hdr.classList.contains("flx-mobile-scroll-collapse")) return;
+
+      const onScroll = () => {
+        if (window.innerWidth >= 768) {
+          hdr.classList.remove("is-scrolled");
+          return;
+        }
+        const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        hdr.classList.toggle("is-scrolled", y > 60);
+      };
+
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
 @include('partials.hub-menu')
 
   @if(session('error'))
