@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+
+class HeroBanner extends Model
+{
+    protected $fillable = [
+        'title',
+        'headline',
+        'subtitle',
+        'highlight_label',
+        'cta_label',
+        'cta_url',
+        'footnote_top',
+        'footnote_bottom',
+        'background_image',
+        'bg_color_from',
+        'bg_color_to',
+        'video_ids',
+        'is_active',
+        'sort_order',
+    ];
+
+    protected $casts = [
+        'video_ids' => 'array',
+        'is_active' => 'boolean',
+        'sort_order' => 'integer',
+    ];
+
+    public function getBackgroundSrcAttribute(): ?string
+    {
+        if (! $this->background_image) {
+            return null;
+        }
+
+        if (str_starts_with($this->background_image, 'http') || str_starts_with($this->background_image, '/')) {
+            return $this->background_image;
+        }
+
+        return '/storage/' . ltrim($this->background_image, '/');
+    }
+
+    public function resolveVideos(?User $user): Collection
+    {
+        $ids = collect($this->video_ids ?? [])->map(fn ($id) => (int) $id)->filter()->take(3);
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        $videos = Video::whereIn('id', $ids)
+            ->where('is_published', true)
+            ->visibleForUser($user)
+            ->with('category')
+            ->get()
+            ->keyBy('id');
+
+        return $ids->map(fn ($id) => $videos->get($id))->filter()->values();
+    }
+}

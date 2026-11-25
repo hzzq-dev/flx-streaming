@@ -1,0 +1,36 @@
+@if(filled($settings->ga_measurement_id))
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ trim($settings->ga_measurement_id) }}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', @json(trim($settings->ga_measurement_id)));
+  </script>
+@endif
+
+@if($settings->ads_enabled && filled($settings->ads_head_code))
+  <!-- Segmentação automática para o GAM (GPT) -->
+  <script>
+    window.googletag = window.googletag || { cmd: [] };
+    googletag.cmd.push(function () {
+      @if(isset($video))
+        googletag.pubads().setTargeting('PAGINA', 'assistir');
+        @if($video->category)
+          googletag.pubads().setTargeting('categorias', @json($video->category->slug));
+        @endif
+        googletag.pubads().setTargeting('VIDEO', @json($video->slug));
+      @else
+        googletag.pubads().setTargeting('PAGINA', 'home');
+      @endif
+    });
+  </script>
+
+  <!-- Publicidade Head (GAM / AdSense) -->
+  {!! $settings->ads_head_code !!}
+@endif
+
+@if(filled($settings->custom_head_scripts))
+  <!-- Scripts Customizados -->
+  {!! $settings->custom_head_scripts !!}
+@endif

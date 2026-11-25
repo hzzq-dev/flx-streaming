@@ -1,0 +1,577 @@
+@php
+    $audioBarSettings = $settings ?? \App\Models\SiteSetting::current();
+    $audioBarIsVip = auth()->check() && auth()->user()->isVipActive();
+    $audioBarShowAds = (bool) ($audioBarSettings->ads_enabled ?? false) && ! $audioBarIsVip;
+    $audioBarAdCode = $audioBarSettings->ad_audio_bar_code ?? null;
+    $gamAudioVastUrl = $audioBarShowAds ? trim((string) ($audioBarSettings->gam_audio_vast_url ?? '')) : '';
+@endphp
+
+@if($audioBarShowAds && filled($gamAudioVastUrl))
+    <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js" async></script>
+@endif
+
+<style>
+    #flx-audio-ad-slot {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        min-width: 320px;
+        max-width: 468px;
+        height: 60px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed rgba(255, 255, 255, 0.12);
+        padding: 0 6px;
+        flex-shrink: 0;
+    }
+    @media (min-width: 1024px) {
+        #flx-audio-ad-slot.is-visible {
+            display: flex;
+        }
+    }
+    #flx-audio-ad-gam-companion img,
+    #flx-audio-ad-gam-companion iframe {
+        max-width: 468px;
+        max-height: 60px;
+        display: block;
+    }
+</style>
+
+<div id="flx-audio-bar" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999; background:rgba(15,17,23,0.97); backdrop-filter:blur(12px); border-top:1px solid rgba(255,255,255,0.12); color:#fff; padding:10px 20px; box-shadow:0 -10px 30px rgba(0,0,0,0.6);">
+    <div style="max-width:1280px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+        {{-- Info da faixa / anúncio --}}
+        <div style="display:flex; align-items:center; gap:12px; min-width:220px; flex:1;">
+            <img id="flx-audio-cover" src="" alt="" style="width:48px; height:48px; border-radius:8px; object-fit:cover; background:#1f2430; display:none;">
+            <div style="min-width:0;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
+                    <span id="flx-audio-badge" style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:2px 8px; border-radius:999px; background:#e11d48; color:#fff;">
+                        AO VIVO
+                    </span>
+                    <span id="flx-audio-station" style="font-size:12px; color:#9ca3af; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+                </div>
+                <div id="flx-audio-title" style="font-size:14px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    Selecione uma emissora ou episódio
+                </div>
+                <a id="flx-audio-ad-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none; font-size:12px; color:#fbbf24; text-decoration:underline; margin-top:2px;">
+                    Saiba mais sobre o anunciante →
+                </a>
+            </div>
+        </div>
+
+        {{-- Slot de Publicidade (Banner fixo ou Companion do GAM / Pre-roll local) --}}
+        @if($audioBarShowAds)
+            <div id="flx-audio-ad-slot" class="{{ filled($audioBarAdCode) ? 'is-visible' : '' }}">
+                <div id="flx-audio-ad-default" style="display:flex; align-items:center; justify-content:center; width:100%; height:100%;">
+                    @if(filled($audioBarAdCode))
+                        {!! $audioBarAdCode !!}
+                    @endif
+                </div>
+
+                <div id="flx-audio-ad-gam-companion" style="display:none; align-items:center; justify-content:center; width:100%; height:100%;"></div>
+
+                <a id="flx-audio-ad-companion" href="#" target="_blank" rel="noopener noreferrer"
+                   style="display:none; align-items:center; justify-content:space-between; gap:10px; width:100%; height:100%; padding:0 8px; text-decoration:none; color:#fff;">
+                    <div style="min-width:0;">
+                        <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#fbbf24;">Publicidade</div>
+                        <div id="flx-audio-ad-companion-title" style="font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+                    </div>
+                    <span style="font-size:11px; font-weight:700; background:#fbbf24; color:#0f1117; padding:4px 10px; border-radius:999px; white-space:nowrap;">
+                        Saiba mais →
+                    </span>
+                </a>
+            </div>
+        @endif
+
+        {{-- Controles principais --}}
+        <div style="display:flex; align-items:center; gap:12px; flex:1; justify-content:center; min-width:260px;">
+            <button id="flx-audio-playpause" type="button" style="width:40px; height:40px; border-radius:999px; border:none; background:#fff; color:#0f1117; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+                ❚❚
+            </button>
+
+            <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:360px;">
+                <span id="flx-audio-current" style="font-size:11px; color:#9ca3af; min-width:36px; text-align:right;">0:00</span>
+                <input id="flx-audio-seek" type="range" min="0" max="100" value="0" style="flex:1; accent-color:#e11d48; cursor:pointer;">
+                <span id="flx-audio-duration" style="font-size:11px; color:#9ca3af; min-width:36px;">AO VIVO</span>
+            </div>
+
+            <button id="flx-audio-skip" type="button" style="display:none; padding:6px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.1); color:#fff; font-size:12px; font-weight:600; cursor:pointer;">
+                Pular anúncio
+            </button>
+        </div>
+
+        {{-- Volume e Fechar --}}
+        <div style="display:flex; align-items:center; gap:10px; justify-content:flex-end;">
+            <span style="font-size:13px; color:#9ca3af;">🔊</span>
+            <input id="flx-audio-volume" type="range" min="0" max="1" step="0.05" value="1" style="width:80px; accent-color:#fff; cursor:pointer;">
+            <button id="flx-audio-close" type="button" title="Fechar player" style="background:transparent; border:none; color:#9ca3af; font-size:18px; cursor:pointer; padding:4px 8px;">✕</button>
+        </div>
+    </div>
+
+    <div id="flx-ima-ad-container" style="position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none;"></div>
+    <audio id="flx-audio-element" preload="none" crossorigin="anonymous"></audio>
+</div>
+
+<script>
+(function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+    const gamVastTemplate = @json($gamAudioVastUrl);
+    const showAds = @json($audioBarShowAds);
+    const hasDefaultAd = @json(filled($audioBarAdCode));
+
+    const bar = document.getElementById('flx-audio-bar');
+    const audio = document.getElementById('flx-audio-element');
+    const imaContainer = document.getElementById('flx-ima-ad-container');
+    const coverEl = document.getElementById('flx-audio-cover');
+    const badgeEl = document.getElementById('flx-audio-badge');
+    const stationEl = document.getElementById('flx-audio-station');
+    const titleEl = document.getElementById('flx-audio-title');
+    const adLinkEl = document.getElementById('flx-audio-ad-link');
+    const adSlotEl = document.getElementById('flx-audio-ad-slot');
+    const adDefaultEl = document.getElementById('flx-audio-ad-default');
+    const adGamCompanionEl = document.getElementById('flx-audio-ad-gam-companion');
+    const adCompanionEl = document.getElementById('flx-audio-ad-companion');
+    const adCompanionTitleEl = document.getElementById('flx-audio-ad-companion-title');
+    const playPauseBtn = document.getElementById('flx-audio-playpause');
+    const seekEl = document.getElementById('flx-audio-seek');
+    const currentEl = document.getElementById('flx-audio-current');
+    const durationEl = document.getElementById('flx-audio-duration');
+    const skipBtn = document.getElementById('flx-audio-skip');
+    const volumeEl = document.getElementById('flx-audio-volume');
+    const closeBtn = document.getElementById('flx-audio-close');
+
+    let pendingMainTrack = null;
+    let activePreroll = null;
+    let isPlayingPreroll = false;
+    let isPlayingGamAd = false;
+    let gamPaused = false;
+    let imaDisplayContainer = null;
+    let imaAdsLoader = null;
+    let imaAdsManager = null;
+    let gamCountdownTimer = null;
+    let activeStationId = null;
+    let heartbeatTimer = null;
+
+    function getListenerKey() {
+        try {
+            let key = localStorage.getItem('flx_listener_key');
+            if (!key) {
+                key = 'lst_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+                localStorage.setItem('flx_listener_key', key);
+            }
+            return key;
+        } catch (e) {
+            return 'lst_mem_' + Date.now().toString(36);
+        }
+    }
+
+    function sendStationHeartbeat() {
+        if (!activeStationId || isPlayingGamAd || isPlayingPreroll || audio.paused || audio.ended) {
+            return;
+        }
+
+        postJson('{{ route('audio.heartbeat') }}', {
+            station_id: activeStationId,
+            listener_key: getListenerKey(),
+        });
+    }
+
+    function stopHeartbeatLoop() {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+    }
+
+    function startHeartbeatLoop() {
+        stopHeartbeatLoop();
+        if (!activeStationId) return;
+        sendStationHeartbeat();
+        heartbeatTimer = setInterval(sendStationHeartbeat, 25000);
+    }
+
+    function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function postJson(url, body = {}) {
+        return fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify(body),
+        }).catch(() => {});
+    }
+
+    function destroyGamManager() {
+        clearInterval(gamCountdownTimer);
+        gamCountdownTimer = null;
+        isPlayingGamAd = false;
+        gamPaused = false;
+        if (imaAdsManager) {
+            try { imaAdsManager.destroy(); } catch (e) {}
+            imaAdsManager = null;
+        }
+    }
+
+    function resetAdSlot() {
+        if (!adSlotEl) return;
+        if (adCompanionEl) adCompanionEl.style.display = 'none';
+        if (adGamCompanionEl) {
+            adGamCompanionEl.innerHTML = '';
+            adGamCompanionEl.style.display = 'none';
+        }
+        if (adDefaultEl) adDefaultEl.style.display = hasDefaultAd ? 'flex' : 'none';
+        adSlotEl.classList.toggle('is-visible', hasDefaultAd);
+    }
+
+    function buildGamVastUrl() {
+        let url = gamVastTemplate.replace(/\[placeholder\]/gi, encodeURIComponent(window.location.href));
+        const ts = String(Date.now());
+        if (/[?&]correlator=($|&)/.test(url)) {
+            url = url.replace(/([?&]correlator=)($|&)/, '$1' + ts + '$2');
+        } else if (!/[?&]correlator=/.test(url)) {
+            url += (url.includes('?') ? '&' : '?') + 'correlator=' + ts;
+        }
+        return url;
+    }
+
+    function startMainTrack(track) {
+        destroyGamManager();
+        stopHeartbeatLoop();
+        isPlayingPreroll = false;
+        activePreroll = null;
+        activeStationId = (track.kind === 'station' && track.id) ? Number(track.id) : null;
+        skipBtn.style.display = 'none';
+        adLinkEl.style.display = 'none';
+        resetAdSlot();
+
+        badgeEl.textContent = track.kind === 'station' ? 'AO VIVO' : 'PODCAST / ÁUDIO';
+        badgeEl.style.background = track.kind === 'station' ? '#e11d48' : '#2563eb';
+        stationEl.textContent = track.stationName || '';
+        titleEl.textContent = track.title || '';
+
+        if (track.cover) {
+            coverEl.src = track.cover;
+            coverEl.style.display = 'block';
+        } else {
+            coverEl.style.display = 'none';
+        }
+
+        seekEl.disabled = track.kind === 'station';
+        seekEl.value = 0;
+        durationEl.textContent = track.kind === 'station' ? 'AO VIVO' : '0:00';
+
+        audio.src = track.audioUrl;
+        audio.volume = Number(volumeEl.value);
+        audio.play().catch(() => {});
+
+        if (activeStationId) {
+            startHeartbeatLoop();
+        }
+
+        postJson('{{ route('audio.track.play') }}', {
+            kind: track.kind,
+            id: track.id,
+        });
+    }
+
+    function startLocalPreroll(preroll, nextTrack) {
+        destroyGamManager();
+        stopHeartbeatLoop();
+        isPlayingPreroll = true;
+        activePreroll = preroll;
+        pendingMainTrack = nextTrack;
+
+        badgeEl.textContent = 'ANÚNCIO';
+        badgeEl.style.background = '#d97706';
+        stationEl.textContent = nextTrack.stationName || 'Publicidade';
+        titleEl.textContent = preroll.title || 'Anúncio';
+
+        if (preroll.click_url) {
+            adLinkEl.href = preroll.click_url;
+            adLinkEl.style.display = 'inline-block';
+
+            if (adSlotEl && adCompanionEl && adCompanionTitleEl) {
+                adCompanionEl.href = preroll.click_url;
+                adCompanionTitleEl.textContent = preroll.title || 'Anúncio';
+                if (adDefaultEl) adDefaultEl.style.display = 'none';
+                if (adGamCompanionEl) adGamCompanionEl.style.display = 'none';
+                adCompanionEl.style.display = 'flex';
+                adSlotEl.classList.add('is-visible');
+            }
+        } else {
+            adLinkEl.style.display = 'none';
+            resetAdSlot();
+        }
+
+        seekEl.disabled = true;
+        seekEl.value = 0;
+        skipBtn.style.display = 'none';
+
+        audio.src = preroll.audio_url;
+        audio.play().then(() => {
+            postJson('/radios/preroll/' + preroll.id + '/impressao');
+        }).catch(() => {
+            startMainTrack(nextTrack);
+        });
+    }
+
+    async function tryLocalPrerollOrMain(track) {
+        if (!showAds) {
+            startMainTrack(track);
+            return;
+        }
+
+        const targetType = track.kind === 'station' ? 'live_stream' : 'episodes';
+        const params = new URLSearchParams({
+            station_id: String(track.stationId || ''),
+            type: targetType,
+        });
+
+        try {
+            const res = await fetch('{{ route('audio.preroll') }}?' + params.toString(), {
+                headers: { 'Accept': 'application/json' },
+            });
+            const data = await res.json();
+
+            if (data && data.preroll && data.preroll.audio_url) {
+                startLocalPreroll(data.preroll, track);
+                return;
+            }
+        } catch (e) {}
+
+        startMainTrack(track);
+    }
+
+    function renderGamCompanion(ad) {
+        if (!ad || !adSlotEl || !adGamCompanionEl) return;
+        let companions = [];
+        try {
+            companions = ad.getCompanionAds(468, 60) || [];
+            if (!companions.length) {
+                companions = ad.getCompanionAds(320, 50) || [];
+            }
+        } catch (e) {}
+
+        if (companions.length > 0 && companions[0].getContent()) {
+            if (adDefaultEl) adDefaultEl.style.display = 'none';
+            if (adCompanionEl) adCompanionEl.style.display = 'none';
+            adGamCompanionEl.innerHTML = companions[0].getContent();
+            adGamCompanionEl.style.display = 'flex';
+            adSlotEl.classList.add('is-visible');
+        }
+    }
+
+    function requestGamAudioAd(track) {
+        destroyGamManager();
+        stopHeartbeatLoop();
+        audio.pause();
+
+        if (!imaDisplayContainer) {
+            imaDisplayContainer = new google.ima.AdDisplayContainer(imaContainer, audio);
+        }
+        imaDisplayContainer.initialize();
+
+        imaAdsLoader = new google.ima.AdsLoader(imaDisplayContainer);
+
+        const fallback = () => {
+            destroyGamManager();
+            tryLocalPrerollOrMain(track);
+        };
+
+        imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, fallback);
+
+        imaAdsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event) => {
+            try {
+                imaAdsManager = event.getAdsManager(audio);
+            } catch (e) {
+                fallback();
+                return;
+            }
+
+            imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, fallback);
+
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, (adEvent) => {
+                isPlayingGamAd = true;
+                gamPaused = false;
+                playPauseBtn.textContent = '❚❚';
+                seekEl.disabled = true;
+                seekEl.value = 0;
+                skipBtn.style.display = 'none';
+                adLinkEl.style.display = 'none';
+
+                const ad = adEvent.getAd();
+                badgeEl.textContent = 'ANÚNCIO';
+                badgeEl.style.background = '#d97706';
+                stationEl.textContent = track.stationName || 'Publicidade';
+                titleEl.textContent = (ad && ad.getTitle()) ? ad.getTitle() : 'Publicidade';
+
+                renderGamCompanion(ad);
+
+                clearInterval(gamCountdownTimer);
+                gamCountdownTimer = setInterval(() => {
+                    if (!imaAdsManager) return;
+                    const rem = Math.max(0, Math.ceil(imaAdsManager.getRemainingTime() || 0));
+                    durationEl.textContent = rem > 0 ? ('-' + rem + 's') : 'ANÚNCIO';
+                }, 500);
+            });
+
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+                startMainTrack(track);
+            });
+
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => {
+                if (isPlayingGamAd) {
+                    startMainTrack(track);
+                }
+            });
+
+            try {
+                imaAdsManager.setVolume(Number(volumeEl.value));
+                imaAdsManager.init(1, 1, google.ima.ViewMode.NORMAL);
+                imaAdsManager.start();
+            } catch (e) {
+                fallback();
+            }
+        });
+
+        const adsRequest = new google.ima.AdsRequest();
+        adsRequest.adTagUrl = buildGamVastUrl();
+        adsRequest.linearAdSlotWidth = 1;
+        adsRequest.linearAdSlotHeight = 1;
+        adsRequest.nonLinearAdSlotWidth = 468;
+        adsRequest.nonLinearAdSlotHeight = 60;
+
+        imaAdsLoader.requestAds(adsRequest);
+    }
+
+    window.flxPlayAudio = function (track) {
+        if (!track || !track.audioUrl) return;
+        bar.style.display = 'block';
+        pendingMainTrack = track;
+
+        if (showAds && gamVastTemplate && window.google && window.google.ima) {
+            requestGamAudioAd(track);
+            return;
+        }
+
+        tryLocalPrerollOrMain(track);
+    };
+
+    audio.addEventListener('play', () => {
+        if (!isPlayingGamAd) {
+            playPauseBtn.textContent = '❚❚';
+            if (activeStationId && !isPlayingPreroll) {
+                startHeartbeatLoop();
+            }
+        }
+    });
+
+    audio.addEventListener('pause', () => {
+        if (!isPlayingGamAd) {
+            playPauseBtn.textContent = '▶';
+        }
+        stopHeartbeatLoop();
+    });
+
+    audio.addEventListener('timeupdate', () => {
+        if (isPlayingGamAd) return;
+        currentEl.textContent = formatTime(audio.currentTime);
+
+        if (isPlayingPreroll && activePreroll) {
+            const remaining = Math.max(0, Math.ceil((audio.duration || 0) - audio.currentTime));
+            durationEl.textContent = isFinite(audio.duration) ? ('-' + remaining + 's') : 'ANÚNCIO';
+
+            if (activePreroll.is_skippable && audio.currentTime >= (activePreroll.skip_after_seconds || 5)) {
+                skipBtn.style.display = 'inline-block';
+            }
+            return;
+        }
+
+        if (isFinite(audio.duration) && audio.duration > 0) {
+            durationEl.textContent = formatTime(audio.duration);
+            seekEl.value = String((audio.currentTime / audio.duration) * 100);
+        }
+    });
+
+    audio.addEventListener('ended', () => {
+        stopHeartbeatLoop();
+        if (isPlayingPreroll && pendingMainTrack) {
+            startMainTrack(pendingMainTrack);
+        }
+    });
+
+    audio.addEventListener('error', () => {
+        stopHeartbeatLoop();
+        if (isPlayingPreroll && pendingMainTrack) {
+            startMainTrack(pendingMainTrack);
+        }
+    });
+
+    skipBtn.addEventListener('click', () => {
+        if (isPlayingPreroll && pendingMainTrack) {
+            startMainTrack(pendingMainTrack);
+        }
+    });
+
+    const trackPrerollClick = () => {
+        if (activePreroll && activePreroll.id) {
+            postJson('/radios/preroll/' + activePreroll.id + '/clique');
+        }
+    };
+
+    adLinkEl.addEventListener('click', trackPrerollClick);
+    adCompanionEl?.addEventListener('click', trackPrerollClick);
+
+    playPauseBtn.addEventListener('click', () => {
+        if (isPlayingGamAd && imaAdsManager) {
+            if (gamPaused) {
+                imaAdsManager.resume();
+                gamPaused = false;
+                playPauseBtn.textContent = '❚❚';
+            } else {
+                imaAdsManager.pause();
+                gamPaused = true;
+                playPauseBtn.textContent = '▶';
+            }
+            return;
+        }
+
+        if (audio.paused) {
+            audio.play().catch(() => {});
+        } else {
+            audio.pause();
+        }
+    });
+
+    seekEl.addEventListener('input', () => {
+        if (!isPlayingGamAd && !isPlayingPreroll && isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = (Number(seekEl.value) / 100) * audio.duration;
+        }
+    });
+
+    volumeEl.addEventListener('input', () => {
+        const vol = Number(volumeEl.value);
+        audio.volume = vol;
+        if (isPlayingGamAd && imaAdsManager) {
+            imaAdsManager.setVolume(vol);
+        }
+    });
+
+    closeBtn.addEventListener('click', () => {
+        stopHeartbeatLoop();
+        activeStationId = null;
+        destroyGamManager();
+        audio.pause();
+        audio.src = '';
+        resetAdSlot();
+        bar.style.display = 'none';
+    });
+})();
+</script>

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Conta — Fluxo Streaming</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
+  @include('partials.tracking-head')
+</head>
+<body class="min-h-screen bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white">
+
+  @php
+    $activeTab = request('aba', 'ver-mais-tarde');
+    if ($errors->hasAny(['current_password', 'password'])) {
+        $activeTab = 'senha';
+    } elseif ($errors->has('code')) {
+        $activeTab = 'seguranca';
+    } elseif ($errors->any()) {
+        $activeTab = 'dados';
+    }
+
+    $countries = [
+      'Brasil',
+      'Afeganistão', 'África do Sul', 'Alemanha', 'Angola', 'Argentina', 'Austrália', 'Áustria',
+      'Bélgica', 'Bolívia', 'Cabo Verde', 'Canadá', 'Chile', 'China', 'Colômbia', 'Coreia do Sul',
+      'Costa Rica', 'Cuba', 'Dinamarca', 'Equador', 'Egito', 'Espanha', 'Estados Unidos', 'Finlândia',
+      'França', 'Grécia', 'Guiné-Bissau', 'Holanda', 'Índia', 'Irlanda', 'Israel', 'Itália', 'Japão',
+      'México', 'Moçambique', 'Noruega', 'Nova Zelândia', 'Panamá', 'Paraguai', 'Peru', 'Polônia',
+      'Portugal', 'Reino Unido', 'República Dominicana', 'Rússia', 'São Tomé e Príncipe', 'Suécia',
+      'Suíça', 'Timor-Leste', 'Turquia', 'Ucrânia', 'Uruguai', 'Venezuela', 'Outro país',
+    ];
+
+    $states = [
+      'AC' => 'Acre', 'AL' => 'Alagoas', 'AP' => 'Amapá', 'AM' => 'Amazonas', 'BA' => 'Bahia',
+      'CE' => 'Ceará', 'DF' => 'Distrito Federal', 'ES' => 'Espírito Santo', 'GO' => 'Goiás',
+      'MA' => 'Maranhão', 'MT' => 'Mato Grosso', 'MS' => 'Mato Grosso do Sul', 'MG' => 'Minas Gerais',
+      'PA' => 'Pará', 'PB' => 'Paraíba', 'PR' => 'Paraná', 'PE' => 'Pernambuco', 'PI' => 'Piauí',
+      'RJ' => 'Rio de Janeiro', 'RN' => 'Rio Grande do Norte', 'RS' => 'Rio Grande do Sul',
+      'RO' => 'Rondônia', 'RR' => 'Roraima', 'SC' => 'Santa Catarina', 'SP' => 'São Paulo',
+      'SE' => 'Sergipe', 'TO' => 'Tocantins',
+    ];
+
+    $formattedCpf = $user->cpf
+      ? preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', preg_replace('/\D/', '', $user->cpf))
+      : 'Não informado';
+  @endphp
+
+  <!-- Barra Superior -->
+  <header class="h-14 px-4 lg:px-8 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 sticky top-0 z-40">
+    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition">
+      &larr; Voltar ao catálogo
+    </a>
+    <a href="{{ route('home') }}" class="text-lg font-black tracking-wider text-red-600">FLUXO</a>
+    <form method="POST" action="{{ route('logout') }}">
+      @csrf
+      <button type="submit" class="text-xs font-semibold text-gray-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition cursor-pointer">
+        Sair
+      </button>
+    </form>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 lg:px-8 py-8 space-y-6">
+
+    <!-- Cabeçalho do Perfil -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#141418] border border-white/10 rounded-2xl p-6">
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-xl font-black text-red-500 uppercase shrink-0">
+          {{ mb_substr($user->first_name ?: $user->name, 0, 1) }}
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl font-bold">{{ $user->name }}</h1>
+            @if($user->isMinor())
+              <span class="text-[11px] font-bold bg-green-500/20 text-green-300 border border-green-500/30 px-2.5 py-0.5 rounded-full">
+                Perfil Livre / Kids
+              </span>
+            @elseif($user->isVipActive())
+              <span class="text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+                Assinante VIP
+              </span>
+            @else
+              <span class="text-[11px] font-semibold bg-white/10 text-gray-300 px-2.5 py-0.5 rounded-full">
+                Assinante Gratuito
+              </span>
+            @endif
+            @if($user->hasTwoFactorEnabled())
+              <span class="text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                2FA Ativo
+              </span>
+            @endif
+          </div>
+          <p class="text-sm text-gray-400">{{ $user->email }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 text-center text-xs">
+        <div class="bg-zinc-900/90 border border-white/10 rounded-xl px-4 py-2">
+          <div class="text-lg font-bold text-white">{{ $watchLater->count() }}</div>
+          <div class="text-gray-400">Ver depois</div>
+        </div>
+        <div class="bg-zinc-900/90 border border-white/10 rounded-xl px-4 py-2">
+          <div class="text-lg font-bold text-white">{{ $favorites->count() }}</div>
+          <div class="text-gray-400">Favoritos</div>
+        </div>
+        <div class="bg-zinc-900/90 border border-white/10 rounded-xl px-4 py-2">
+          <div class="text-lg font-bold text-white">{{ $hidden->count() }}</div>
+          <div class="text-gray-400">Ocultos</div>
+        </div>
+      </div>
+    </section>
+
+    @if(session('success'))
+      <div class="bg-green-500/10 border border-green-500/30 text-green-300 text-sm rounded-xl px-4 py-3">
+        {{ session('success') }}
+      </div>
+    @endif
+
+    @if($errors->any())
+      <div class="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-4 space-y-1">
+        <p class="font-semibold">Confira os campos abaixo:</p>
+        <ul class="list-disc list-inside text-xs space-y-0.5">
+          @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+          @endforeach
+        </ul>
+      </div>
+    @endif
+
+    <!-- Abas de Navegação -->
+    <nav class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+      @php
+        $tabs = [
+          'ver-mais-tarde' => 'Ver mais tarde (' . $watchLater->count() . ')',
+          'favoritos' => 'Favoritos (' . $favorites->count() . ')',
+          'ocultos' => 'Não ver de novo (' . $hidden->count() . ')',
+          'dados' => 'Meus Dados',
+          'senha' => 'Alterar Senha',
+          'seguranca' => '2FA / Segurança',
+        ];
+      @endphp
+
+      @foreach($tabs as $tabKey => $tabLabel)
+        <button type="button" data-tab-btn="{{ $tabKey }}"
+                class="tab-btn px-4 py-2 rounded-full text-sm font-semibold transition cursor-pointer {{ $activeTab === $tabKey ? 'bg-red-600 text-white' : 'bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white' }}">
+          {{ $tabLabel }}
+        </button>
+      @endforeach
+    </nav>
+
+    <!-- ABA: VER MAIS TARDE -->
+    <section data-tab-panel="ver-mais-tarde" class="tab-panel {{ $activeTab === 'ver-mais-tarde' ? '' : 'hidden' }} space-y-4">
+      @if($watchLater->isEmpty())
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+          <p class="text-gray-300 font-medium">Sua lista "Ver mais tarde" está vazia.</p>
+          <p class="text-xs text-gray-500">Clique no botão "Ver mais tarde" na página de qualquer vídeo para salvá-lo aqui.</p>
+        </div>
+      @else
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          @foreach($watchLater as $item)
+            <div class="bg-[#141418] border border-white/10 rounded-xl overflow-hidden flex flex-col">
+              <a href="{{ route('watch', $item->slug) }}" class="group block">
+                <div class="aspect-video bg-zinc-900 overflow-hidden">
+                  @if($item->backdrop_src || $item->poster_src)
+                    <img src="{{ $item->backdrop_src ?: $item->poster_src }}" alt="{{ $item->title }}"
+                         class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                  @endif
+                </div>
+                <div class="p-3.5 pb-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-red-500">{{ $item->category?->name }}</span>
+                  <h3 class="text-sm font-bold group-hover:text-red-500 transition truncate mt-0.5">{{ $item->title }}</h3>
+                </div>
+              </a>
+              <div class="px-3.5 pb-3.5 pt-1 mt-auto flex items-center justify-between gap-2">
+                <a href="{{ route('watch', $item->slug) }}" class="text-xs font-semibold text-white bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded-full transition">
+                  Assistir
+                </a>
+                <form method="POST" action="{{ route('lists.toggle', $item) }}">
+                  @csrf
+                  <input type="hidden" name="type" value="watch_later">
+                  <button type="submit" class="text-xs text-gray-400 hover:text-red-400 transition cursor-pointer">
+                    Remover
+                  </button>
+                </form>
+              </div>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </section>
+
+    <!-- ABA: FAVORITOS -->
+    <section data-tab-panel="favoritos" class="tab-panel {{ $activeTab === 'favoritos' ? '' : 'hidden' }} space-y-4">
+      @if($favorites->isEmpty())
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+          <p class="text-gray-300 font-medium">Você ainda não marcou nenhum favorito.</p>
+          <p class="text-xs text-gray-500">Toque em "Favoritar" enquanto assiste a um vídeo para mantê-lo sempre por perto.</p>
+        </div>
+      @else
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          @foreach($favorites as $item)
+            <div class="bg-[#141418] border border-white/10 rounded-xl overflow-hidden flex flex-col">
+              <a href="{{ route('watch', $item->slug) }}" class="group block">
+                <div class="aspect-video bg-zinc-900 overflow-hidden">
+                  @if($item->backdrop_src || $item->poster_src)
+                    <img src="{{ $item->backdrop_src ?: $item->poster_src }}" alt="{{ $item->title }}"
+                         class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                  @endif
+                </div>
+                <div class="p-3.5 pb-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-red-500">{{ $item->category?->name }}</span>
+                  <h3 class="text-sm font-bold group-hover:text-red-500 transition truncate mt-0.5">{{ $item->title }}</h3>
+                </div>
+              </a>
+              <div class="px-3.5 pb-3.5 pt-1 mt-auto flex items-center justify-between gap-2">
+                <a href="{{ route('watch', $item->slug) }}" class="text-xs font-semibold text-white bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded-full transition">
+                  Assistir
+                </a>
+                <form method="POST" action="{{ route('lists.toggle', $item) }}">
+                  @csrf
+                  <input type="hidden" name="type" value="favorite">
+                  <button type="submit" class="text-xs text-gray-400 hover:text-red-400 transition cursor-pointer">
+                    Remover
+                  </button>
+                </form>
+              </div>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </section>
+
+    <!-- ABA: NÃO VER DE NOVO (OCULTOS) -->
+    <section data-tab-panel="ocultos" class="tab-panel {{ $activeTab === 'ocultos' ? '' : 'hidden' }} space-y-4">
+      <p class="text-xs text-gray-400">
+        Os títulos abaixo não aparecem mais na sua página inicial nem nas recomendações. Você pode restaurá-los quando quiser.
+      </p>
+
+      @if($hidden->isEmpty())
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-10 text-center space-y-2">
+          <p class="text-gray-300 font-medium">Nenhum título ocultado.</p>
+          <p class="text-xs text-gray-500">Quando você clicar em "Não ver de novo" em algum vídeo, ele aparecerá aqui.</p>
+        </div>
+      @else
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          @foreach($hidden as $item)
+            <div class="bg-[#141418] border border-white/10 rounded-xl overflow-hidden flex flex-col opacity-85 hover:opacity-100 transition">
+              <div class="aspect-video bg-zinc-900 overflow-hidden grayscale">
+                @if($item->backdrop_src || $item->poster_src)
+                  <img src="{{ $item->backdrop_src ?: $item->poster_src }}" alt="{{ $item->title }}" class="w-full h-full object-cover">
+                @endif
+              </div>
+              <div class="p-3.5 flex flex-col gap-3 flex-1">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">{{ $item->category?->name }}</span>
+                  <h3 class="text-sm font-bold truncate mt-0.5">{{ $item->title }}</h3>
+                </div>
+                <form method="POST" action="{{ route('lists.toggle', $item) }}" class="mt-auto">
+                  @csrf
+                  <input type="hidden" name="type" value="hidden">
+                  <button type="submit" class="w-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white py-2 rounded-full transition cursor-pointer">
+                    Voltar a exibir no catálogo
+                  </button>
+                </form>
+              </div>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </section>
+
+    <!-- ABA: MEUS DADOS -->
+    <section data-tab-panel="dados" class="tab-panel {{ $activeTab === 'dados' ? '' : 'hidden' }}">
+      <div class="bg-[#141418] border border-white/10 rounded-2xl p-6 md:p-8 max-w-3xl">
+        <h2 class="text-lg font-bold mb-5">Editar Dados Cadastrais</h2>
+
+        <form method="POST" action="{{ route('account.profile.update') }}" class="space-y-5">
+          @csrf
+          @method('PUT')
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="first_name" class="block text-xs font-semibold text-gray-300 mb-1.5">Nome *</label>
+              <input id="first_name" name="first_name" type="text" value="{{ old('first_name', $user->first_name) }}" required
+                     class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+            </div>
+
+            <div>
+              <label for="last_name" class="block text-xs font-semibold text-gray-300 mb-1.5">Sobrenome *</label>
+              <input id="last_name" name="last_name" type="text" value="{{ old('last_name', $user->last_name) }}" required
+                     class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1.5">Data de nascimento (não editável)</label>
+              <input type="text" value="{{ $user->birth_date?->format('d/m/Y') ?? 'Não informada' }}" disabled
+                     class="w-full bg-zinc-900/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1.5">CPF (não editável)</label>
+              <input type="text" value="{{ $formattedCpf }}" disabled
+                     class="w-full bg-zinc-900/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="email" class="block text-xs font-semibold text-gray-300 mb-1.5">E-mail *</label>
+              <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required
+                     class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+            </div>
+
+            <div>
+              <label for="phone" class="block text-xs font-semibold text-gray-300 mb-1.5">Telefone *</label>
+              <input id="phone" name="phone" type="tel" maxlength="20" value="{{ old('phone', $user->phone) }}" required
+                     class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="country" class="block text-xs font-semibold text-gray-300 mb-1.5">País *</label>
+              <select id="country" name="country" required
+                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
+                @foreach($countries as $country)
+                  <option value="{{ $country }}" @selected(old('country', $user->country ?: 'Brasil') === $country)>{{ $country }}</option>
+                @endforeach
+              </select>
+            </div>
+
+            <div id="state-wrapper">
+              <label for="state" class="block text-xs font-semibold text-gray-300 mb-1.5">Estado *</label>
+              <select id="state" name="state"
+                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
+                <option value="">Selecione o estado...</option>
+                @foreach($states as $uf => $stateName)
+                  <option value="{{ $uf }}" @selected(old('state', $user->state) === $uf)>{{ $stateName }}</option>
+                @endforeach
+              </select>
+            </div>
+
+            <div id="city-wrapper" class="hidden">
+              <label for="city" class="block text-xs font-semibold text-gray-300 mb-1.5">Cidade *</label>
+              <select id="city" name="city"
+                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
+                <option value="">Selecione a cidade...</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="address" class="block text-xs font-semibold text-gray-300 mb-1.5">
+              Endereço <span class="text-gray-500 font-normal">(opcional)</span>
+            </label>
+            <input id="address" name="address" type="text" value="{{ old('address', $user->address) }}"
+                   class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="gender" class="block text-xs font-semibold text-gray-300 mb-1.5">Gênero *</label>
+              <select id="gender" name="gender" required
+                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
+                <option value="">Selecione...</option>
+                @foreach($genders as $gender)
+                  <option value="{{ $gender }}" @selected(old('gender', $user->gender) === $gender)>{{ $gender }}</option>
+                @endforeach
+              </select>
+            </div>
+
+            <div>
+              <label for="sexual_orientation" class="block text-xs font-semibold text-gray-300 mb-1.5">
+                Orientação sexual <span class="text-gray-500 font-normal">(opcional)</span>
+              </label>
+              <select id="sexual_orientation" name="sexual_orientation"
+                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
+                <option value="">Prefiro não informar</option>
+                @foreach($orientations as $orientation)
+                  <option value="{{ $orientation }}" @selected(old('sexual_orientation', $user->sexual_orientation) === $orientation)>{{ $orientation }}</option>
+                @endforeach
+              </select>
+            </div>
+          </div>
+
+          <button type="submit"
+                  class="bg-red-600 hover:bg-red-500 text-white font-bold text-sm px-6 py-3 rounded-full transition cursor-pointer shadow-lg">
+            Salvar alterações
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ABA: ALTERAR SENHA -->
+    <section data-tab-panel="senha" class="tab-panel {{ $activeTab === 'senha' ? '' : 'hidden' }}">
+      <div class="bg-[#141418] border border-white/10 rounded-2xl p-6 md:p-8 max-w-lg">
+        <h2 class="text-lg font-bold mb-5">Alterar Senha</h2>
+
+        <form method="POST" action="{{ route('account.password.update') }}" class="space-y-4">
+          @csrf
+          @method('PUT')
+
+          <div>
+            <label for="current_password" class="block text-xs font-semibold text-gray-300 mb-1.5">Senha atual *</label>
+            <input id="current_password" name="current_password" type="password" required
+                   class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-semibold text-gray-300 mb-1.5">Nova senha *</label>
+            <input id="password" name="password" type="password" required minlength="6"
+                   class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+          </div>
+
+          <div>
+            <label for="password_confirmation" class="block text-xs font-semibold text-gray-300 mb-1.5">Confirmar nova senha *</label>
+            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="6"
+                   class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+          </div>
+
+          <button type="submit"
+                  class="bg-red-600 hover:bg-red-500 text-white font-bold text-sm px-6 py-3 rounded-full transition cursor-pointer shadow-lg">
+            Atualizar senha
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ABA: 2FA / SEGURANÇA -->
+    <section data-tab-panel="seguranca" class="tab-panel {{ $activeTab === 'seguranca' ? '' : 'hidden' }} space-y-6">
+      <div class="bg-[#141418] border border-white/10 rounded-2xl p-6 md:p-8 max-w-2xl space-y-6">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold">Autenticação em Dois Fatores (2FA)</h2>
+            <p class="text-xs text-gray-400 mt-1">
+              Opcional. Adicione uma camada extra de proteção exigindo um código de 6 dígitos do seu aplicativo autenticador (Google Authenticator, Authy, 1Password etc.) ao entrar.
+            </p>
+          </div>
+          @if($user->hasTwoFactorEnabled())
+            <span class="shrink-0 text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full">
+              Ativo
+            </span>
+          @else
+            <span class="shrink-0 text-xs font-semibold bg-white/10 text-gray-400 px-3 py-1 rounded-full">
+              Desativado
+            </span>
+          @endif
+        </div>
+
+        @if(! $user->hasTwoFactorEnabled())
+          @if(! $pendingSecret)
+            <form method="POST" action="{{ route('two-factor.enable') }}">
+              @csrf
+              <button type="submit"
+                      class="bg-red-600 hover:bg-red-500 text-white font-bold text-sm px-6 py-3 rounded-full transition cursor-pointer">
+                Ativar autenticação em dois fatores
+              </button>
+            </form>
+          @else
+            <div class="space-y-5 border-t border-white/10 pt-5">
+              <div class="flex flex-col sm:flex-row items-center gap-6">
+                @if($qrCodeUrl)
+                  <img src="{{ $qrCodeUrl }}" alt="QR Code 2FA" class="w-44 h-44 rounded-xl bg-white p-2 shrink-0">
+                @endif
+                <div class="space-y-2 text-xs text-gray-300">
+                  <p class="font-semibold text-white text-sm">1. Escaneie o QR Code ou digite a chave manual</p>
+                  <p class="text-gray-400">Chave secreta:</p>
+                  <code class="block bg-zinc-900 border border-white/15 rounded-lg px-3 py-2 font-mono text-sm text-amber-300 select-all">
+                    {{ $pendingSecret }}
+                  </code>
+                </div>
+              </div>
+
+              @if(!empty($recoveryCodes))
+                <div class="bg-zinc-900/90 border border-white/10 rounded-xl p-4 space-y-2">
+                  <p class="text-xs font-bold text-amber-300">Códigos de recuperação (salve em local seguro):</p>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs text-gray-200">
+                    @foreach($recoveryCodes as $rc)
+                      <span class="bg-black/40 border border-white/10 rounded px-2.5 py-1.5 text-center">{{ $rc }}</span>
+                    @endforeach
+                  </div>
+                </div>
+              @endif
+
+              <form method="POST" action="{{ route('two-factor.confirm') }}" class="space-y-3 max-w-sm">
+                @csrf
+                <label for="code" class="block text-xs font-semibold text-gray-300">
+                  2. Digite o código de 6 dígitos para confirmar *
+                </label>
+                <input id="code" name="code" type="text" inputmode="numeric" maxlength="6"
+                       placeholder="000000" required
+                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 rounded-xl px-4 py-2.5 font-mono text-base tracking-widest text-white focus:outline-none">
+                <button type="submit"
+                        class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-5 py-2.5 rounded-full transition cursor-pointer">
+                  Confirmar e ativar 2FA
+                </button>
+              </form>
+            </div>
+          @endif
+        @else
+          <div class="space-y-6 border-t border-white/10 pt-5">
+            <p class="text-xs text-emerald-300">
+              2FA confirmado em {{ $user->two_factor_confirmed_at?->format('d/m/Y H:i') }}.
+            </p>
+
+            @if(!empty($recoveryCodes))
+              <div class="bg-zinc-900/90 border border-white/10 rounded-xl p-4 space-y-2">
+                <p class="text-xs font-bold text-amber-300">Seus códigos de recuperação disponíveis:</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs text-gray-200">
+                  @foreach($recoveryCodes as $rc)
+                    <span class="bg-black/40 border border-white/10 rounded px-2.5 py-1.5 text-center">{{ $rc }}</span>
+                  @endforeach
+                </div>
+              </div>
+            @endif
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+              <form method="POST" action="{{ route('two-factor.recovery') }}" class="bg-zinc-900/60 border border-white/10 rounded-xl p-4 space-y-3">
+                @csrf
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Gerar novos códigos de recuperação</h3>
+                <input type="password" name="current_password" placeholder="Sua senha atual" required
+                       class="w-full bg-zinc-950 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
+                <button type="submit"
+                        class="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-4 py-2 rounded-full transition cursor-pointer">
+                  Gerar novos códigos
+                </button>
+              </form>
+
+              <form method="POST" action="{{ route('two-factor.disable') }}" class="bg-zinc-900/60 border border-red-500/20 rounded-xl p-4 space-y-3">
+                @csrf
+                @method('DELETE')
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400">Desativar 2FA</h3>
+                <input type="password" name="current_password" placeholder="Sua senha atual" required
+                       class="w-full bg-zinc-950 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
+                <button type="submit"
+                        class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 font-semibold text-xs px-4 py-2 rounded-full transition cursor-pointer">
+                  Desativar 2FA
+                </button>
+              </form>
+            </div>
+          </div>
+        @endif
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('[data-tab-btn]');
+      const panels = document.querySelectorAll('[data-tab-panel]');
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tabBtn;
+          buttons.forEach((b) => {
+            const active = b.dataset.tabBtn === target;
+            b.classList.toggle('bg-red-600', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('bg-white/5', !active);
+            b.classList.toggle('text-gray-300', !active);
+          });
+          panels.forEach((p) => {
+            p.classList.toggle('hidden', p.dataset.tabPanel !== target);
+          });
+          history.replaceState(null, '', '?aba=' + encodeURIComponent(target));
+        });
+      });
+    })();
+
+    (function () {
+      const countryEl = document.getElementById('country');
+      const stateWrapper = document.getElementById('state-wrapper');
+      const stateEl = document.getElementById('state');
+      const cityWrapper = document.getElementById('city-wrapper');
+      const cityEl = document.getElementById('city');
+      const phoneEl = document.getElementById('phone');
+      const savedCity = @json(old('city', $user->city ?? ''));
+
+      phoneEl.addEventListener('input', () => {
+        if (countryEl.value !== 'Brasil') return;
+        const d = phoneEl.value.replace(/\D/g, '').slice(0, 11);
+        if (d.length > 10) {
+          phoneEl.value = d.replace(/^(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3');
+        } else if (d.length > 6) {
+          phoneEl.value = d.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, '($1) $2-$3');
+        } else if (d.length > 2) {
+          phoneEl.value = d.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+        }
+      });
+
+      const loadCities = async (uf, preselect = '') => {
+        if (!uf) {
+          cityWrapper.classList.add('hidden');
+          cityEl.required = false;
+          cityEl.innerHTML = '<option value="">Selecione a cidade...</option>';
+          return;
+        }
+        cityWrapper.classList.remove('hidden');
+        cityEl.required = true;
+        cityEl.innerHTML = '<option value="">Carregando cidades...</option>';
+
+        try {
+          const res = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);
+          const cities = await res.json();
+          cityEl.innerHTML = '<option value="">Selecione a cidade...</option>';
+          cities.forEach((c) => {
+            const opt = document.createElement('option');
+            opt.value = c.nome;
+            opt.textContent = c.nome;
+            if (preselect && c.nome === preselect) opt.selected = true;
+            cityEl.appendChild(opt);
+          });
+        } catch (e) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.id = 'city';
+          input.name = 'city';
+          input.required = true;
+          input.value = preselect;
+          input.className = cityEl.className;
+          cityEl.replaceWith(input);
+        }
+      };
+
+      const toggleBrazil = (initial = false) => {
+        const isBrazil = countryEl.value === 'Brasil';
+        stateWrapper.classList.toggle('hidden', !isBrazil);
+        stateEl.required = isBrazil;
+
+        if (!isBrazil) {
+          stateEl.value = '';
+          cityWrapper.classList.add('hidden');
+          cityEl.required = false;
+          cityEl.value = '';
+        } else if (stateEl.value) {
+          loadCities(stateEl.value, initial ? savedCity : '');
+        }
+      };
+
+      countryEl.addEventListener('change', () => toggleBrazil(false));
+      stateEl.addEventListener('change', () => loadCities(stateEl.value));
+      toggleBrazil(true);
+    })();
+  </script>
+
+</body>
+</html>

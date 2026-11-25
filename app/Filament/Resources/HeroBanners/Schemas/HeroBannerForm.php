@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Filament\Resources\HeroBanners\Schemas;
+
+use App\Models\Video;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+class HeroBannerForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Textos e Botão (Lado Esquerdo)')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('title')
+                            ->label('Título superior')
+                            ->placeholder('Ex: Especial do Mês no Fluxo')
+                            ->required()
+                            ->maxLength(120),
+
+                        TextInput::make('headline')
+                            ->label('Chamada principal (Grande)')
+                            ->placeholder('Ex: Maratona 100% Gratuita')
+                            ->maxLength(120),
+
+                        TextInput::make('subtitle')
+                            ->label('Subtítulo')
+                            ->placeholder('Ex: em títulos selecionados')
+                            ->maxLength(150),
+
+                        TextInput::make('highlight_label')
+                            ->label('Texto de destaque colorido (Opcional)')
+                            ->placeholder('Ex: Seleção especial da semana')
+                            ->maxLength(100),
+
+                        TextInput::make('cta_label')
+                            ->label('Texto do botão')
+                            ->default('Mais detalhes')
+                            ->maxLength(40),
+
+                        TextInput::make('cta_url')
+                            ->label('Link do botão')
+                            ->placeholder('Ex: #cat-filmes ou https://...')
+                            ->maxLength(255),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make('Cards de Vídeos (Lado Direito — até 3 pôsteres)')
+                    ->schema([
+                        Select::make('video_ids')
+                            ->label('Vídeos em destaque no banner')
+                            ->multiple()
+                            ->maxItems(3)
+                            ->searchable()
+                            ->preload()
+                            ->options(fn () => Video::where('is_published', true)
+                                ->orderBy('title')
+                                ->pluck('title', 'id'))
+                            ->helperText('Escolha até 3 vídeos. O banner puxa automaticamente o pôster vertical e o logo de cada um.'),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make('Visual, Fundo e Rodapé')
+                    ->columns(2)
+                    ->schema([
+                        FileUpload::make('background_image')
+    ->label('Imagem de fundo (Opcional — 1920x600)')
+    ->image()
+    ->disk('public')
+    ->directory('banners')
+    ->visibility('public')
+    ->columnSpanFull(),
+
+                        ColorPicker::make('bg_color_from')
+                            ->label('Cor principal do fundo (Esquerda)')
+                            ->default('#c2410c'),
+
+                        ColorPicker::make('bg_color_to')
+                            ->label('Cor secundária do fundo (Direita)')
+                            ->default('#18181b'),
+
+                        TextInput::make('footnote_top')
+                            ->label('Nota discreta superior (Canto inferior direito)')
+                            ->placeholder('Ex: Disponível por tempo limitado'),
+
+                        TextInput::make('footnote_bottom')
+                            ->label('Nota discreta inferior (Canto inferior direito)')
+                            ->placeholder('Ex: Verifique a classificação etária'),
+
+                        TextInput::make('sort_order')
+                            ->label('Ordem de exibição')
+                            ->numeric()
+                            ->default(0),
+
+                        Toggle::make('is_active')
+                            ->label('Banner ativo no carrossel')
+                            ->default(true),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+}

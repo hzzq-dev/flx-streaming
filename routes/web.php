@@ -1,0 +1,95 @@
+<?php
+
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\LookerExportController;
+use App\Http\Controllers\PollController;
+use App\Http\Controllers\TelemetryController;
+use App\Http\Controllers\VideoProgressController;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use App\Http\Controllers\AudioController;
+
+// Rotas públicas (visitantes e assinantes)
+Route::get('/', [CatalogController::class, 'index'])->name('home');
+Route::get('/assistir/{video:slug}', [CatalogController::class, 'watch'])->name('watch');
+Route::get('/embed/{video:slug}', [CatalogController::class, 'embed'])->name('embed');
+Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->name('telemetry.ping');
+Route::get('/buscar', [CatalogController::class, 'search'])->name('search');
+Route::get('/vmap/{video:slug}.xml', [CatalogController::class, 'vmap'])->name('vmap');
+Route::get('/sitemap.xml', [CatalogController::class, 'sitemap'])->name('sitemap');
+Route::get('/serie/{series:slug}', [CatalogController::class, 'series'])->name('series.show');
+Route::post('/enquetes/{poll}/votar', [PollController::class, 'vote'])->name('polls.vote');
+// Rádios ao vivo, podcasts e pre-roll de áudio
+Route::get('/radios', [AudioController::class, 'index'])->name('audio.index');
+Route::get('/radios/preroll', [AudioController::class, 'preroll'])->name('audio.preroll');
+Route::post('/radios/preroll/{preroll}/impressao', [AudioController::class, 'trackImpression'])->name('audio.preroll.impression');
+Route::post('/radios/preroll/{preroll}/clique', [AudioController::class, 'trackClick'])->name('audio.preroll.click');
+Route::post('/radios/heartbeat', [AudioController::class, 'heartbeat'])->name('audio.heartbeat');
+Route::post('/radios/play', [AudioController::class, 'trackPlay'])->name('audio.track.play');
+Route::get('/radios/{station:slug}', [AudioController::class, 'show'])->name('audio.show');
+
+// Integração Looker Studio (protegida por token no controller)
+Route::get('/integracao/looker/videos.csv', [LookerExportController::class, 'videos']);
+Route::get('/integracao/looker/assinantes.csv', [LookerExportController::class, 'subscribers']);
+Route::get('/integracao/looker/enquetes.csv', [LookerExportController::class, 'polls']);
+
+// Rotas apenas para visitantes (login, 2FA e cadastro)
+Route::middleware('guest')->group(function () {
+    Route::get('/entrar', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/entrar', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.store');
+
+    Route::get('/autenticacao-2fa', [AuthController::class, 'showTwoFactorChallenge'])->name('two-factor.challenge');
+    Route::post('/autenticacao-2fa', [AuthController::class, 'verifyTwoFactorChallenge'])
+        ->middleware('throttle:5,1')
+        ->name('two-factor.verify');
+
+    Route::get('/cadastro', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/cadastro', [AuthController::class, 'register'])
+        ->middleware('throttle:5,1')
+        ->name('register.store');
+});
+
+// Rotas protegidas (apenas usuários logados)
+Route::middleware('auth')->group(function () {
+    Route::post('/sair', [AuthController::class, 'logout'])->name('logout');
+
+    // Progresso ("Continuar assistindo")
+    Route::post('/videos/{video}/progresso', [VideoProgressController::class, 'store'])
+        ->name('videos.progress.store');
+    Route::delete('/videos/{video}/progresso', [VideoProgressController::class, 'destroy'])
+        ->name('videos.progress.destroy');
+
+    // Área do Usuário, Listas e 2FA
+    Route::get('/minha-lista', [CatalogController::class, 'myList'])->name('my-list');
+    Route::get('/minha-conta', [AccountController::class, 'index'])->name('account.index');
+    Route::put('/minha-conta/dados', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::put('/minha-conta/senha', [AccountController::class, 'updatePassword'])->name('account.password.update');
+    Route::post('/minha-lista/{video}/alternar', [AccountController::class, 'toggleList'])->name('lists.toggle');
+
+    Route::post('/minha-conta/2fa/ativar', [AccountController::class, 'enableTwoFactor'])->name('two-factor.enable');
+    Route::post('/minha-conta/2fa/confirmar', [AccountController::class, 'confirmTwoFactor'])->name('two-factor.confirm');
+    Route::post('/minha-conta/2fa/codigos', [AccountController::class, 'regenerateRecoveryCodes'])->name('two-factor.recovery');
+    Route::delete('/minha-conta/2fa', [AccountController::class, 'disableTwoFactor'])->name('two-factor.disable');
+
+    // Download do Plugin WordPress (admin)
+    Route::get('/admin/plugin-wordpress/download', function () {
+        $disk = Storage::disk('local');
+        $path = 'plugins/flx-wordpress-plugin.zip';
+
+        abort_unless($disk->exists($path), 404, 'Arquivo do plugin não encontrado.');
+
+        $meta = $disk->exists('plugins/flx-wordpress-plugin.json')
+            ? json_decode((string) $disk->get('plugins/flx-wordpress-plugin.json'), true)
+            : [];
+
+        $downloadName = $meta['original_name'] ?? 'flx-wordpress-plugin.zip';
+
+        return $disk->download($path, $downloadName, [
+            'Content-Type' => 'application/zip',
+        ]);
+    })->name('admin.wordpress-plugin.download');
+});

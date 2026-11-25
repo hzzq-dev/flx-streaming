@@ -1,0 +1,526 @@
+@php
+  $normalizeCollection = function ($items) use (&$normalizeCollection) {
+    if ($items instanceof \__PHP_Incomplete_Class) {
+      $items = json_decode(json_encode($items), true) ?? [];
+    }
+    if (is_array($items)) {
+      $result = [];
+      foreach ($items as $k => $v) {
+        if (is_array($v)) {
+          $result[$k] = (object) $v;
+        } elseif ($v instanceof \__PHP_Incomplete_Class) {
+          $decoded = json_decode(json_encode($v), true);
+          $result[$k] = is_array($decoded) ? (object) $decoded : $v;
+        } else {
+          $result[$k] = $v;
+        }
+      }
+      return $result;
+    }
+    if ($items instanceof \Traversable) {
+      $result = [];
+      foreach ($items as $k => $v) {
+        if (is_array($v)) {
+          $result[$k] = (object) $v;
+        } elseif ($v instanceof \__PHP_Incomplete_Class) {
+          $decoded = json_decode(json_encode($v), true);
+          $result[$k] = is_array($decoded) ? (object) $decoded : $v;
+        } else {
+          $result[$k] = $v;
+        }
+      }
+      return $result;
+    }
+    if (is_object($items)) {
+      $vars = get_object_vars($items);
+      return is_array($vars) ? array_values($vars) : [];
+    }
+    return [];
+  };
+
+  $promoList = $normalizeCollection($promoBanners ?? []);
+  $videoList = $normalizeCollection($featuredVideos ?? []);
+
+  // Mude para true se quiser OCULTAR os vídeos em destaque sempre que houver Banner Promocional ativo
+  $hideFeaturedWhenPromoExists = false;
+
+  if ($hideFeaturedWhenPromoExists && count($promoList) > 0) {
+    $videoList = [];
+  }
+
+  $totalSlides = count($promoList) + count($videoList);
+@endphp
+
+@if($totalSlides > 0)
+<section class="px-4 md:px-14 pt-2 pb-6 md:pb-8">
+  <div id="promo-carousel" class="relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85)] bg-zinc-900 select-none">
+
+    <!-- Trilho deslizante horizontal -->
+    <div id="promo-track" class="flex items-stretch transition-transform duration-500 ease-out will-change-transform">
+
+      {{-- SLIDES 1: BANNERS PROMOCIONAIS --}}
+      @foreach($promoList as $pIndex => $banner)
+        @php
+          $bannerObj = is_array($banner) ? (object) $banner : $banner;
+          $rawResolved = $bannerObj->resolvedVideos ?? ($bannerObj->resolved_videos ?? []);
+          $videos = $normalizeCollection($rawResolved);
+          $videoCount = count($videos);
+
+          $mobileGridClass = match ($videoCount) {
+            1 => 'grid-cols-1 max-w-[180px]',
+            2 => 'grid-cols-2 max-w-[300px]',
+            default => 'grid-cols-3',
+          };
+
+          $cardSizeClass = match ($videoCount) {
+            1 => 'w-full sm:w-72 lg:w-72 xl:w-80 2xl:w-[340px]',
+            2 => 'w-full sm:w-56 md:w-64 lg:w-64 xl:w-72 2xl:w-80',
+            default => 'w-full sm:w-44 md:w-52 lg:w-52 xl:w-60 2xl:w-[265px]',
+          };
+
+          $fromColor = ($bannerObj->bg_color_from ?? null) ?: '#c2410c';
+          $toColor = ($bannerObj->bg_color_to ?? null) ?: '#18181b';
+          $bgSrc = $bannerObj->background_src ?? null;
+          $bannerTitle = $bannerObj->title ?? '';
+          $bannerHeadline = $bannerObj->headline ?? null;
+          $bannerSubtitle = $bannerObj->subtitle ?? null;
+          $bannerHighlight = $bannerObj->highlight_label ?? null;
+          $bannerCtaUrl = $bannerObj->cta_url ?? null;
+          $bannerCtaLabel = ($bannerObj->cta_label ?? null) ?: 'Mais detalhes';
+          $bannerFootnoteTop = $bannerObj->footnote_top ?? null;
+          $bannerFootnoteBottom = $bannerObj->footnote_bottom ?? null;
+        @endphp
+
+        <div class="promo-slide w-full shrink-0 flex relative min-h-[340px] sm:min-h-[440px] lg:h-[64vh] lg:min-h-[500px] lg:max-h-[660px] items-center overflow-hidden"
+             data-slide-type="promo"
+             style="background: linear-gradient(115deg, {{ $fromColor }} 0%, {{ $fromColor }} 55%, {{ $toColor }} 100%);">
+
+          @if($bgSrc)
+            <img src="{{ $bgSrc }}" alt="{{ $bannerTitle }}"
+                 class="absolute inset-0 w-full h-full object-cover object-center">
+            <div class="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-r from-black/80 via-black/45 to-black/30"></div>
+          @else
+            <div class="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-30"
+                 style="background: radial-gradient(circle at 70% 35%, rgba(255,215,120,0.55), transparent 65%); clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%);"></div>
+          @endif
+
+          <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pt-6 pb-11 sm:py-8 lg:py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 lg:gap-8">
+            <!-- Lado Esquerdo: Chamada + Botão -->
+            <div class="max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5">
+              <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
+                {{ $bannerTitle }}
+              </h2>
+
+              @if($bannerHeadline)
+                <p class="text-2xl sm:text-5xl lg:text-6xl font-black leading-[1.04] tracking-tight text-white drop-shadow-md">
+                  {{ $bannerHeadline }}
+                </p>
+              @endif
+
+              @if($bannerSubtitle)
+                <p class="text-sm sm:text-xl font-medium text-white/95 pt-0.5">
+                  {{ $bannerSubtitle }}
+                </p>
+              @endif
+
+              @if($bannerHighlight)
+                <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300 pt-0.5">
+                  {{ $bannerHighlight }}
+                </p>
+              @endif
+
+              @if($bannerCtaUrl)
+                <div class="pt-2 sm:pt-3">
+                  <a href="{{ $bannerCtaUrl }}"
+                     class="inline-flex items-center justify-center bg-zinc-900/80 hover:bg-zinc-900 text-white font-bold text-xs sm:text-sm px-5 sm:px-6 py-2.5 sm:py-3 rounded-lg border border-white/15 backdrop-blur-md transition shadow-lg">
+                    {{ $bannerCtaLabel }}
+                  </a>
+                </div>
+              @endif
+            </div>
+
+            <!-- Lado Direito: Pôsteres Verticais -->
+            @if($videoCount > 0)
+              <div class="w-full lg:w-auto lg:shrink-0 flex flex-col items-start lg:items-end gap-2.5 sm:gap-3.5">
+                <div class="grid {{ $mobileGridClass }} gap-2.5 sm:max-w-none sm:flex sm:flex-nowrap sm:justify-start lg:justify-end sm:gap-4 xl:gap-5 w-full lg:w-auto">
+                  @foreach($videos as $v)
+                    @php
+                      $vObj = is_array($v) ? (object) $v : $v;
+                      $thumbSrc = ($vObj->poster_src ?? null) ?: ($vObj->backdrop_src ?? null);
+                      $isYtThumb = $thumbSrc && str_contains($thumbSrc, 'i.ytimg.com');
+                    @endphp
+                    <a href="{{ route('watch', $vObj->slug) }}"
+                       class="group relative {{ $cardSizeClass }} shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300">
+                      @if($thumbSrc)
+                        <img src="{{ $thumbSrc }}" alt="{{ $vObj->title ?? '' }}"
+                             class="w-full h-full object-cover object-center {{ $isYtThumb ? 'scale-[1.35]' : '' }}">
+                      @endif
+
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent"></div>
+
+                      <div class="absolute inset-x-0 bottom-0 p-2 sm:p-4 flex flex-col items-center text-center gap-1 sm:gap-1.5">
+                        @if(!empty($vObj->logo_src))
+                          <img src="{{ $vObj->logo_src }}" alt="{{ $vObj->title ?? '' }}"
+                               class="max-h-7 sm:max-h-12 max-w-[85%] object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                        @endif
+                        <span class="text-[11px] sm:text-sm font-bold text-white line-clamp-1 drop-shadow">
+                          {{ $vObj->title ?? '' }}
+                        </span>
+                      </div>
+                    </a>
+                  @endforeach
+                </div>
+
+                @if($bannerFootnoteTop || $bannerFootnoteBottom)
+                  <div class="text-left lg:text-right space-y-0.5 text-[11px] sm:text-xs leading-tight">
+                    @if($bannerFootnoteTop)
+                      <p class="text-white/60">{{ $bannerFootnoteTop }}</p>
+                    @endif
+                    @if($bannerFootnoteBottom)
+                      <p class="text-white/90 font-medium">{{ $bannerFootnoteBottom }}</p>
+                    @endif
+                  </div>
+                @endif
+              </div>
+            @endif
+          </div>
+        </div>
+      @endforeach
+
+      {{-- SLIDES 2: VÍDEOS EM DESTAQUE --}}
+      @foreach($videoList as $vIndex => $featured)
+        @php
+          $fObj = is_array($featured) ? (object) $featured : $featured;
+          $previewSrc = $fObj->preview_video_url ?? null;
+          $featuredThumb = ($fObj->backdrop_src ?? null) ?: ($fObj->poster_src ?? null);
+          $isFeaturedYtThumb = $featuredThumb && str_contains($featuredThumb, 'i.ytimg.com');
+          $fCat = $fObj->category ?? null;
+          $fCatName = is_object($fCat) ? ($fCat->name ?? 'Fluxo') : (is_array($fCat) ? ($fCat['name'] ?? 'Fluxo') : 'Fluxo');
+          $fYear = '';
+          if (!empty($fObj->created_at)) {
+            if (is_object($fObj->created_at) && method_exists($fObj->created_at, 'format')) {
+              $fYear = $fObj->created_at->format('Y');
+            } elseif (is_string($fObj->created_at)) {
+              $fYear = substr($fObj->created_at, 0, 4);
+            }
+          }
+          $featuredInfo = [
+            'title' => $fObj->title ?? '',
+            'description' => ($fObj->description ?? null) ?: 'Sem sinopse cadastrada.',
+            'watchUrl' => route('watch', $fObj->slug),
+            'category' => $fCatName,
+            'duration' => ($fObj->duration ?? null) ?: '',
+            'year' => $fYear,
+          ];
+          $fAutoplay = !empty($fObj->hero_autoplay) && $previewSrc;
+          $fMaxSec = (int) ($fObj->hero_preview_seconds ?? 10);
+        @endphp
+
+        <div class="promo-slide w-full shrink-0 flex relative min-h-[340px] sm:min-h-[440px] lg:h-[64vh] lg:min-h-[500px] lg:max-h-[660px] items-end bg-zinc-900 overflow-hidden"
+             data-slide-type="video"
+             data-autoplay="{{ $fAutoplay ? '1' : '0' }}"
+             data-max-seconds="{{ $fMaxSec }}">
+
+          @if($featuredThumb)
+            <img src="{{ $featuredThumb }}" alt="{{ $fObj->title ?? '' }}"
+                 class="absolute inset-0 w-full h-full object-cover object-center {{ $isFeaturedYtThumb ? 'scale-[1.35]' : '' }}">
+          @endif
+
+          @if($fAutoplay)
+            <video src="{{ $previewSrc }}"
+                   muted
+                   playsinline
+                   preload="metadata"
+                   class="hero-video absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-700 pointer-events-none">
+            </video>
+          @endif
+
+          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/20"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/25 to-transparent"></div>
+
+          <!-- Logo do Programa no topo esquerdo -->
+          <div class="absolute top-4 left-5 sm:top-6 sm:left-14 lg:left-16 z-10">
+            @if(!empty($fObj->logo_src))
+              <img src="{{ $fObj->logo_src }}" alt="{{ $fObj->title ?? '' }}"
+                   class="h-9 sm:h-12 md:h-14 max-w-[160px] sm:max-w-[200px] w-auto object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+            @else
+              <span class="text-red-600 font-black text-2xl tracking-tighter drop-shadow">F</span>
+            @endif
+          </div>
+
+          <!-- Botão de Áudio da Prévia -->
+          @if($fAutoplay)
+            <div class="absolute top-4 right-5 sm:top-6 sm:right-14 lg:right-16 z-20">
+              <button type="button" title="Ativar/Desativar áudio do destaque"
+                      class="slide-audio-btn hidden items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/25 text-white transition cursor-pointer">
+                <svg class="icon-muted w-4 h-4 sm:w-5 sm:h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+                <svg class="icon-sound w-4 h-4 sm:w-5 sm:h-5 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+              </button>
+            </div>
+          @endif
+
+          <!-- Conteúdo Inferior do Destaque -->
+          <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pb-10 sm:pb-12 pt-16 sm:pt-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="max-w-xl space-y-2 sm:space-y-2.5">
+              <h1 class="text-2xl sm:text-3xl md:text-5xl font-serif font-bold uppercase tracking-[0.08em] leading-tight drop-shadow-md">
+                {{ $fObj->title ?? '' }}
+              </h1>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs md:text-sm text-gray-200 font-medium">
+                @if($fCatName)
+                  <span>{{ $fCatName }}</span>
+                @endif
+                @if(!empty($fObj->duration))
+                  <span class="text-gray-400">&bull;</span>
+                  <span>{{ $fObj->duration }}</span>
+                @endif
+                @if($fYear !== '')
+                  <span class="text-gray-400">&bull;</span>
+                  <span>{{ $fYear }}</span>
+                @endif
+                <span class="ml-1 inline-flex items-center justify-center bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                  HD
+                </span>
+              </div>
+
+              <div class="pt-1.5 flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <a href="{{ route('watch', $fObj->slug) }}"
+                   class="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-black hover:bg-gray-200 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 rounded-full transition shadow-lg whitespace-nowrap">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  Assistir
+                </a>
+
+                @if(!empty($fObj->description))
+                  <button type="button" data-modal-info="{{ json_encode($featuredInfo) }}" onclick="openInfoModal(JSON.parse(this.dataset.modalInfo))"
+                          class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-full border border-white/15 transition cursor-pointer whitespace-nowrap">
+                    Mais informações
+                  </button>
+                @endif
+              </div>
+            </div>
+
+            <div class="hidden lg:flex items-center gap-2">
+              <span class="bg-black/60 backdrop-blur-md border border-white/10 text-xs text-gray-200 px-3.5 py-1.5 rounded-full">
+                &#10024; Destaque no Fluxo
+              </span>
+            </div>
+          </div>
+        </div>
+      @endforeach
+
+    </div>
+
+    @if($totalSlides > 1)
+      <!-- Setas Laterais (desktop) -->
+      <button id="promo-prev" type="button" aria-label="Slide anterior"
+              class="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <button id="promo-next" type="button" aria-label="Próximo slide"
+              class="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/45 hover:bg-black/80 text-white items-center justify-center transition cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+
+      <!-- Bolinhas de Paginação -->
+      <div class="absolute bottom-3 inset-x-0 z-20 flex items-center justify-center gap-2">
+        @for($i = 0; $i < $totalSlides; $i++)
+          <button type="button" data-promo-dot="{{ $i }}" aria-label="Ir para slide {{ $i + 1 }}"
+                  class="promo-dot h-2 rounded-full transition-all duration-300 cursor-pointer {{ $i === 0 ? 'w-5 bg-white' : 'w-2 bg-white/40 hover:bg-white/70' }}">
+          </button>
+        @endfor
+      </div>
+    @endif
+
+  </div>
+</section>
+
+<script>
+  (function () {
+    const root = document.getElementById('promo-carousel');
+    const track = document.getElementById('promo-track');
+    if (!root || !track) return;
+
+    const slides = Array.from(track.querySelectorAll('.promo-slide'));
+    const dots = Array.from(root.querySelectorAll('.promo-dot'));
+    const prevBtn = document.getElementById('promo-prev');
+    const nextBtn = document.getElementById('promo-next');
+
+    let current = 0;
+    let carouselTimer = null;
+    let previewTimer = null;
+
+    const updateAudioIcon = (slide, video) => {
+      const mutedIcon = slide.querySelector('.icon-muted');
+      const soundIcon = slide.querySelector('.icon-sound');
+      if (!mutedIcon || !soundIcon) return;
+      mutedIcon.classList.toggle('hidden', !video.muted);
+      soundIcon.classList.toggle('hidden', video.muted);
+    };
+
+    const stopSlidePreview = (slide) => {
+      const video = slide.querySelector('.hero-video');
+      const audioBtn = slide.querySelector('.slide-audio-btn');
+      if (!video) return;
+      video.pause();
+      video.currentTime = 0;
+      video.classList.remove('opacity-100');
+      video.classList.add('opacity-0');
+      if (audioBtn) {
+        audioBtn.classList.add('hidden');
+        audioBtn.classList.remove('inline-flex');
+      }
+    };
+
+    const startSlidePreview = (slide, slideIndex) => {
+      if (!slide || slide.dataset.slideType !== 'video' || slide.dataset.autoplay !== '1') return;
+      const video = slide.querySelector('.hero-video');
+      const audioBtn = slide.querySelector('.slide-audio-btn');
+      if (!video) return;
+
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => {
+        if (current !== slideIndex) return;
+        video.volume = 0.15;
+        video.muted = true;
+        video.play().then(() => {
+          video.classList.remove('opacity-0');
+          video.classList.add('opacity-100');
+          if (audioBtn) {
+            audioBtn.classList.remove('hidden');
+            audioBtn.classList.add('inline-flex');
+          }
+          updateAudioIcon(slide, video);
+        }).catch(() => {});
+      }, 1000);
+    };
+
+    slides.forEach((slide) => {
+      const video = slide.querySelector('.hero-video');
+      const audioBtn = slide.querySelector('.slide-audio-btn');
+      const maxSeconds = parseInt(slide.dataset.maxSeconds || '10', 10);
+
+      if (video && maxSeconds > 0) {
+        video.addEventListener('timeupdate', () => {
+          if (video.currentTime >= maxSeconds) stopSlidePreview(slide);
+        });
+        video.addEventListener('ended', () => stopSlidePreview(slide));
+      }
+
+      if (audioBtn && video) {
+        audioBtn.addEventListener('click', () => {
+          video.muted = !video.muted;
+          if (!video.muted) video.volume = 0.15;
+          updateAudioIcon(slide, video);
+        });
+      }
+    });
+
+    const applyTransform = (offsetPx = 0, animate = true) => {
+      track.style.transitionDuration = animate ? '500ms' : '0ms';
+      track.style.transform = `translate3d(calc(-${current * 100}% + ${offsetPx}px), 0, 0)`;
+    };
+
+    const goTo = (index) => {
+      clearTimeout(previewTimer);
+      slides.forEach(stopSlidePreview);
+
+      current = (index + slides.length) % slides.length;
+      applyTransform(0, true);
+
+      dots.forEach((d, i) => {
+        d.classList.toggle('w-5', i === current);
+        d.classList.toggle('bg-white', i === current);
+        d.classList.toggle('w-2', i !== current);
+        d.classList.toggle('bg-white/40', i !== current);
+      });
+
+      startSlidePreview(slides[current], current);
+    };
+
+    const startAuto = () => {
+      if (slides.length <= 1) return;
+      stopAuto();
+      carouselTimer = setInterval(() => goTo(current + 1), 8000);
+    };
+
+    const stopAuto = () => {
+      if (carouselTimer) clearInterval(carouselTimer);
+    };
+
+    prevBtn?.addEventListener('click', () => { goTo(current - 1); startAuto(); });
+    nextBtn?.addEventListener('click', () => { goTo(current + 1); startAuto(); });
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        goTo(parseInt(dot.dataset.promoDot, 10));
+        startAuto();
+      });
+    });
+
+    // Arraste suave (swipe) acompanhando o dedo no celular
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let isDraggingX = false;
+    let lastDx = 0;
+
+    root.addEventListener('touchstart', (e) => {
+      if (slides.length <= 1 || e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      isDraggingX = false;
+      lastDx = 0;
+      stopAuto();
+    }, { passive: true });
+
+    root.addEventListener('touchmove', (e) => {
+      if (slides.length <= 1 || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+
+      if (!isDraggingX && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        isDraggingX = true;
+      }
+
+      if (isDraggingX) {
+        lastDx = dx;
+        applyTransform(dx * 0.85, false);
+      }
+    }, { passive: true });
+
+    root.addEventListener('touchend', () => {
+      if (slides.length <= 1) return;
+      if (isDraggingX) {
+        if (Math.abs(lastDx) > 50) {
+          goTo(lastDx < 0 ? current + 1 : current - 1);
+        } else {
+          applyTransform(0, true);
+        }
+      }
+      isDraggingX = false;
+      lastDx = 0;
+      startAuto();
+    }, { passive: true });
+
+    root.addEventListener('mouseenter', stopAuto);
+    root.addEventListener('mouseleave', startAuto);
+
+    applyTransform(0, false);
+    startSlidePreview(slides[0], 0);
+    startAuto();
+  })();
+</script>
+@else
+<section class="h-[55vh] flex flex-col items-center justify-center text-center px-6 space-y-3">
+  <h1 class="text-2xl font-bold">Nenhum vídeo publicado ainda</h1>
+  <p class="text-gray-400 text-sm">Cadastre sua primeira categoria e vídeo em <code class="text-red-400">/admin</code>.</p>
+</section>
+@endif

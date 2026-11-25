@@ -1,0 +1,301 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\SiteSetting;
+use App\Models\Video;
+use App\Support\TwoFactorAuth;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+
+class AccountController
+{
+    public const LIST_TYPES = ['favorite', 'watch_later', 'hidden'];
+
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $settings = SiteSetting::current();
+
+        $watchLater = $user->watchLaterVideos()
+            ->where('is_published', true)
+            ->allowedForUser($user)
+            ->with('category')
+            ->get();
+
+        $favorites = $user->favoriteVideos()
+            ->where('is_published', true)
+            ->allowedForUser($user)
+            ->with('category')
+            ->get();
+
+        $hidden = $user->hiddenVideos()
+            ->where('is_published', true)
+            ->allowedForUser($user)
+            ->with('category')
+            ->get();
+
+        $pendingSecret = $user->getDecryptedTwoFactorSecret();
+        $otpAuthUrl = null;
+        $qrCodeUrl = null;
+
+        if ($pendingSecret) {
+            $otpAuthUrl = TwoFactorAuth::getOtpAuthUrl('Fluxo Streaming', $user->email, $pendingSecret);
+            $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' . rawurlencode($otpAuthUrl);
+        }
+
+        $recoveryCodes = session('two_factor_recovery_codes') ?? $user->getDecryptedRecoveryCodes();
+
+        return view('account.index', [
+            'user' => $user,
+            'settings' => $settings,
+            'watchLater' => $watchLater,
+            'favorites' => $favorites,
+            'hidden' => $hidden,
+            'genders' => AuthController::GENDERS,
+            'orientations' => AuthController::SEXUAL_ORIENTATIONS,
+            'pendingSecret' => $pendingSecret,
+            'otpAuthUrl' => $otpAuthUrl,
+            'qrCodeUrl' => $qrCodeUrl,
+            'recoveryCodes' => $recoveryCodes,
+        ]);
+    }
+
+    public function enableTwoFactor(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $secret = TwoFactorAuth::generateSecret();
+        $codes = TwoFactorAuth::generateRecoveryCodes();
+
+        $user->update([
+            'two_factor_secret' => Crypt::encryptString($secret),
+            'two_factor_recovery_codes' => Crypt::encryptString(json_encode($codes)),
+            'two_factor_confirmed_at' => null,
+        ]);
+
+        return redirect()
+            ->route('account.index', ['aba' => 'seguranca'])
+            ->with('two_factor_recovery_codes', $codes)
+            ->with('success', 'Chave gerada! Escaneie o QR Code no seu autenticador e confirme com o código de 6 dígitos.');
+    }
+
+    public function confirmTwoFactor(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'code' => ['required', 'string', 'max:10'],
+        ], [
+            'code.required' => 'Digite o código de 6 dígitos do aplicativo autenticador.',
+        ]);
+
+        $user = $request->user();
+        $secret = $user->getDecryptedTwoFactorSecret();
+
+        if (! $secret || ! TwoFactorAuth::verifyCode($secret, (string) $request->input('code'))) {
+            return redirect()
+                ->route('account.index', ['aba' => 'seguranca'])
+                ->withErrors(['code' => 'Código inválido. Confira a hora do seu celular e tente novamente.']);
+        }
+
+        $user->update([
+            'two_factor_confirmed_at' => now(),
+        ]);
+
+        ActivityLog::record('system', 'Ativou a autenticação em dois fatores (2FA)', $user);
+
+        return redirect()
+            ->route('account.index', ['aba' => 'seguranca'])
+            ->with('success', 'Autenticação em dois fatores ativada com sucesso!');
+    }
+
+    public function regenerateRecoveryCodes(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ], [
+            'current_password.required' => 'Informe sua senha atual para gerar novos códigos.',
+            'current_password.current_password' => 'Senha atual incorreta.',
+        ]);
+
+        $user = $request->user();
+        $codes = TwoFactorAuth::generateRecoveryCodes();
+
+        $user->update([
+            'two_factor_recovery_codes' => Crypt::encryptString(json_encode($codes)),
+        ]);
+
+        ActivityLog::record('system', 'Gerou novos códigos de recuperação 2FA', $user);
+
+        return redirect()
+            ->route('account.index', ['aba' => 'seguranca'])
+            ->with('two_factor_recovery_codes', $codes)
+            ->with('success', 'Novos códigos de recuperação gerados. Guarde-os em local seguro.');
+    }
+
+    public function disableTwoFactor(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ], [
+            'current_password.required' => 'Informe sua senha atual para desativar o 2FA.',
+            'current_password.current_password' => 'Senha atual incorreta.',
+        ]);
+
+        $user = $request->user();
+        $user->update([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+
+        ActivityLog::record('system', 'Desativou a autenticação em dois fatores (2FA)', $user);
+
+        return redirect()
+            ->route('account.index', ['aba' => 'seguranca'])
+            ->with('success', 'Autenticação em dois fatores desativada.');
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $isBrazil = $request->input('country') === 'Brasil';
+
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['required', 'string', 'min:8', 'max:30'],
+            'country' => ['required', 'string', 'max:100'],
+            'state' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:100'],
+            'city' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:150'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'gender' => ['required', Rule::in(AuthController::GENDERS)],
+            'sexual_orientation' => ['nullable', Rule::in(AuthController::SEXUAL_ORIENTATIONS)],
+        ], [
+            'first_name.required' => 'Informe seu nome.',
+            'last_name.required' => 'Informe seu sobrenome.',
+            'email.unique' => 'Este e-mail já está em uso por outra conta.',
+            'state.required' => 'Selecione o seu estado.',
+            'city.required' => 'Selecione a sua cidade.',
+            'gender.required' => 'Selecione o seu gênero.',
+        ]);
+
+        if (! $isBrazil) {
+            $data['state'] = null;
+            $data['city'] = null;
+        }
+
+        $user->update([
+            'name' => trim($data['first_name'] . ' ' . $data['last_name']),
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'country' => $data['country'],
+            'state' => $data['state'],
+            'city' => $data['city'],
+            'address' => $data['address'] ?? null,
+            'gender' => $data['gender'],
+            'sexual_orientation' => $data['sexual_orientation'] ?: null,
+        ]);
+
+        return redirect()
+            ->route('account.index', ['aba' => 'dados'])
+            ->with('success', 'Seus dados foram atualizados com sucesso!');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'confirmed', Password::min(6)],
+        ], [
+            'current_password.required' => 'Informe sua senha atual.',
+            'current_password.current_password' => 'A senha atual está incorreta.',
+            'password.confirmed' => 'A confirmação da nova senha não confere.',
+            'password.min' => 'A nova senha deve ter no mínimo 6 caracteres.',
+        ]);
+
+        $request->user()->update([
+            'password' => $request->input('password'),
+        ]);
+
+        return redirect()
+            ->route('account.index', ['aba' => 'senha'])
+            ->with('success', 'Senha alterada com sucesso!');
+    }
+
+    public function toggleList(Request $request, Video $video): JsonResponse|RedirectResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', Rule::in(self::LIST_TYPES)],
+        ]);
+
+        $user = $request->user();
+        $type = $data['type'];
+        $now = now();
+
+        $exists = DB::table('user_video_lists')
+            ->where('user_id', $user->id)
+            ->where('video_id', $video->id)
+            ->where('type', $type)
+            ->exists();
+
+        if ($exists) {
+            DB::table('user_video_lists')
+                ->where('user_id', $user->id)
+                ->where('video_id', $video->id)
+                ->where('type', $type)
+                ->delete();
+        } else {
+            if ($type === 'hidden') {
+                DB::table('user_video_lists')
+                    ->where('user_id', $user->id)
+                    ->where('video_id', $video->id)
+                    ->whereIn('type', ['favorite', 'watch_later'])
+                    ->delete();
+            } else {
+                DB::table('user_video_lists')
+                    ->where('user_id', $user->id)
+                    ->where('video_id', $video->id)
+                    ->where('type', 'hidden')
+                    ->delete();
+            }
+
+            DB::table('user_video_lists')->insert([
+                'user_id' => $user->id,
+                'video_id' => $video->id,
+                'type' => $type,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $activeTypes = DB::table('user_video_lists')
+            ->where('user_id', $user->id)
+            ->where('video_id', $video->id)
+            ->pluck('type')
+            ->all();
+
+        $states = [
+            'favorite' => in_array('favorite', $activeTypes, true),
+            'watch_later' => in_array('watch_later', $activeTypes, true),
+            'hidden' => in_array('hidden', $activeTypes, true),
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'states' => $states,
+            ]);
+        }
+
+        return back()->with('success', 'Lista atualizada com sucesso!');
+    }
+}

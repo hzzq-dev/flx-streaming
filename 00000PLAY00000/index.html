@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validador de Mídia - O Sul | Edição Digital (PDF) & Portal</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Editoriais: Inter, JetBrains Mono e Merriweather -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Merriweather:wght@700;900&display=swap" rel="stylesheet" />
+  <!-- Ícones Phosphor -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            serif: ['Merriweather', 'serif'],
+          },
+          colors: {
+            osul: {
+              red: '#B91C1C',
+              dark: '#0F172A',
+              slate: '#1E293B',
+              gold: '#D97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast / Notificação Flutuante -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Modal de Confirmação Customizado -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center text-xl">
+          <i class="ph-bold ph-warning-circle"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirmar Ação</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Tem certeza que deseja prosseguir?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-700 hover:bg-red-800 transition shadow-sm">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Pré-visualização Mobile Responsiva (320x100 vs 320x250) -->
+  <div id="mobile-preview-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 border border-slate-200 my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl">
+            <i class="ph-bold ph-device-mobile"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Simulador Responsivo — Portal O Sul</h3>
+            <p id="mobile-preview-subtitle" class="text-xs text-slate-500">Visualização em viewport mobile (320px / 375px)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeMobilePreview()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-6 items-center justify-center">
+        <!-- Moldura de Smartphone -->
+        <div class="w-[344px] bg-slate-900 rounded-[2.5rem] p-3 shadow-xl border-4 border-slate-800">
+          <div class="w-24 h-1.5 bg-slate-700 rounded-full mx-auto mb-2.5"></div>
+          <div class="bg-white rounded-[1.8rem] overflow-hidden border border-slate-200">
+            <div class="bg-red-700 text-white px-4 py-2.5 flex items-center justify-between">
+              <span class="font-serif font-black tracking-tight text-base">O SUL</span>
+              <span class="text-[10px] uppercase tracking-wider bg-red-800 px-2 py-0.5 rounded-full">Portal Digital</span>
+            </div>
+            <div class="p-3 space-y-3 bg-slate-50">
+              <div class="space-y-1.5">
+                <span class="text-[10px] font-bold uppercase text-red-700">Porto Alegre • Economia</span>
+                <div class="h-3 bg-slate-300 rounded w-5/6"></div>
+                <div class="h-3 bg-slate-200 rounded w-3/4"></div>
+              </div>
+
+              <div class="bg-slate-200/70 border border-dashed border-slate-400 rounded-xl p-1 flex flex-col items-center justify-center">
+                <span class="text-[9px] uppercase tracking-widest text-slate-400 mb-1">Publicidade</span>
+                <div class="w-[320px] max-w-full overflow-hidden rounded-lg shadow-sm bg-white flex items-center justify-center">
+                  <img id="mobile-preview-img" src="" alt="Preview Mobile" class="w-full h-auto object-contain block" />
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-1">
+                <div class="h-2.5 bg-slate-200 rounded w-full"></div>
+                <div class="h-2.5 bg-slate-200 rounded w-11/12"></div>
+                <div class="h-2.5 bg-slate-200 rounded w-4/5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 space-y-4 text-sm">
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+            <h4 class="font-bold text-blue-900 mb-1 flex items-center gap-1.5">
+              <i class="ph-bold ph-info"></i> Comportamento Mobile (O Sul)
+            </h4>
+            <p class="text-blue-800 text-xs leading-relaxed">
+              O Portal O Sul trabalha com dois slots principais no mobile: <strong>320 × 100 px</strong> (Mobile Banner topo/rodapé) e <strong>320 × 250 px</strong> (Mobile / Responsivo Médio no meio das matérias).
+            </p>
+          </div>
+          <div id="mobile-preview-specs" class="bg-slate-100 rounded-xl p-4 space-y-2 text-xs text-slate-700"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Institucional / Barra Superior -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- Marca -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-red-700 flex items-center justify-center shadow-inner border border-red-500/40 shrink-0">
+            <span class="font-serif font-black text-xl tracking-tighter text-white">OS</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-serif font-bold text-lg sm:text-xl tracking-tight text-white">Validador de Mídia — O Sul</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-700/30 text-red-200 border border-red-600/40">
+                Edição PDF & Portal Web
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Conferência técnica de anúncios para Jornal Digital em PDF (cm / DPI) e Portal Web (px / KB)</p>
+          </div>
+        </div>
+
+        <!-- Navegação Principal (Abas) -->
+        <nav class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700 self-start md:self-auto w-full md:w-auto">
+          <button id="tab-btn-validator" type="button" onclick="switchTab('validator')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-red-700 text-white shadow-sm">
+            <i class="ph-bold ph-check-circle text-base"></i>
+            <span>Validador de Mídia</span>
+          </button>
+          <button id="tab-btn-admin" type="button" onclick="switchTab('admin')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white">
+            <i class="ph-bold ph-sliders-horizontal text-base"></i>
+            <span>Administração de Formatos</span>
+            <span id="badge-formats-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-700 text-slate-200">14</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- ABA 1: VALIDADOR DE MÍDIA                                             -->
+    <!-- ===================================================================== -->
+    <section id="view-validator" class="space-y-6">
+
+      <!-- Barra de Parâmetros Rápidos e Referência -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Controles de Validação -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <i class="ph-bold ph-faders text-red-700 text-base"></i> Parâmetros de Inspeção
+            </h2>
+            <span id="active-tolerance-badge" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+              Tolerância Jornal: ±0,20 cm | Limite Web: 180 KB
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="val-target-mode" class="block text-xs font-semibold text-slate-600 mb-1">Alvo da Validação</label>
+              <select id="val-target-mode" onchange="handleTargetModeChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-600 focus:bg-white transition">
+                <option value="auto">Detecção Automática (Edição PDF ou Portal Web)</option>
+                <option value="jornal">Edição Digital (PDF / PNG - cm/DPI)</option>
+                <option value="web">Portal Web (Banners - px/KB)</option>
+                <option value="specific">Comparar com Formato Específico...</option>
+              </select>
+            </div>
+
+            <div id="specific-format-wrapper" class="hidden">
+              <label for="val-specific-format" class="block text-xs font-semibold text-slate-600 mb-1">Formato Alvo</label>
+              <select id="val-specific-format" onchange="reprocessAllFiles()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-600 focus:bg-white transition"></select>
+            </div>
+
+            <div>
+              <label for="val-dpi-select" class="block text-xs font-semibold text-slate-600 mb-1">Modo de DPI (Imagens Jornal)</label>
+              <select id="val-dpi-select" onchange="reprocessAllFiles()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-600 focus:bg-white transition">
+                <option value="auto" selected>Automático (300 → 72 DPI • Metadado + Grade/Peso)</option>
+                <option value="200">Fixo: 200 DPI (Ideal Edição PDF)</option>
+                <option value="150">Fixo: 150 DPI (Leve Edição PDF)</option>
+                <option value="300">Fixo: 300 DPI (Alta Resolução)</option>
+                <option value="72">Fixo: 72 DPI (Tela / Leitura Leve)</option>
+              </select>
+            </div>
+
+            <div id="grid-rule-wrapper" class="flex items-end">
+              <label class="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition select-none">
+                <input id="val-allow-grid" type="checkbox" checked onchange="reprocessAllFiles()" class="w-4 h-4 rounded text-red-700 focus:ring-red-600" />
+                <span class="text-xs font-semibold text-slate-700 leading-tight">Validar Grade Livre de Colunas (Jornal O Sul)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cartão de Colunas de Referência Rápida -->
+        <div class="lg:col-span-4 bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+              <i class="ph-bold ph-file-pdf"></i> Grade Edição Digital (PDF)
+            </span>
+            <span class="text-[11px] text-slate-400">Alt. Máx: 36 cm</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center my-1">
+            <div class="bg-slate-800 rounded-xl p-2 border border-slate-700">
+              <div class="text-[10px] text-slate-400">1 Col</div>
+              <div class="text-xs font-bold text-white">5,71</div>
+            </div>
+            <div class="bg-slate-800 rounded-xl p-2 border border-slate-700">
+              <div class="text-[10px] text-slate-400">2 Col</div>
+              <div class="text-xs font-bold text-white">12,52</div>
+            </div>
+            <div class="bg-slate-800 rounded-xl p-2 border border-slate-700">
+              <div class="text-[10px] text-slate-400">3 Col</div>
+              <div class="text-xs font-bold text-white">19,31</div>
+            </div>
+            <div class="bg-slate-800 rounded-xl p-2 border border-slate-700">
+              <div class="text-[10px] text-slate-400">4 Col</div>
+              <div class="text-xs font-bold text-white">26,10</div>
+            </div>
+            <div class="bg-slate-800 rounded-xl p-2 border border-slate-700">
+              <div class="text-[10px] text-slate-400">9 Col</div>
+              <div class="text-xs font-bold text-amber-400">54,00</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-slate-800 mt-1">
+            <span>Mínimo: <strong>2 col × 4 cm</strong></span>
+            <span>Rouba Pág: <strong>22 cm</strong></span>
+            <span>Web Máx: <strong class="text-emerald-400" id="ref-web-max">180 KB</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Área de Upload (Drag & Drop + Label Nativo Resiliente) -->
+      <div id="drop-zone" class="relative group bg-white rounded-2xl border-2 border-dashed border-slate-300 hover:border-red-600 p-8 sm:p-10 text-center transition-all shadow-sm">
+        <input id="fileInput" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,image/*,application/pdf" class="sr-only" />
+        <div class="max-w-lg mx-auto flex flex-col items-center">
+          <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-700 group-hover:scale-105 group-hover:bg-red-700 group-hover:text-white flex items-center justify-center text-3xl transition-all mb-4 shadow-sm pointer-events-none">
+            <i class="ph-bold ph-cloud-arrow-up"></i>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold text-slate-900 mb-1">
+            Arraste suas artes aqui ou clique no botão abaixo
+          </h3>
+          <p class="text-sm text-slate-500 mb-5">
+            Suporta envio múltiplo em <strong>PDF (.pdf)</strong> e <strong>PNG</strong> (para Edição Digital do Jornal O Sul), além de PNG, JPG, WEBP ou GIF (para Portal Web).
+            <br class="hidden sm:inline" />Análise estrutural e visual 100% local no navegador.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3 relative z-10">
+            <label for="fileInput" class="px-5 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer select-none">
+              <i class="ph-bold ph-folder-open"></i> Selecionar Arquivos (PDF / Imagem)
+            </label>
+            <button type="button" onclick="generateSampleTestFiles()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition flex items-center gap-2">
+              <i class="ph-bold ph-magic-wand"></i> Testar com Exemplos (PDF + PNG + Web)
+            </button>
+          </div>
+        </div>
+
+        <!-- Feedback Visual Imediato de Processamento -->
+        <div id="processing-banner" class="hidden mt-5 max-w-md mx-auto bg-amber-50 border border-amber-200 text-amber-900 px-4 py-2.5 rounded-xl text-xs font-semibold items-center justify-center gap-2">
+          <i class="ph-bold ph-spinner animate-spin text-base text-red-700"></i>
+          <span id="processing-text">Processando arquivos...</span>
+        </div>
+      </div>
+
+      <!-- Barra de Ações dos Resultados -->
+      <div id="results-toolbar" class="hidden flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+            <i class="ph-bold ph-list-checks text-red-700 text-xl"></i>
+            Arquivos Analisados (<span id="results-count">0</span>)
+          </h3>
+          <div class="flex items-center gap-1.5 text-xs font-semibold">
+            <span id="stat-approved" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">0 Aprovados</span>
+            <span id="stat-warning" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">0 Ressalvas</span>
+            <span id="stat-rejected" class="px-2.5 py-1 rounded-full bg-red-100 text-red-800">0 Reprovados</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="downloadTechnicalReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="ph-bold ph-file-text"></i> Baixar Relatório Técnico (.TXT)
+          </button>
+          <button type="button" onclick="clearResults()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-600 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="ph-bold ph-trash"></i> Limpar Lista
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de Cards de Diagnóstico -->
+      <div id="results-container" class="space-y-4"></div>
+
+      <!-- Estado Vazio -->
+      <div id="empty-state" class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+        <div class="max-w-md mx-auto space-y-2">
+          <i class="ph-duotone ph-newspaper-clipping text-4xl text-slate-300"></i>
+          <h4 class="font-bold text-slate-700">Nenhuma arte testada ainda</h4>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Envie um arquivo <strong>PDF (.pdf)</strong> ou <strong>PNG</strong> de anúncio para a Edição Digital do O Sul (ex: 26,10 × 36 cm ou 12,52 × 4 cm) ou um banner digital para o Portal O Sul (ex: 336 × 280 px até 180 KB) para ver o diagnóstico completo.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: ADMINISTRAÇÃO DE FORMATOS (CRUD + CONFIGURAÇÕES)               -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="hidden space-y-6">
+
+      <!-- Cabeçalho do Painel Admin -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <i class="ph-bold ph-database text-red-700"></i> Tabela de Formatos e Regras Técnicas
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Gerencie os formatos aceitos para a Edição Digital em PDF e Portal Web. Todas as alterações são salvas automaticamente no navegador.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportConfigJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="ph-bold ph-export"></i> Exportar JSON
+          </button>
+          <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="ph-bold ph-import"></i> Importar JSON
+            <input type="file" id="import-json-input" accept=".json,application/json" onchange="importConfigJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="confirmResetDefaults()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="ph-bold ph-arrow-counter-clockwise"></i> Restaurar Padrões
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Coluna Esquerda: Formulário de Cadastro/Edição + Configurações Globais -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Formulário Incluir / Editar Formato -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h3 id="form-title" class="font-bold text-slate-900 text-base flex items-center gap-2">
+                <i class="ph-bold ph-plus-circle text-red-700"></i> Incluir Novo Formato
+              </h3>
+              <button type="button" id="btn-cancel-edit" onclick="resetFormatForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-red-700">
+                Cancelar Edição
+              </button>
+            </div>
+
+            <form id="format-form" onsubmit="saveFormat(event)" class="space-y-4">
+              <input type="hidden" id="fmt-id" value="" />
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Formato *</label>
+                <input id="fmt-name" type="text" required placeholder="Ex: Rodapé Especial 4 Colunas" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Meio / Categoria *</label>
+                  <select id="fmt-category" onchange="handleAdminCategoryChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                    <option value="jornal">Edição Digital (PDF)</option>
+                    <option value="web">Portal Web</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Unidade de Medida</label>
+                  <input id="fmt-unit" type="text" readonly value="cm" class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm font-bold text-slate-600" />
+                </div>
+              </div>
+
+              <!-- Atalhos Rápidos de Colunas e Alturas (Visível apenas para Jornal) -->
+              <div id="jornal-quick-helpers" class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                <div>
+                  <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Atalho Largura (Colunas O Sul):</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setQuickWidth(5.71)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">1 col (5,71)</button>
+                    <button type="button" onclick="setQuickWidth(12.52)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">2 col (12,52)</button>
+                    <button type="button" onclick="setQuickWidth(19.31)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">3 col (19,31)</button>
+                    <button type="button" onclick="setQuickWidth(26.10)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">4 col (26,1)</button>
+                    <button type="button" onclick="setQuickWidth(54.00)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">9 col (54)</button>
+                  </div>
+                </div>
+                <div>
+                  <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Atalho Altura Padrão:</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setQuickHeight(4)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">Rodapé (4 cm)</button>
+                    <button type="button" onclick="setQuickHeight(22)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">Rouba Pág (22 cm)</button>
+                    <button type="button" onclick="setQuickHeight(36)" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-red-600 text-xs font-semibold text-slate-700 transition">Alt. Máx (36 cm)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Largura (<span class="unit-label">cm</span>) *</label>
+                  <input id="fmt-width" type="number" step="0.01" min="0.1" required placeholder="Ex: 12.52" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Altura (<span class="unit-label">cm</span>) *</label>
+                  <input id="fmt-height" type="number" step="0.01" min="0.1" required placeholder="Ex: 4.00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  Peso Máximo em KB <span class="text-slate-400 font-normal">(Opcional para PDF; padrão 180 KB para Web)</span>
+                </label>
+                <input id="fmt-max-kb" type="number" step="1" min="0" placeholder="Deixe vazio para usar alerta padrão (5.120 KB no PDF)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Observações / Regra Específica</label>
+                <input id="fmt-notes" type="text" placeholder="Ex: Menor anúncio permitido na edição PDF; PNG 150–200 DPI" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+              </div>
+
+              <button type="submit" id="btn-submit-format" class="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <i class="ph-bold ph-floppy-disk"></i> Salvar Formato na Tabela
+              </button>
+            </form>
+          </div>
+
+          <!-- Configurações Globais -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+              <i class="ph-bold ph-gear text-red-700"></i> Configurações Globais de Validação
+            </h3>
+            <form onsubmit="saveGlobalSettings(event)" class="space-y-3.5">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">DPI Máx. Auto</label>
+                  <input id="cfg-dpi-max" type="number" min="150" max="600" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">DPI Mín. Auto</label>
+                  <input id="cfg-dpi-min" type="number" min="50" max="300" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tolerância (cm)</label>
+                  <input id="cfg-tolerance" type="number" step="0.01" min="0" max="2" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Limite Web (KB)</label>
+                  <input id="cfg-web-kb" type="number" min="10" max="5000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <i class="ph-bold ph-check"></i> Atualizar Parâmetros Globais
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Listagem de Formatos Cadastrados -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start">
+              <button type="button" onclick="setAdminFilter('all')" id="filter-btn-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+                Todos
+              </button>
+              <button type="button" onclick="setAdminFilter('jornal')" id="filter-btn-jornal" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                Edição Digital (PDF)
+              </button>
+              <button type="button" onclick="setAdminFilter('web')" id="filter-btn-web" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                Portal Web
+              </button>
+            </div>
+
+            <div class="relative flex-1 sm:max-w-xs">
+              <i class="ph-bold ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input id="admin-search" type="text" oninput="renderAdminTable()" placeholder="Buscar formato..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-red-600" />
+            </div>
+          </div>
+
+          <div id="admin-formats-list" class="space-y-2.5 max-h-[680px] overflow-y-auto pr-1"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>Validador de Mídia — O Sul</strong> • Conferência para Edição Digital em PDF & Portal Web</span>
+      <span>Faixa ideal Edição PDF: 150–200 DPI (escala auto 300→72 DPI) • Peso máximo banners web: 180 KB</span>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA JAVASCRIPT COMPLETA E RESILIENTE                                 -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. CONSTANTES, REGRAS DO JORNAL O SUL E FORMATOS PADRÃO
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY_FORMATS = 'osul_validador_formats_v1';
+    const STORAGE_KEY_SETTINGS = 'osul_validador_settings_v1';
+
+    const JORNAL_COLUMNS = [
+      { cols: 1, label: '1 Coluna', widthCm: 5.71 },
+      { cols: 2, label: '2 Colunas', widthCm: 12.52 },
+      { cols: 3, label: '3 Colunas', widthCm: 19.31 },
+      { cols: 4, label: '4 Colunas', widthCm: 26.10 },
+      { cols: 9, label: '9 Colunas (Página Dupla)', widthCm: 54.00 }
+    ];
+
+    const JORNAL_RULES = {
+      minHeightCm: 4.00,
+      maxHeightCm: 36.00,
+      roubaPaginaHeightCm: 22.00,
+      minCommercialCols: 2
+    };
+
+    const DEFAULT_SETTINGS = {
+      dpi: 200,
+      minAutoDpi: 72,
+      maxAutoDpi: 300,
+      toleranceCm: 0.20,
+      maxWebKb: 180
+    };
+
+    const DEFAULT_FORMATS = [
+      // Edição Digital (PDF) - O Sul
+      { id: 'osul-j-1', name: 'Menor Anúncio / Rodapé 2 Colunas', category: 'jornal', unit: 'cm', width: 12.52, height: 4.00, maxKb: null, notes: 'Menor formato permitido na Edição Digital O Sul (2 col × 4 cm).' },
+      { id: 'osul-j-2', name: 'Rodapé 3 Colunas', category: 'jornal', unit: 'cm', width: 19.31, height: 4.00, maxKb: null, notes: 'Rodapé padrão de 3 colunas × 4 cm.' },
+      { id: 'osul-j-3', name: 'Rodapé 4 Colunas (Largura Total)', category: 'jornal', unit: 'cm', width: 26.10, height: 4.00, maxKb: null, notes: 'Rodapé de largura inteira da página (4 col × 4 cm).' },
+      { id: 'osul-j-4', name: '1 Coluna × 10 cm', category: 'jornal', unit: 'cm', width: 5.71, height: 10.00, maxKb: null, notes: 'Anúncio vertical de 1 coluna.' },
+      { id: 'osul-j-5', name: '2 Colunas × 15 cm', category: 'jornal', unit: 'cm', width: 12.52, height: 15.00, maxKb: null, notes: 'Formato comercial intermediário de 2 colunas.' },
+      { id: 'osul-j-6', name: 'Meia Página Horizontal (4 col × 18 cm)', category: 'jornal', unit: 'cm', width: 26.10, height: 18.00, maxKb: null, notes: 'Meia página padrão (metade da altura máxima de 36 cm).' },
+      { id: 'osul-j-7', name: 'Rouba Página (3 col × 22 cm)', category: 'jornal', unit: 'cm', width: 19.31, height: 22.00, maxKb: null, notes: 'Formato especial Rouba Página padrão de 3 colunas.' },
+      { id: 'osul-j-8', name: 'Página Inteira (4 col × 36 cm)', category: 'jornal', unit: 'cm', width: 26.10, height: 36.00, maxKb: null, notes: 'Página inteira simples (largura 4 col × altura máxima 36 cm).' },
+      { id: 'osul-j-9', name: 'Página Dupla (9 col × 36 cm)', category: 'jornal', unit: 'cm', width: 54.00, height: 36.00, maxKb: null, notes: 'Página dupla aberta (9 colunas × altura máxima 36 cm).' },
+
+      // Portal Web - O Sul Digital
+      { id: 'osul-w-1', name: 'Retângulo Grande', category: 'web', unit: 'px', width: 336, height: 280, maxKb: 180, notes: 'Banner lateral / meio de matéria no Portal O Sul (máx 180 KB).' },
+      { id: 'osul-w-2', name: 'Billboard', category: 'web', unit: 'px', width: 970, height: 250, maxKb: 180, notes: 'Super banner horizontal de topo no desktop (máx 180 KB).' },
+      { id: 'osul-w-3', name: 'Mobile Banner', category: 'web', unit: 'px', width: 320, height: 100, maxKb: 180, notes: 'Banner compacto para smartphones (máx 180 KB).' },
+      { id: 'osul-w-4', name: 'Mobile / Responsivo Médio', category: 'web', unit: 'px', width: 320, height: 250, maxKb: 180, notes: 'Formato responsivo mobile no fluxo editorial (máx 180 KB).' },
+      { id: 'osul-w-5', name: 'Overlay', category: 'web', unit: 'px', width: 950, height: 600, maxKb: 180, notes: 'Formato flutuante de alto impacto no Portal O Sul (máx 180 KB).' }
+    ];
+
+    let formats = [];
+    let settings = { ...DEFAULT_SETTINGS };
+    let uploadedFilesData = [];
+    let currentAdminFilter = 'all';
+    let pdfJsLoadPromise = null;
+
+    // -------------------------------------------------------------------------
+    // 2. CARREGAMENTO ASSÍNCRONO E RESILIENTE DO PDF.JS (SEM BLOQUEAR UPLOAD)
+    // -------------------------------------------------------------------------
+    function ensurePdfJsLoaded() {
+      if (window.pdfjsLib) {
+        return Promise.resolve(window.pdfjsLib);
+      }
+      if (pdfJsLoadPromise) {
+        return pdfJsLoadPromise;
+      }
+
+      pdfJsLoadPromise = new Promise((resolve) => {
+        try {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          script.async = true;
+
+          const timer = setTimeout(() => {
+            console.warn('Timeout ao carregar PDF.js CDN; seguindo com analisador nativo puro.');
+            resolve(null);
+          }, 4500);
+
+          script.onload = () => {
+            clearTimeout(timer);
+            if (window.pdfjsLib) {
+              try {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+              } catch (e) {
+                console.warn('Aviso ao configurar workerSrc do PDF.js:', e);
+              }
+              resolve(window.pdfjsLib);
+            } else {
+              resolve(null);
+            }
+          };
+
+          script.onerror = () => {
+            clearTimeout(timer);
+            console.warn('CDN do PDF.js indisponível no sandbox; seguindo com analisador nativo puro.');
+            resolve(null);
+          };
+
+          document.head.appendChild(script);
+        } catch (err) {
+          console.warn('Erro ao injetar PDF.js:', err);
+          resolve(null);
+        }
+      });
+
+      return pdfJsLoadPromise;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. INICIALIZAÇÃO, PERSISTÊNCIA (LOCALSTORAGE) E NAVEGAÇÃO
+    // -------------------------------------------------------------------------
+    function initApp() {
+      loadFromStorage();
+      syncSettingsUI();
+      populateSpecificFormatSelect();
+      renderAdminTable();
+      setupDragAndDrop();
+      // Inicia carregamento não-bloqueante do PDF.js em segundo plano
+      ensurePdfJsLoaded();
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedFormats = localStorage.getItem(STORAGE_KEY_FORMATS);
+        formats = savedFormats ? JSON.parse(savedFormats) : JSON.parse(JSON.stringify(DEFAULT_FORMATS));
+      } catch (e) {
+        formats = JSON.parse(JSON.stringify(DEFAULT_FORMATS));
+      }
+
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
+      } catch (e) {
+        settings = { ...DEFAULT_SETTINGS };
+      }
+      updateFormatCountBadge();
+    }
+
+    function saveFormatsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FORMATS, JSON.stringify(formats));
+      } catch (e) {
+        console.warn('Não foi possível salvar formatos no localStorage:', e);
+      }
+      updateFormatCountBadge();
+      populateSpecificFormatSelect();
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      } catch (e) {
+        console.warn('Não foi possível salvar configurações no localStorage:', e);
+      }
+      syncSettingsUI();
+    }
+
+    function updateFormatCountBadge() {
+      const badge = document.getElementById('badge-formats-count');
+      if (badge) badge.textContent = formats.length;
+    }
+
+    function syncSettingsUI() {
+      const tolBadge = document.getElementById('active-tolerance-badge');
+      const refWebMax = document.getElementById('ref-web-max');
+      if (tolBadge) {
+        tolBadge.textContent = `Tolerância Jornal: ±${formatNumberBR(settings.toleranceCm)} cm | Limite Web: ${settings.maxWebKb} KB`;
+      }
+      if (refWebMax) {
+        refWebMax.textContent = `${settings.maxWebKb} KB`;
+      }
+
+      const cfgDpiMax = document.getElementById('cfg-dpi-max');
+      const cfgDpiMin = document.getElementById('cfg-dpi-min');
+      const cfgTol = document.getElementById('cfg-tolerance');
+      const cfgWebKb = document.getElementById('cfg-web-kb');
+      if (cfgDpiMax) cfgDpiMax.value = settings.maxAutoDpi || 300;
+      if (cfgDpiMin) cfgDpiMin.value = settings.minAutoDpi || 72;
+      if (cfgTol) cfgTol.value = settings.toleranceCm;
+      if (cfgWebKb) cfgWebKb.value = settings.maxWebKb;
+    }
+
+    function switchTab(tabName) {
+      const viewVal = document.getElementById('view-validator');
+      const viewAdmin = document.getElementById('view-admin');
+      const btnVal = document.getElementById('tab-btn-validator');
+      const btnAdmin = document.getElementById('tab-btn-admin');
+
+      if (tabName === 'validator') {
+        viewVal.classList.remove('hidden');
+        viewAdmin.classList.add('hidden');
+        btnVal.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-red-700 text-white shadow-sm';
+        btnAdmin.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white';
+      } else {
+        viewVal.classList.add('hidden');
+        viewAdmin.classList.remove('hidden');
+        btnAdmin.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-red-700 text-white shadow-sm';
+        btnVal.className = 'flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-300 hover:text-white';
+        renderAdminTable();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. TOAST E MODAL DE CONFIRMAÇÃO CUSTOMIZADO
+    // -------------------------------------------------------------------------
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        warning: 'bg-amber-900 text-white border-amber-400',
+        error: 'bg-red-900 text-white border-red-400'
+      }[type] || 'bg-slate-900 text-white border-slate-700';
+
+      const icon = {
+        success: 'ph-check-circle text-emerald-400',
+        warning: 'ph-warning text-amber-300',
+        error: 'ph-x-circle text-red-300'
+      }[type] || 'ph-info text-blue-300';
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-semibold transition-all ${styles}`;
+      toast.innerHTML = `<i class="ph-bold ${icon} text-base shrink-0"></i><span>${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 250);
+      }, 3600);
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      okBtn.onclick = () => {
+        close();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+      cancelBtn.onclick = close;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. UPLOAD, DRAG & DROP E PROCESSAMENTO ASSÍNCRONO RESILIENTE
+    // -------------------------------------------------------------------------
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('fileInput');
+      if (!dropZone || !fileInput) return;
+
+      // Clique na área vazia da dropzone abre o seletor (ignorando cliques no label/botões internos)
+      dropZone.addEventListener('click', (e) => {
+        if (e.target.closest('label[for="fileInput"]') || e.target.closest('button') || e.target === fileInput) {
+          return;
+        }
+        fileInput.click();
+      });
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-red-600', 'bg-red-50/40');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-red-600', 'bg-red-50/40');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer ? e.dataTransfer.files : null;
+        if (files && files.length > 0) {
+          processFiles(files);
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const files = e.target.files ? Array.from(e.target.files) : [];
+        // Reseta imediatamente após capturar o array para permitir reenviar o mesmo arquivo seguidas vezes
+        e.target.value = '';
+        if (files.length > 0) {
+          processFiles(files);
+        }
+      });
+    }
+
+    function setProcessingState(isProcessing, label = 'Processando arquivos...') {
+      const banner = document.getElementById('processing-banner');
+      const textEl = document.getElementById('processing-text');
+      if (!banner) return;
+      if (isProcessing) {
+        if (textEl) textEl.textContent = label;
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+      } else {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }
+    }
+
+    function handleTargetModeChange() {
+      const mode = document.getElementById('val-target-mode').value;
+      const specWrapper = document.getElementById('specific-format-wrapper');
+      if (mode === 'specific') {
+        specWrapper.classList.remove('hidden');
+      } else {
+        specWrapper.classList.add('hidden');
+      }
+      reprocessAllFiles();
+    }
+
+    function populateSpecificFormatSelect() {
+      const select = document.getElementById('val-specific-format');
+      if (!select) return;
+      const jornalGroup = formats.filter(f => f.category === 'jornal');
+      const webGroup = formats.filter(f => f.category === 'web');
+
+      let html = '';
+      if (jornalGroup.length) {
+        html += `<optgroup label="Edição Digital (PDF - O Sul)">`;
+        jornalGroup.forEach(f => {
+          html += `<option value="${f.id}">${f.name} (${formatNumberBR(f.width)} × ${formatNumberBR(f.height)} cm)</option>`;
+        });
+        html += `</optgroup>`;
+      }
+      if (webGroup.length) {
+        html += `<optgroup label="Portal Web (Banners - O Sul)">`;
+        webGroup.forEach(f => {
+          html += `<option value="${f.id}">${f.name} (${f.width} × ${f.height} px)</option>`;
+        });
+        html += `</optgroup>`;
+      }
+      select.innerHTML = html;
+    }
+
+    async function processFiles(fileList) {
+      const filesArray = Array.from(fileList || []);
+      if (filesArray.length === 0) return;
+
+      setProcessingState(true, `Processando ${filesArray.length} arquivo(s)...`);
+
+      const validImageTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+      const validImageExts = ['PNG', 'JPG', 'JPEG', 'WEBP', 'GIF'];
+
+      for (const file of filesArray) {
+        try {
+          const ext = (file.name.split('.').pop() || '').toUpperCase();
+          const isPdf = file.type === 'application/pdf' || ext === 'PDF';
+          const isImage = validImageTypes.includes(file.type) || validImageExts.includes(ext);
+
+          if (!isPdf && !isImage) {
+            uploadedFilesData.unshift({
+              uid: 'file-err-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+              name: file.name,
+              type: file.type || 'desconhecido',
+              ext: ext || 'ARQUIVO',
+              isPdf: false,
+              isReadError: true,
+              errorMessage: `Formato de arquivo não suportado (${ext || file.type || 'desconhecido'}). Envie apenas PDF (.pdf) ou imagens PNG, JPG, WEBP ou GIF.`,
+              sizeBytes: file.size || 0,
+              sizeKb: (file.size || 0) / 1024,
+              widthPx: 0,
+              heightPx: 0,
+              dataUrl: buildErrorFallbackSvg(file.name, 'Extensão Inválida')
+            });
+            continue;
+          }
+
+          if (isPdf) {
+            await processPdfFile(file);
+          } else {
+            await processImageFile(file, ext);
+          }
+        } catch (err) {
+          console.error(`Falha ao processar "${file.name}":`, err);
+          const ext = (file.name.split('.').pop() || 'ARQ').toUpperCase();
+          uploadedFilesData.unshift({
+            uid: 'file-err-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+            name: file.name,
+            type: file.type || '',
+            ext,
+            isPdf: ext === 'PDF',
+            isReadError: true,
+            errorMessage: `Erro interno ao ler "${file.name}": ${err && err.message ? err.message : 'arquivo corrompido ou ilegível'}.`,
+            sizeBytes: file.size || 0,
+            sizeKb: (file.size || 0) / 1024,
+            widthPx: 0,
+            heightPx: 0,
+            dataUrl: buildErrorFallbackSvg(file.name, 'Erro na Leitura')
+          });
+        }
+      }
+
+      setProcessingState(false);
+      renderResults();
+    }
+
+    /**
+     * Lê uma imagem (PNG, JPG, WEBP, GIF) via Promise + FileReader / ObjectURL
+     * e extrai metadados binários de DPI (PNG pHYs / JPEG APP0 JFIF).
+     */
+    function processImageFile(file, ext) {
+      return new Promise((resolve, reject) => {
+        const bufferReader = new FileReader();
+        bufferReader.onerror = () => reject(new Error('Falha ao ler bytes da imagem.'));
+        bufferReader.onload = (bufEvent) => {
+          const embeddedDpi = extractEmbeddedDpi(bufEvent.target.result, file.type);
+
+          const dataUrlReader = new FileReader();
+          dataUrlReader.onerror = () => reject(new Error('Falha ao gerar pré-visualização da imagem.'));
+          dataUrlReader.onload = (event) => {
+            const dataUrl = event.target.result;
+            const img = new Image();
+            img.onload = () => {
+              const fileObj = {
+                uid: 'file-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+                name: file.name,
+                type: file.type,
+                ext: ext || 'IMG',
+                isPdf: false,
+                isReadError: false,
+                sizeBytes: file.size,
+                sizeKb: file.size / 1024,
+                widthPx: img.naturalWidth,
+                heightPx: img.naturalHeight,
+                embeddedDpi: embeddedDpi,
+                manualDpiOverride: null,
+                dataUrl: dataUrl
+              };
+              uploadedFilesData.unshift(fileObj);
+              resolve(fileObj);
+            };
+            img.onerror = () => reject(new Error('Imagem corrompida ou formato não decodificável pelo navegador.'));
+            img.src = dataUrl;
+          };
+          dataUrlReader.readAsDataURL(file);
+        };
+        bufferReader.readAsArrayBuffer(file);
+      });
+    }
+
+    /**
+     * Processa arquivos PDF (.pdf) de forma 100% resiliente:
+     * 1. Executa sempre o analisador nativo em JS puro (`inspectPdfBytes`) primeiro (instantâneo e à prova de sandbox).
+     * 2. Tenta renderizar a miniatura real da página 1 com `PDF.js` (com fallback automático para `disableWorker: true`).
+     * 3. Caso o PDF.js falhe ou esteja bloqueado por CSP, exibe uma prévia vetorial limpa com as medidas exatas.
+     */
+    async function processPdfFile(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const structuralInfo = inspectPdfBytes(arrayBuffer);
+
+      let pageCount = structuralInfo.pageCount || 1;
+      let widthPt = structuralInfo.widthPt;
+      let heightPt = structuralInfo.heightPt;
+      let boxSource = structuralInfo.boxSource;
+      let previewDataUrl = '';
+      let renderEngineNote = 'Analisador Nativo PostScript';
+
+      const pdfjsLib = await ensurePdfJsLoaded();
+      if (pdfjsLib) {
+        let pdfDoc = null;
+        try {
+          // Tentativa 1: padrão (com worker se permitido)
+          const task = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+          pdfDoc = await task.promise;
+        } catch (workerErr) {
+          // Tentativa 2: fallback explícito sem Web Worker (ideal para iframes/sandboxes com CSP restritivo)
+          try {
+            const fallbackTask = pdfjsLib.getDocument({
+              data: arrayBuffer.slice(0),
+              disableWorker: true
+            });
+            pdfDoc = await fallbackTask.promise;
+          } catch (noWorkerErr) {
+            console.warn('PDF.js indisponível para este PDF, usando fallback vetorial:', noWorkerErr);
+          }
+        }
+
+        if (pdfDoc) {
+          try {
+            pageCount = pdfDoc.numPages || pageCount;
+            const page = await pdfDoc.getPage(1);
+            const unscaledViewport = page.getViewport({ scale: 1 });
+
+            if (!widthPt || !heightPt) {
+              widthPt = unscaledViewport.width;
+              heightPt = unscaledViewport.height;
+              boxSource = 'PDF.js Viewport (/MediaBox)';
+            }
+
+            const targetThumbWidth = 480;
+            const scale = Math.min(2.0, Math.max(0.4, targetThumbWidth / Math.max(1, unscaledViewport.width)));
+            const viewport = page.getViewport({ scale });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(viewport.width));
+            canvas.height = Math.max(1, Math.round(viewport.height));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            previewDataUrl = canvas.toDataURL('image/png');
+            renderEngineNote = 'PDF.js + Analisador Nativo';
+          } catch (renderErr) {
+            console.warn('Falha ao renderizar canvas da página PDF, usando miniatura vetorial:', renderErr);
+          }
+        }
+      }
+
+      if (!widthPt || !heightPt) {
+        throw new Error('Não foi possível extrair /MediaBox, /CropBox ou /TrimBox do PDF.');
+      }
+
+      // Conversão exata PostScript: 1 pt = 1/72 in = 2.54 / 72 cm
+      const PT_TO_CM = 2.54 / 72;
+      const widthCm = widthPt * PT_TO_CM;
+      const heightCm = heightPt * PT_TO_CM;
+
+      // Calcula DPI efetivo das imagens raster embutidas (se houver) comparado ao tamanho físico da página
+      let rasterAnalysis = {
+        isVectorPure: structuralInfo.images.length === 0,
+        imageCount: structuralInfo.images.length,
+        effectiveDpi: null,
+        minDpi: null,
+        maxDpi: null,
+        largestImage: null
+      };
+
+      if (structuralInfo.images.length > 0 && widthPt > 0 && heightPt > 0) {
+        const widthIn = widthPt / 72;
+        const heightIn = heightPt / 72;
+        const computedDpis = structuralInfo.images.map(img => {
+          const dpiX = img.width / widthIn;
+          const dpiY = img.height / heightIn;
+          const avg = Math.round((dpiX + dpiY) / 2);
+          return { ...img, estimatedPageDpi: avg };
+        });
+
+        computedDpis.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+        const mainImg = computedDpis[0];
+        rasterAnalysis = {
+          isVectorPure: false,
+          imageCount: computedDpis.length,
+          effectiveDpi: mainImg.estimatedPageDpi,
+          minDpi: Math.min(...computedDpis.map(i => i.estimatedPageDpi)),
+          maxDpi: Math.max(...computedDpis.map(i => i.estimatedPageDpi)),
+          largestImage: mainImg
+        };
+      }
+
+      if (!previewDataUrl) {
+        previewDataUrl = buildPdfFallbackPreviewSvg(file.name, widthCm, heightCm, widthPt, heightPt, pageCount);
+      }
+
+      const fileObj = {
+        uid: 'file-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+        name: file.name,
+        type: 'application/pdf',
+        ext: 'PDF',
+        isPdf: true,
+        isReadError: false,
+        sizeBytes: file.size,
+        sizeKb: file.size / 1024,
+        widthPx: Math.round(widthPt),
+        heightPx: Math.round(heightPt),
+        pdfMeta: {
+          pageCount,
+          widthPt,
+          heightPt,
+          widthCm,
+          heightCm,
+          boxSource,
+          renderEngineNote,
+          rasterAnalysis
+        },
+        embeddedDpi: null,
+        manualDpiOverride: null,
+        dataUrl: previewDataUrl
+      };
+
+      uploadedFilesData.unshift(fileObj);
+      return fileObj;
+    }
+
+    /**
+     * Analisador estrutural nativo do ArrayBuffer do PDF em JS puro:
+     * Lê /TrimBox, /CropBox, /MediaBox em pontos PostScript (1 pt = 1/72"),
+     * conta páginas (/Count e /Type /Page) e inspeciona objetos raster /Subtype /Image (/Width, /Height).
+     */
+    function inspectPdfBytes(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      let rawText = '';
+      const chunkSize = 32768;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        rawText += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+
+      // 1. Contagem de páginas (/Count N no dicionário /Pages ou ocorrências /Type /Page)
+      let pageCount = 1;
+      const pagesCountMatch = rawText.match(/\/Type\s*\/Pages\b[\s\S]{0,200}?\/Count\s+(\d+)/);
+      if (pagesCountMatch) {
+        pageCount = Math.max(1, parseInt(pagesCountMatch[1], 10));
+      } else {
+        const pageMatches = rawText.match(/\/Type\s*\/Page\b(?!s)/g);
+        if (pageMatches && pageMatches.length > 0) {
+          pageCount = pageMatches.length;
+        }
+      }
+
+      // 2. Extração de caixas de dimensão (prioridade: TrimBox -> CropBox -> MediaBox)
+      const extractBox = (boxName) => {
+        const regex = new RegExp(`\\/${boxName}\\s*\\[\\s*([+-]?\\d*\\.?\\d+)\\s+([+-]?\\d*\\.?\\d+)\\s+([+-]?\\d*\\.?\\d+)\\s+([+-]?\\d*\\.?\\d+)\\s*\\]`);
+        const match = rawText.match(regex);
+        if (!match) return null;
+        const x1 = parseFloat(match[1]);
+        const y1 = parseFloat(match[2]);
+        const x2 = parseFloat(match[3]);
+        const y2 = parseFloat(match[4]);
+        const w = Math.abs(x2 - x1);
+        const h = Math.abs(y2 - y1);
+        return (w > 0 && h > 0) ? { widthPt: w, heightPt: h } : null;
+      };
+
+      const trimBox = extractBox('TrimBox');
+      const cropBox = extractBox('CropBox');
+      const mediaBox = extractBox('MediaBox');
+
+      let chosenBox = null;
+      let boxSource = '';
+      if (trimBox) {
+        chosenBox = trimBox;
+        boxSource = '/TrimBox (Área Final)';
+      } else if (cropBox) {
+        chosenBox = cropBox;
+        boxSource = '/CropBox (Área Visível)';
+      } else if (mediaBox) {
+        chosenBox = mediaBox;
+        boxSource = '/MediaBox (Tamanho da Página)';
+      }
+
+      // 3. Inspeção de imagens raster embutidas (XObject /Subtype /Image)
+      const images = [];
+      const dictRegex = /<<([\s\S]{0,600}?\/Subtype\s*\/Image[\s\S]{0,600}?)>>/g;
+      let imgMatch;
+      while ((imgMatch = dictRegex.exec(rawText)) !== null) {
+        const dictBody = imgMatch[1];
+        const wMatch = dictBody.match(/\/Width\s+(\d+)/);
+        const hMatch = dictBody.match(/\/Height\s+(\d+)/);
+        if (wMatch && hMatch) {
+          const w = parseInt(wMatch[1], 10);
+          const h = parseInt(hMatch[1], 10);
+          if (w > 8 && h > 8) {
+            images.push({ width: w, height: h });
+          }
+        }
+      }
+
+      return {
+        pageCount,
+        widthPt: chosenBox ? chosenBox.widthPt : null,
+        heightPt: chosenBox ? chosenBox.heightPt : null,
+        boxSource,
+        images
+      };
+    }
+
+    function buildPdfFallbackPreviewSvg(fileName, widthCm, heightCm, widthPt, heightPt, pageCount = 1) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220">
+        <rect width="320" height="220" rx="12" fill="#FEF2F2"/>
+        <rect x="16" y="16" width="288" height="188" rx="8" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="2"/>
+        <rect x="105" y="34" width="110" height="30" rx="6" fill="#B91C1C"/>
+        <text x="160" y="54" font-family="sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PDF • ${pageCount} PÁG</text>
+        <text x="160" y="98" font-family="sans-serif" font-size="15" font-weight="bold" fill="#0F172A" text-anchor="middle">${formatNumberBR(widthCm)} × ${formatNumberBR(heightCm)} cm</text>
+        <text x="160" y="121" font-family="monospace" font-size="11" fill="#475569" text-anchor="middle">${formatNumberBR(widthPt, 1)} × ${formatNumberBR(heightPt, 1)} pt PostScript</text>
+        <text x="160" y="156" font-family="sans-serif" font-size="10" fill="#64748B" text-anchor="middle">Edição Digital O Sul • Análise Vetorial</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function buildErrorFallbackSvg(fileName, badgeText) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+        <rect width="320" height="200" rx="12" fill="#FEF2F2"/>
+        <rect x="16" y="16" width="288" height="168" rx="8" fill="#FFFFFF" stroke="#F87171" stroke-width="2"/>
+        <text x="160" y="88" font-family="sans-serif" font-size="14" font-weight="bold" fill="#B91C1C" text-anchor="middle">${badgeText}</text>
+        <text x="160" y="114" font-family="sans-serif" font-size="11" fill="#64748B" text-anchor="middle">Verifique o formato ou integridade</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    /**
+     * Lê os bytes do cabeçalho da imagem (ArrayBuffer) para extrair DPI embutido:
+     * - PNG: chunk 'pHYs'
+     * - JPEG: segmento APP0 'JFIF'
+     */
+    function extractEmbeddedDpi(arrayBuffer, mimeType) {
+      try {
+        const view = new DataView(arrayBuffer);
+        const len = view.byteLength;
+
+        if (mimeType === 'image/png' && len > 33 && view.getUint32(0) === 0x89504E47) {
+          let offset = 8;
+          while (offset + 12 <= len) {
+            const chunkLen = view.getUint32(offset);
+            const chunkType = view.getUint32(offset + 4);
+            if (chunkType === 0x70485973 && chunkLen >= 9 && offset + 8 + 9 <= len) {
+              const ppuX = view.getUint32(offset + 8);
+              const ppuY = view.getUint32(offset + 12);
+              const unit = view.getUint8(offset + 16);
+              if (unit === 1 && ppuX > 0 && ppuY > 0) {
+                const dpiX = Math.round(ppuX * 0.0254);
+                const dpiY = Math.round(ppuY * 0.0254);
+                const avgDpi = Math.round((dpiX + dpiY) / 2);
+                if (avgDpi >= 50 && avgDpi <= 1200) {
+                  return { dpiX, dpiY, dpi: avgDpi, source: 'Metadado PNG (pHYs)' };
+                }
+              }
+              break;
+            }
+            if (chunkType === 0x49444154) break;
+            offset += 12 + chunkLen;
+          }
+        }
+
+        if ((mimeType === 'image/jpeg' || mimeType === 'image/jpg') && len > 20 && view.getUint16(0) === 0xFFD8) {
+          let offset = 2;
+          while (offset + 9 < len) {
+            if (view.getUint8(offset) !== 0xFF) break;
+            const marker = view.getUint8(offset + 1);
+            const segLen = view.getUint16(offset + 2);
+            if (marker === 0xE0 && segLen >= 14 && offset + 18 <= len) {
+              if (view.getUint32(offset + 4) === 0x4A464946 && view.getUint8(offset + 8) === 0x00) {
+                const units = view.getUint8(offset + 11);
+                const xDensity = view.getUint16(offset + 12);
+                const yDensity = view.getUint16(offset + 14);
+                if (units === 1 && xDensity > 0) {
+                  const avgDpi = Math.round((xDensity + (yDensity || xDensity)) / 2);
+                  if (avgDpi >= 50 && avgDpi <= 1200) {
+                    return { dpiX: xDensity, dpiY: yDensity || xDensity, dpi: avgDpi, source: 'Metadado JPEG (JFIF)' };
+                  }
+                } else if (units === 2 && xDensity > 0) {
+                  const dpiX = Math.round(xDensity * 2.54);
+                  const dpiY = Math.round((yDensity || xDensity) * 2.54);
+                  const avgDpi = Math.round((dpiX + dpiY) / 2);
+                  if (avgDpi >= 50 && avgDpi <= 1200) {
+                    return { dpiX, dpiY, dpi: avgDpi, source: 'Metadado JPEG (JFIF/cm)' };
+                  }
+                }
+              }
+            }
+            if (marker === 0xDA) break;
+            offset += 2 + segLen;
+          }
+        }
+      } catch (e) {
+        console.warn('Falha não-crítica na leitura de metadados DPI:', e);
+      }
+      return null;
+    }
+
+    function setCardManualDpi(uid, dpiValue) {
+      const file = uploadedFilesData.find(f => f.uid === uid);
+      if (!file) return;
+      if (dpiValue === 'auto' || !dpiValue) {
+        file.manualDpiOverride = null;
+      } else {
+        file.manualDpiOverride = parseInt(dpiValue, 10);
+      }
+      renderResults();
+    }
+
+    function reprocessAllFiles() {
+      if (uploadedFilesData.length > 0) {
+        renderResults();
+      }
+    }
+
+    /**
+     * Motor Inteligente de Resolução de DPI (300 até 72 DPI)
+     */
+    function resolveSmartDpiForJornal(file, jornalFormats, allowGrid, toleranceCm, specificTarget) {
+      const globalDpiSelect = document.getElementById('val-dpi-select').value;
+      const minDpi = Math.max(50, parseInt(settings.minAutoDpi, 10) || 72);
+      const maxDpi = Math.min(600, parseInt(settings.maxAutoDpi, 10) || 300);
+
+      if (file.manualDpiOverride) {
+        return {
+          dpi: file.manualDpiOverride,
+          mode: 'manual',
+          originLabel: 'Ajuste Manual no Card',
+          detailNote: `DPI definido manualmente pelo operador (${file.manualDpiOverride} DPI).`
+        };
+      }
+
+      if (globalDpiSelect !== 'auto') {
+        const fixedDpi = parseInt(globalDpiSelect, 10) || 200;
+        return {
+          dpi: fixedDpi,
+          mode: 'fixed',
+          originLabel: 'Modo Fixo Global',
+          detailNote: `Conversão forçada pelo seletor global em ${fixedDpi} DPI.`
+        };
+      }
+
+      const totalPixels = Math.max(1, file.widthPx * file.heightPx);
+      const megapixels = totalPixels / 1_000_000;
+      const bytesPerPixel = file.sizeBytes / totalPixels;
+
+      let weightSuggestedDpi = 150;
+      if (file.sizeKb >= 8000 || (file.sizeKb >= 2500 && bytesPerPixel >= 1.5)) {
+        weightSuggestedDpi = 250;
+      } else if (file.sizeKb >= 1200 || bytesPerPixel >= 0.8) {
+        weightSuggestedDpi = 200;
+      } else if (file.sizeKb >= 400) {
+        weightSuggestedDpi = 150;
+      } else {
+        weightSuggestedDpi = 96;
+      }
+
+      if (file.embeddedDpi && file.embeddedDpi.dpi >= minDpi && file.embeddedDpi.dpi <= maxDpi) {
+        const mDpi = file.embeddedDpi.dpi;
+        const pxPerCm = mDpi / 2.54;
+        const wCm = file.widthPx / pxPerCm;
+        const hCm = file.heightPx / pxPerCm;
+        const fitsJornal = checkJornalDimensionsFit(wCm, hCm, jornalFormats, allowGrid, toleranceCm, specificTarget);
+
+        if (fitsJornal.matched || (mDpi !== 72 && mDpi !== 96)) {
+          return {
+            dpi: mDpi,
+            mode: 'auto',
+            originLabel: file.embeddedDpi.source,
+            detailNote: `DPI extraído diretamente do cabeçalho do arquivo (${mDpi} DPI) com peso de ${formatNumberBR(file.sizeKb, 1)} KB.`
+          };
+        }
+      }
+
+      const standardDpis = [300, 254, 240, 200, 180, 150, 144, 120, 100, 96, 72]
+        .filter(d => d >= minDpi && d <= maxDpi);
+
+      const allCandidateDpis = [...standardDpis];
+      for (let d = maxDpi; d >= minDpi; d--) {
+        if (!allCandidateDpis.includes(d)) allCandidateDpis.push(d);
+      }
+
+      const validMatches = [];
+
+      allCandidateDpis.forEach(candidateDpi => {
+        const pxPerCm = candidateDpi / 2.54;
+        const wCm = file.widthPx / pxPerCm;
+        const hCm = file.heightPx / pxPerCm;
+        const fit = checkJornalDimensionsFit(wCm, hCm, jornalFormats, allowGrid, toleranceCm, specificTarget);
+
+        if (fit.matched) {
+          const isStandardStep = standardDpis.includes(candidateDpi) ? 15 : 0;
+          const presetBonus = fit.isPreset ? 25 : 0;
+          const precisionScore = Math.max(0, 60 - (fit.totalErrorCm * 180));
+          const weightDiff = Math.abs(candidateDpi - weightSuggestedDpi);
+          const weightAffinityScore = Math.max(0, 25 - (weightDiff * 0.12));
+
+          const totalScore = precisionScore + presetBonus + isStandardStep + weightAffinityScore;
+          validMatches.push({
+            dpi: candidateDpi,
+            score: totalScore,
+            fit,
+            wCm,
+            hCm
+          });
+        }
+      });
+
+      if (validMatches.length > 0) {
+        validMatches.sort((a, b) => b.score - a.score);
+        const best = validMatches[0];
+        return {
+          dpi: best.dpi,
+          mode: 'auto',
+          originLabel: 'Auto: Grade + Peso',
+          detailNote: `DPI detectado automaticamente em ${best.dpi} DPI (faixa ${maxDpi}→${minDpi} DPI) pelo encaixe exato em ${best.fit.label} e peso de ${formatNumberBR(file.sizeKb, 1)} KB (${formatNumberBR(megapixels, 2)} MP).`
+        };
+      }
+
+      const weightRatio = Math.min(1, Math.max(0, Math.log10(Math.max(100, file.sizeKb) / 100) / Math.log10(25000 / 100)));
+      const rawEstimated = Math.round(minDpi + weightRatio * (maxDpi - minDpi));
+      const snappedDpi = standardDpis.reduce((prev, curr) =>
+        Math.abs(curr - rawEstimated) < Math.abs(prev - rawEstimated) ? curr : prev
+      , rawEstimated);
+      const finalFallbackDpi = Math.abs(snappedDpi - rawEstimated) <= 10 ? snappedDpi : rawEstimated;
+
+      return {
+        dpi: finalFallbackDpi,
+        mode: 'auto',
+        originLabel: 'Estimativa por Peso',
+        detailNote: `Sem encaixe exato na grade; DPI estimado em ${finalFallbackDpi} DPI em função do peso (${formatNumberBR(file.sizeKb, 1)} KB) na escala ${maxDpi}→${minDpi} DPI.`
+      };
+    }
+
+    function checkJornalDimensionsFit(widthCm, heightCm, jornalFormats, allowGrid, toleranceCm, specificTarget) {
+      if (specificTarget) {
+        const diffW = Math.abs(widthCm - specificTarget.width);
+        const diffH = Math.abs(heightCm - specificTarget.height);
+        if (diffW <= toleranceCm && diffH <= toleranceCm) {
+          return { matched: true, isPreset: true, totalErrorCm: diffW + diffH, label: specificTarget.name };
+        }
+        return { matched: false, isPreset: false, totalErrorCm: diffW + diffH, label: '' };
+      }
+
+      let bestPreset = null;
+      let bestPresetErr = Infinity;
+      jornalFormats.forEach(fmt => {
+        const diffW = Math.abs(widthCm - fmt.width);
+        const diffH = Math.abs(heightCm - fmt.height);
+        if (diffW <= toleranceCm && diffH <= toleranceCm) {
+          const err = diffW + diffH;
+          if (err < bestPresetErr) {
+            bestPresetErr = err;
+            bestPreset = fmt;
+          }
+        }
+      });
+
+      if (bestPreset) {
+        return {
+          matched: true,
+          isPreset: true,
+          totalErrorCm: bestPresetErr,
+          label: `${bestPreset.name} (${formatNumberBR(bestPreset.width)} × ${formatNumberBR(bestPreset.height)} cm)`
+        };
+      }
+
+      if (allowGrid) {
+        const matchedCol = JORNAL_COLUMNS.find(c => Math.abs(widthCm - c.widthCm) <= toleranceCm);
+        if (matchedCol) {
+          const diffW = Math.abs(widthCm - matchedCol.widthCm);
+          const validHeight = heightCm >= (JORNAL_RULES.minHeightCm - toleranceCm) &&
+                              heightCm <= (JORNAL_RULES.maxHeightCm + toleranceCm);
+          const validMinCommercial = !(matchedCol.cols === 1 && heightCm <= (JORNAL_RULES.minHeightCm + toleranceCm));
+
+          if (validHeight && validMinCommercial) {
+            const heightFracError = Math.abs(heightCm - Math.round(heightCm * 2) / 2);
+            return {
+              matched: true,
+              isPreset: false,
+              totalErrorCm: diffW + (heightFracError * 0.5),
+              label: `${matchedCol.label} × ${formatNumberBR(heightCm)} cm`
+            };
+          }
+        }
+      }
+
+      return { matched: false, isPreset: false, totalErrorCm: 999, label: '' };
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. MOTOR DE DIAGNÓSTICO (EDIÇÃO PDF + IMAGEM JORNAL + PORTAL WEB)
+    // -------------------------------------------------------------------------
+    function evaluateMedia(file) {
+      if (file.isReadError) {
+        return {
+          medium: 'error',
+          mediumLabel: 'Erro de Leitura',
+          detectedName: 'Arquivo Inválido ou Corrompido',
+          status: 'rejected',
+          checks: [
+            { ok: false, type: 'fail', text: file.errorMessage || 'Não foi possível processar este arquivo.' }
+          ],
+          widthCm: 0,
+          heightCm: 0,
+          dpiResolution: { dpi: 72, mode: 'error', originLabel: 'Falha na Leitura', detailNote: '' },
+          isMobileFormat: false,
+          matchedFormat: null
+        };
+      }
+
+      const targetMode = document.getElementById('val-target-mode').value;
+      const allowGrid = document.getElementById('val-allow-grid').checked;
+      const toleranceCm = parseFloat(settings.toleranceCm) || 0.20;
+
+      const webFormats = formats.filter(f => f.category === 'web');
+      const jornalFormats = formats.filter(f => f.category === 'jornal');
+
+      let specificTargetObj = null;
+      if (targetMode === 'specific') {
+        const specId = document.getElementById('val-specific-format').value;
+        specificTargetObj = formats.find(f => f.id === specId) || null;
+      }
+
+      // Fluxo exclusivo para arquivos PDF (.pdf)
+      if (file.isPdf) {
+        if (targetMode === 'web' || (targetMode === 'specific' && specificTargetObj && specificTargetObj.category === 'web')) {
+          return buildPdfRejectedForWebEvaluation(file, specificTargetObj);
+        }
+        return buildPdfJornalEvaluation(
+          file,
+          jornalFormats,
+          allowGrid,
+          toleranceCm,
+          specificTargetObj && specificTargetObj.category === 'jornal' ? specificTargetObj : null
+        );
+      }
+
+      // Resolve o DPI inteligente (300 -> 72 DPI) para imagens raster
+      const dpiResolution = resolveSmartDpiForJornal(
+        file,
+        jornalFormats,
+        allowGrid,
+        toleranceCm,
+        specificTargetObj && specificTargetObj.category === 'jornal' ? specificTargetObj : null
+      );
+
+      const dpi = dpiResolution.dpi;
+      const pxPerCm = dpi / 2.54;
+      const widthCm = file.widthPx / pxPerCm;
+      const heightCm = file.heightPx / pxPerCm;
+
+      if (targetMode === 'specific' && specificTargetObj) {
+        if (specificTargetObj.category === 'web') {
+          return buildWebEvaluation(file, specificTargetObj, webFormats, true, dpiResolution);
+        } else {
+          return buildJornalEvaluation(file, widthCm, heightCm, dpiResolution, jornalFormats, allowGrid, toleranceCm, specificTargetObj);
+        }
+      }
+
+      if (targetMode === 'web') {
+        const exactWeb = webFormats.find(f => f.width === file.widthPx && f.height === file.heightPx);
+        return buildWebEvaluation(file, exactWeb || null, webFormats, false, dpiResolution);
+      }
+
+      if (targetMode === 'jornal') {
+        return buildJornalEvaluation(file, widthCm, heightCm, dpiResolution, jornalFormats, allowGrid, toleranceCm, null);
+      }
+
+      // Detecção Automática
+      if (!file.manualDpiOverride) {
+        const exactWeb = webFormats.find(f => f.width === file.widthPx && f.height === file.heightPx);
+        if (exactWeb) {
+          return buildWebEvaluation(file, exactWeb, webFormats, false, dpiResolution);
+        }
+      }
+
+      const jornalEval = buildJornalEvaluation(file, widthCm, heightCm, dpiResolution, jornalFormats, allowGrid, toleranceCm, null);
+      if (jornalEval.status !== 'rejected') {
+        return jornalEval;
+      }
+
+      if (!file.manualDpiOverride && file.widthPx <= 1200 && file.heightPx <= 800 && file.sizeKb <= 1024) {
+        return buildWebEvaluation(file, null, webFormats, false, dpiResolution);
+      }
+
+      return jornalEval;
+    }
+
+    function buildPdfRejectedForWebEvaluation(file, specificTargetObj) {
+      const meta = file.pdfMeta;
+      const checks = [
+        {
+          ok: false,
+          type: 'fail',
+          text: `Arquivo PDF (.pdf) não é aceito para banners digitais do Portal O Sul${specificTargetObj ? ` ("${specificTargetObj.name}")` : ''}. Banners web exigem imagem estática ou animada em PNG, JPG, WEBP ou GIF até ${settings.maxWebKb} KB.`
+        },
+        {
+          ok: true,
+          type: 'info',
+          text: `Dimensões físicas detectadas no PDF: ${formatNumberBR(meta.widthCm)} × ${formatNumberBR(meta.heightCm)} cm (${formatNumberBR(meta.widthPt, 1)} × ${formatNumberBR(meta.heightPt, 1)} pt). Se esta arte for para o Jornal O Sul, altere o "Alvo da Validação" para "Edição Digital" ou "Detecção Automática".`
+        }
+      ];
+
+      return {
+        medium: 'web',
+        mediumLabel: 'Portal Web (O Sul Digital)',
+        detectedName: 'Arquivo PDF Incompatível com Web',
+        status: 'rejected',
+        checks,
+        widthCm: meta.widthCm,
+        heightCm: meta.heightCm,
+        dpiResolution: { dpi: 72, mode: 'pdf', originLabel: 'PDF PostScript (72 pt/in)', detailNote: '' },
+        isMobileFormat: false,
+        matchedFormat: null
+      };
+    }
+
+    function buildPdfJornalEvaluation(file, jornalFormats, allowGrid, toleranceCm, specificTarget) {
+      const meta = file.pdfMeta;
+      const widthCm = meta.widthCm;
+      const heightCm = meta.heightCm;
+      const checks = [];
+      let status = 'approved';
+      const mediumLabel = 'Edição Digital (PDF Nativo)';
+      let detectedName = '';
+      const PDF_HEAVY_FILE_KB = 5120;
+
+      checks.push({
+        ok: true,
+        type: 'pass',
+        text: `Documento PDF válido analisado via ${meta.boxSource}: ${formatNumberBR(meta.widthPt, 2)} × ${formatNumberBR(meta.heightPt, 2)} pt → ${formatNumberBR(widthCm)} cm (L) × ${formatNumberBR(heightCm)} cm (A).`
+      });
+
+      if (meta.pageCount === 1) {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: 'Estrutura de páginas aprovada: documento possui exatamente 1 página (padrão ideal para fechamento de anúncio individual).'
+        });
+      } else {
+        if (status === 'approved') status = 'warning';
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Atenção: o arquivo PDF contém ${meta.pageCount} páginas. A conferência de medidas abaixo foi aplicada sobre a Página 1 — certifique-se de enviar apenas a página do anúncio fechado.`
+        });
+      }
+
+      const raster = meta.rasterAnalysis;
+      if (raster.isVectorPure) {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: 'Composição vetorial pura (sem bitmaps internos detectados): nitidez infinita em qualquer nível de zoom na Edição Digital em PDF.'
+        });
+      } else {
+        const effDpi = raster.effectiveDpi;
+        const imgDesc = `${raster.imageCount} imagem(ns) raster interna(s) — principal: ${raster.largestImage.width} × ${raster.largestImage.height} px`;
+        if (effDpi >= 150 && effDpi <= 300) {
+          checks.push({
+            ok: true,
+            type: 'pass',
+            text: `Resolução efetiva das imagens embutidas aprovada (~${effDpi} DPI • ${imgDesc}): excelente nitidez para leitura e zoom no PDF digital.`
+          });
+        } else if (effDpi > 300) {
+          if (status === 'approved') status = 'warning';
+          checks.push({
+            ok: false,
+            type: 'warn',
+            text: `Imagens internas em altíssima resolução (~${effDpi} DPI • ${imgDesc}): como a edição é exclusivamente digital em PDF, 150 a 200 DPI já garantem nitidez máxima sem sobrecarregar o download.`
+          });
+        } else {
+          if (status === 'approved') status = 'warning';
+          checks.push({
+            ok: false,
+            type: 'warn',
+            text: `Atenção à nitidez de imagem embutida (~${effDpi} DPI estimado na página • ${imgDesc}): verifique se fotos ou textos rasterizados não ficam serrilhados ao ampliar o PDF.`
+          });
+        }
+      }
+
+      if (file.sizeKb <= PDF_HEAVY_FILE_KB) {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Peso do arquivo PDF leve e otimizado: ${formatNumberBR(file.sizeKb, 1)} KB (dentro do limite recomendado de 5 MB por anúncio).`
+        });
+      } else {
+        if (status === 'approved') status = 'warning';
+        const sizeMb = formatNumberBR(file.sizeKb / 1024, 2);
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Alerta de peso no PDF: o arquivo possui ${formatNumberBR(file.sizeKb, 1)} KB (${sizeMb} MB), acima do recomendado (5 MB). Considere otimizar imagens internas para 150–200 DPI antes de fechar o PDF.`
+        });
+      }
+
+      if (specificTarget) {
+        const diffW = Math.abs(widthCm - specificTarget.width);
+        const diffH = Math.abs(heightCm - specificTarget.height);
+        detectedName = specificTarget.name;
+
+        if (diffW <= toleranceCm && diffH <= toleranceCm) {
+          checks.push({
+            ok: true,
+            type: 'pass',
+            text: `Dimensões do PDF compatíveis com "${specificTarget.name}" (${formatNumberBR(specificTarget.width)} × ${formatNumberBR(specificTarget.height)} cm, variação de ${formatNumberBR(diffW)} × ${formatNumberBR(diffH)} cm).`
+          });
+        } else {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Divergência de medida no PDF para "${specificTarget.name}": página possui ${formatNumberBR(widthCm)} × ${formatNumberBR(heightCm)} cm, esperado ${formatNumberBR(specificTarget.width)} × ${formatNumberBR(specificTarget.height)} cm (tolerância ±${formatNumberBR(toleranceCm)} cm).`
+          });
+        }
+
+        if (specificTarget.maxKb && file.sizeKb > specificTarget.maxKb) {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Peso do PDF (${formatNumberBR(file.sizeKb, 1)} KB) acima do limite configurado (${specificTarget.maxKb} KB).`
+          });
+        }
+
+        return {
+          medium: 'jornal',
+          mediumLabel,
+          detectedName,
+          status,
+          checks,
+          widthCm,
+          heightCm,
+          dpiResolution: {
+            dpi: raster.effectiveDpi || 72,
+            mode: 'pdf',
+            originLabel: raster.isVectorPure ? 'PDF Vetorial (PostScript)' : `PDF (~${raster.effectiveDpi} DPI raster)`,
+            detailNote: ''
+          },
+          isMobileFormat: false,
+          matchedFormat: specificTarget
+        };
+      }
+
+      let matchedPreset = null;
+      let bestDiff = Infinity;
+
+      jornalFormats.forEach(fmt => {
+        const diffW = Math.abs(widthCm - fmt.width);
+        const diffH = Math.abs(heightCm - fmt.height);
+        if (diffW <= toleranceCm && diffH <= toleranceCm) {
+          const totalDiff = diffW + diffH;
+          if (totalDiff < bestDiff) {
+            bestDiff = totalDiff;
+            matchedPreset = fmt;
+          }
+        }
+      });
+
+      const matchedCol = JORNAL_COLUMNS.find(c => Math.abs(widthCm - c.widthCm) <= toleranceCm);
+
+      if (matchedPreset) {
+        detectedName = matchedPreset.name;
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Formato cadastrado reconhecido no PDF: "${matchedPreset.name}" (${formatNumberBR(matchedPreset.width)} × ${formatNumberBR(matchedPreset.height)} cm).`
+        });
+
+        if (Math.abs(heightCm - JORNAL_RULES.roubaPaginaHeightCm) <= toleranceCm) {
+          checks.push({
+            ok: true,
+            type: 'info',
+            text: 'Formato especial "Rouba Página" identificado (altura padrão de 22,00 cm).'
+          });
+        }
+
+        if (matchedPreset.notes) {
+          checks.push({
+            ok: true,
+            type: 'info',
+            text: `Nota técnica: ${matchedPreset.notes}`
+          });
+        }
+      } else if (allowGrid && matchedCol) {
+        detectedName = `Grade Livre PDF: ${matchedCol.label} × ${formatNumberBR(heightCm)} cm`;
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Largura do PDF alinhada à grade oficial: ${matchedCol.label} (${formatNumberBR(matchedCol.widthCm)} cm).`
+        });
+
+        if (heightCm < (JORNAL_RULES.minHeightCm - toleranceCm)) {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Altura do PDF abaixo do mínimo permitido: ${formatNumberBR(heightCm)} cm. O menor rodapé/anúncio exige altura mínima de 4,00 cm.`
+          });
+        } else if (heightCm > (JORNAL_RULES.maxHeightCm + toleranceCm)) {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Altura do PDF excede o limite da página: ${formatNumberBR(heightCm)} cm. A altura máxima da Edição Digital do Jornal O Sul é 36,00 cm.`
+          });
+        } else {
+          if (matchedCol.cols === 1 && heightCm <= (JORNAL_RULES.minHeightCm + toleranceCm)) {
+            status = 'rejected';
+            checks.push({
+              ok: false,
+              type: 'fail',
+              text: 'Bloqueio de regra comercial: o menor anúncio permitido no Jornal O Sul é 2 colunas × 4,00 cm (12,52 × 4,00 cm). Anúncios de 1 coluna (5,71 cm) precisam ter altura superior a 4,00 cm.'
+            });
+          } else {
+            checks.push({
+              ok: true,
+              type: 'pass',
+              text: `Altura do PDF dentro dos limites da edição (${formatNumberBR(heightCm)} cm — permitido entre 4,00 cm e 36,00 cm).`
+            });
+          }
+
+          if (Math.abs(heightCm - JORNAL_RULES.roubaPaginaHeightCm) <= toleranceCm) {
+            checks.push({
+              ok: true,
+              type: 'info',
+              text: 'Altura correspondente ao formato "Rouba Página" (22,00 cm).'
+            });
+          }
+        }
+      } else {
+        status = 'rejected';
+        detectedName = `PDF Fora de Padrão (${formatNumberBR(widthCm)} × ${formatNumberBR(heightCm)} cm)`;
+        const colsList = JORNAL_COLUMNS.map(c => `${c.cols} col (${formatNumberBR(c.widthCm)} cm)`).join(' • ');
+        checks.push({
+          ok: false,
+          type: 'fail',
+          text: `A largura real da página PDF (${formatNumberBR(widthCm)} cm / ${formatNumberBR(meta.widthPt, 1)} pt) não corresponde a nenhuma coluna padrão do Jornal O Sul (${colsList}).`
+        });
+
+        if (heightCm < (JORNAL_RULES.minHeightCm - toleranceCm) || heightCm > (JORNAL_RULES.maxHeightCm + toleranceCm)) {
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Altura de ${formatNumberBR(heightCm)} cm fora da faixa permitida (mínimo 4,00 cm / máximo 36,00 cm).`
+          });
+        }
+      }
+
+      return {
+        medium: 'jornal',
+        mediumLabel,
+        detectedName,
+        status,
+        checks,
+        widthCm,
+        heightCm,
+        dpiResolution: {
+          dpi: raster.effectiveDpi || 72,
+          mode: 'pdf',
+          originLabel: raster.isVectorPure ? 'PDF Vetorial (PostScript)' : `PDF (~${raster.effectiveDpi} DPI raster)`,
+          detailNote: ''
+        },
+        isMobileFormat: false,
+        matchedFormat: matchedPreset
+      };
+    }
+
+    function buildWebEvaluation(file, matchedFormat, allWebFormats, isStrictTarget, dpiResolution) {
+      const checks = [];
+      let status = 'approved';
+      let mediumLabel = 'Portal Web (O Sul Digital)';
+      let detectedName = matchedFormat ? matchedFormat.name : 'Formato Web Não Cadastrado';
+
+      const maxKbAllowed = (matchedFormat && matchedFormat.maxKb) ? matchedFormat.maxKb : settings.maxWebKb;
+
+      if (matchedFormat) {
+        if (file.widthPx === matchedFormat.width && file.heightPx === matchedFormat.height) {
+          checks.push({
+            ok: true,
+            type: 'pass',
+            text: `Dimensões exatas aprovadas: ${file.widthPx} × ${file.heightPx} px (${matchedFormat.name}).`
+          });
+        } else {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Dimensão incorreta para "${matchedFormat.name}": enviado ${file.widthPx} × ${file.heightPx} px, esperado ${matchedFormat.width} × ${matchedFormat.height} px.`
+          });
+        }
+      } else {
+        status = 'rejected';
+        const listStr = allWebFormats.map(f => `${f.name} (${f.width}×${f.height})`).join(', ');
+        checks.push({
+          ok: false,
+          type: 'fail',
+          text: `As dimensões ${file.widthPx} × ${file.heightPx} px não correspondem a nenhum banner padrão do Portal O Sul. Formatos válidos: ${listStr}.`
+        });
+      }
+
+      if (file.sizeKb <= maxKbAllowed) {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Peso do arquivo dentro do limite: ${formatNumberBR(file.sizeKb, 1)} KB (máximo permitido: ${maxKbAllowed} KB).`
+        });
+      } else {
+        status = 'rejected';
+        const excess = file.sizeKb - maxKbAllowed;
+        checks.push({
+          ok: false,
+          type: 'fail',
+          text: `Peso excedido: ${formatNumberBR(file.sizeKb, 1)} KB ultrapassa o limite de ${maxKbAllowed} KB em +${formatNumberBR(excess, 1)} KB. Otimize a compressão.`
+        });
+      }
+
+      if (['PNG', 'JPG', 'JPEG', 'WEBP', 'GIF'].includes(file.ext)) {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Formato digital compatível (${file.ext}).`
+        });
+      }
+
+      const isMobileFormat = (file.widthPx === 320 && (file.heightPx === 100 || file.heightPx === 250)) ||
+        (matchedFormat && matchedFormat.width === 320);
+
+      if (matchedFormat && matchedFormat.notes) {
+        checks.push({
+          ok: true,
+          type: 'info',
+          text: `Nota editorial: ${matchedFormat.notes}`
+        });
+      }
+
+      return {
+        medium: 'web',
+        mediumLabel,
+        detectedName,
+        status,
+        checks,
+        widthCm: null,
+        heightCm: null,
+        dpiResolution,
+        isMobileFormat,
+        matchedFormat
+      };
+    }
+
+    function buildJornalEvaluation(file, widthCm, heightCm, dpiResolution, jornalFormats, allowGrid, toleranceCm, specificTarget) {
+      const checks = [];
+      let status = 'approved';
+      let mediumLabel = 'Edição Digital (PDF)';
+      let detectedName = '';
+      const dpi = dpiResolution.dpi;
+      const PDF_HEAVY_FILE_KB = 5120;
+
+      if (file.ext === 'PNG') {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: 'Arquivo no formato PNG (padrão recomendado para diagramação da Edição Digital em PDF do O Sul).'
+        });
+      } else {
+        if (status === 'approved') status = 'warning';
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Arquivo enviado em ${file.ext}. O Jornal O Sul recomenda preferencialmente o formato PNG para fechamento da Edição Digital em PDF.`
+        });
+      }
+
+      checks.push({
+        ok: true,
+        type: 'info',
+        text: `${dpiResolution.detailNote} Medidas resultantes: ${formatNumberBR(widthCm)} cm (L) × ${formatNumberBR(heightCm)} cm (A).`
+      });
+
+      if (dpi >= 150 && dpi <= 250) {
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Resolução ideal para Edição Digital em PDF (${dpi} DPI) — excelente equilíbrio entre nitidez ao dar zoom em telas (desktop/mobile) e tamanho leve do PDF.`
+        });
+      } else if (dpi > 250) {
+        if (status === 'approved') status = 'warning';
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Resolução em padrão gráfico alto (${dpi} DPI): como a edição é distribuída exclusivamente em PDF digital (não impressa em papel), 150 a 200 DPI já garantem nitidez total e evitam deixar o arquivo PDF da edição muito pesado.`
+        });
+      } else if (dpi >= 100 && dpi <= 149) {
+        if (status === 'approved') status = 'warning';
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Resolução leve para leitura em tela (${dpi} DPI): adequada para carregamento rápido, mas recomenda-se conferir a legibilidade de textos pequenos e QR Codes ao aplicar zoom no PDF.`
+        });
+      } else {
+        if (status === 'approved') status = 'warning';
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Baixa resolução para zoom no PDF digital (${dpi} DPI — padrão mínimo de tela): textos finos e detalhes podem apresentar perda de nitidez quando o leitor ampliar a página no celular ou computador.`
+        });
+      }
+
+      if (file.sizeKb > PDF_HEAVY_FILE_KB) {
+        if (status === 'approved') status = 'warning';
+        const sizeMb = formatNumberBR(file.sizeKb / 1024, 2);
+        checks.push({
+          ok: false,
+          type: 'warn',
+          text: `Alerta de peso para fechamento do PDF: a arte possui ${formatNumberBR(file.sizeKb, 1)} KB (${sizeMb} MB), acima do recomendado (5 MB) por página/anúncio. Isso pode deixar o PDF da edição lento para baixar; considere exportar em 150–200 DPI ou otimizar o PNG.`
+        });
+      }
+
+      if (specificTarget) {
+        const diffW = Math.abs(widthCm - specificTarget.width);
+        const diffH = Math.abs(heightCm - specificTarget.height);
+        detectedName = specificTarget.name;
+
+        if (diffW <= toleranceCm && diffH <= toleranceCm) {
+          checks.push({
+            ok: true,
+            type: 'pass',
+            text: `Medidas compatíveis com "${specificTarget.name}" (${formatNumberBR(specificTarget.width)} × ${formatNumberBR(specificTarget.height)} cm, variação de ${formatNumberBR(diffW)} × ${formatNumberBR(diffH)} cm).`
+          });
+        } else {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Divergência de medida para "${specificTarget.name}": enviado ${formatNumberBR(widthCm)} × ${formatNumberBR(heightCm)} cm (@ ${dpi} DPI), esperado ${formatNumberBR(specificTarget.width)} × ${formatNumberBR(specificTarget.height)} cm (tolerância ±${formatNumberBR(toleranceCm)} cm).`
+          });
+        }
+
+        if (specificTarget.maxKb && file.sizeKb > specificTarget.maxKb) {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Peso (${formatNumberBR(file.sizeKb, 1)} KB) acima do limite configurado (${specificTarget.maxKb} KB).`
+          });
+        }
+
+        return {
+          medium: 'jornal',
+          mediumLabel,
+          detectedName,
+          status,
+          checks,
+          widthCm,
+          heightCm,
+          dpiResolution,
+          isMobileFormat: false,
+          matchedFormat: specificTarget
+        };
+      }
+
+      let matchedPreset = null;
+      let bestDiff = Infinity;
+
+      jornalFormats.forEach(fmt => {
+        const diffW = Math.abs(widthCm - fmt.width);
+        const diffH = Math.abs(heightCm - fmt.height);
+        if (diffW <= toleranceCm && diffH <= toleranceCm) {
+          const totalDiff = diffW + diffH;
+          if (totalDiff < bestDiff) {
+            bestDiff = totalDiff;
+            matchedPreset = fmt;
+          }
+        }
+      });
+
+      const matchedCol = JORNAL_COLUMNS.find(c => Math.abs(widthCm - c.widthCm) <= toleranceCm);
+
+      if (matchedPreset) {
+        detectedName = matchedPreset.name;
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Formato cadastrado reconhecido: "${matchedPreset.name}" (${formatNumberBR(matchedPreset.width)} × ${formatNumberBR(matchedPreset.height)} cm).`
+        });
+
+        if (Math.abs(heightCm - JORNAL_RULES.roubaPaginaHeightCm) <= toleranceCm) {
+          checks.push({
+            ok: true,
+            type: 'info',
+            text: `Formato especial "Rouba Página" identificado (altura padrão de 22,00 cm).`
+          });
+        }
+
+        if (matchedPreset.notes) {
+          checks.push({
+            ok: true,
+            type: 'info',
+            text: `Nota técnica: ${matchedPreset.notes}`
+          });
+        }
+      } else if (allowGrid && matchedCol) {
+        detectedName = `Grade Livre: ${matchedCol.label} × ${formatNumberBR(heightCm)} cm`;
+        checks.push({
+          ok: true,
+          type: 'pass',
+          text: `Largura alinhada à grade oficial: ${matchedCol.label} (${formatNumberBR(matchedCol.widthCm)} cm).`
+        });
+
+        if (heightCm < (JORNAL_RULES.minHeightCm - toleranceCm)) {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Altura abaixo do mínimo permitido: ${formatNumberBR(heightCm)} cm. O menor rodapé/anúncio da edição exige altura mínima de 4,00 cm.`
+          });
+        } else if (heightCm > (JORNAL_RULES.maxHeightCm + toleranceCm)) {
+          status = 'rejected';
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Altura excede o limite da página: ${formatNumberBR(heightCm)} cm. A altura máxima da Edição Digital do Jornal O Sul é 36,00 cm.`
+          });
+        } else {
+          if (matchedCol.cols === 1 && heightCm <= (JORNAL_RULES.minHeightCm + toleranceCm)) {
+            status = 'rejected';
+            checks.push({
+              ok: false,
+              type: 'fail',
+              text: `Bloqueio de regra comercial: o menor anúncio permitido no Jornal O Sul é 2 colunas × 4,00 cm (12,52 × 4,00 cm). Anúncios de 1 coluna (5,71 cm) precisam ter altura superior a 4,00 cm.`
+            });
+          } else {
+            checks.push({
+              ok: true,
+              type: 'pass',
+              text: `Altura dentro dos limites da edição (${formatNumberBR(heightCm)} cm — permitido entre 4,00 cm e 36,00 cm).`
+            });
+          }
+
+          if (Math.abs(heightCm - JORNAL_RULES.roubaPaginaHeightCm) <= toleranceCm) {
+            checks.push({
+              ok: true,
+              type: 'info',
+              text: `Altura correspondente ao formato "Rouba Página" (22,00 cm).`
+            });
+          }
+        }
+      } else {
+        status = 'rejected';
+        detectedName = `Fora de Padrão (${formatNumberBR(widthCm)} × ${formatNumberBR(heightCm)} cm @ ${dpi} DPI)`;
+        const colsList = JORNAL_COLUMNS.map(c => `${c.cols} col (${formatNumberBR(c.widthCm)} cm)`).join(' • ');
+        checks.push({
+          ok: false,
+          type: 'fail',
+          text: `Mesmo varrendo de ${settings.maxAutoDpi || 300} até ${settings.minAutoDpi || 72} DPI (aplicado ${dpi} DPI), a largura de ${formatNumberBR(widthCm)} cm não corresponde a nenhuma coluna padrão do Jornal O Sul (${colsList}).`
+        });
+
+        if (heightCm < (JORNAL_RULES.minHeightCm - toleranceCm) || heightCm > (JORNAL_RULES.maxHeightCm + toleranceCm)) {
+          checks.push({
+            ok: false,
+            type: 'fail',
+            text: `Altura de ${formatNumberBR(heightCm)} cm fora da faixa permitida (mínimo 4,00 cm / máximo 36,00 cm).`
+          });
+        }
+      }
+
+      return {
+        medium: 'jornal',
+        mediumLabel,
+        detectedName,
+        status,
+        checks,
+        widthCm,
+        heightCm,
+        dpiResolution,
+        isMobileFormat: false,
+        matchedFormat: matchedPreset
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. RENDERIZAÇÃO DOS RESULTADOS NA TELA
+    // -------------------------------------------------------------------------
+    function renderResults() {
+      const container = document.getElementById('results-container');
+      const toolbar = document.getElementById('results-toolbar');
+      const emptyState = document.getElementById('empty-state');
+
+      if (uploadedFilesData.length === 0) {
+        container.innerHTML = '';
+        toolbar.classList.add('hidden');
+        toolbar.classList.remove('flex');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      toolbar.classList.remove('hidden');
+      toolbar.classList.add('flex');
+
+      let countApproved = 0;
+      let countWarning = 0;
+      let countRejected = 0;
+
+      const cardsHtml = uploadedFilesData.map(file => {
+        const evalRes = evaluateMedia(file);
+        if (evalRes.status === 'approved') countApproved++;
+        else if (evalRes.status === 'warning') countWarning++;
+        else countRejected++;
+
+        const statusConfig = {
+          approved: {
+            badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+            borderClass: 'border-emerald-200',
+            icon: 'ph-check-circle text-emerald-600',
+            label: 'APROVADO'
+          },
+          warning: {
+            badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
+            borderClass: 'border-amber-300',
+            icon: 'ph-warning-circle text-amber-600',
+            label: 'APROVADO COM RESSALVAS'
+          },
+          rejected: {
+            badgeBg: 'bg-red-100 text-red-800 border-red-200',
+            borderClass: 'border-red-300',
+            icon: 'ph-x-circle text-red-600',
+            label: 'REPROVADO'
+          }
+        }[evalRes.status];
+
+        const activeDpi = evalRes.dpiResolution ? evalRes.dpiResolution.dpi : 200;
+        const pxPerCm = activeDpi / 2.54;
+        const wCm = file.isReadError ? '0,00' : (file.isPdf ? formatNumberBR(file.pdfMeta.widthCm) : formatNumberBR(file.widthPx / pxPerCm));
+        const hCm = file.isReadError ? '0,00' : (file.isPdf ? formatNumberBR(file.pdfMeta.heightCm) : formatNumberBR(file.heightPx / pxPerCm));
+
+        const checksHtml = evalRes.checks.map(c => {
+          const itemStyle = {
+            pass: 'text-emerald-800 bg-emerald-50/80 border-emerald-200/70',
+            warn: 'text-amber-900 bg-amber-50/90 border-amber-200/80',
+            fail: 'text-red-900 bg-red-50/90 border-red-200/80',
+            info: 'text-slate-700 bg-slate-100/80 border-slate-200/80'
+          }[c.type] || 'text-slate-700 bg-slate-100/80 border-slate-200/80';
+
+          const itemIcon = {
+            pass: 'ph-check-circle text-emerald-600',
+            warn: 'ph-warning text-amber-600',
+            fail: 'ph-x-circle text-red-600',
+            info: 'ph-info text-slate-500'
+          }[c.type] || 'ph-info text-slate-500';
+
+          return `
+            <div class="flex items-start gap-2.5 px-3 py-2 rounded-xl border text-xs leading-relaxed ${itemStyle}">
+              <i class="ph-bold ${itemIcon} text-base shrink-0 mt-0.5"></i>
+              <span>${c.text}</span>
+            </div>
+          `;
+        }).join('');
+
+        const mobileSimBtn = evalRes.isMobileFormat ? `
+          <button type="button" onclick="openMobilePreview('${file.uid}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i class="ph-bold ph-device-mobile"></i> Simular Tela Mobile
+          </button>
+        ` : '';
+
+        const quickDpiOptions = [300, 254, 240, 200, 180, 150, 120, 100, 96, 72];
+        if (!quickDpiOptions.includes(activeDpi)) {
+          quickDpiOptions.push(activeDpi);
+          quickDpiOptions.sort((a, b) => b - a);
+        }
+
+        const dpiOverrideControl = (!file.isReadError && evalRes.medium === 'jornal' && !file.isPdf) ? `
+          <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1">
+            <label for="dpi-card-${file.uid}" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">DPI:</label>
+            <select id="dpi-card-${file.uid}" onchange="setCardManualDpi('${file.uid}', this.value)" class="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer">
+              <option value="auto" ${!file.manualDpiOverride ? 'selected' : ''}>Auto (${activeDpi})</option>
+              ${quickDpiOptions.map(d => `<option value="${d}" ${file.manualDpiOverride === d ? 'selected' : ''}>${d} DPI</option>`).join('')}
+            </select>
+          </div>
+        ` : (file.isPdf && !file.isReadError ? `
+          <div class="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1 text-[11px] font-bold text-red-800">
+            <i class="ph-bold ph-file-pdf"></i>
+            <span>${file.pdfMeta.pageCount} pág • PostScript</span>
+          </div>
+        ` : '');
+
+        const leftTopDimLabel = file.isReadError
+          ? 'Arquivo Inválido'
+          : (file.isPdf ? `↔ ${formatNumberBR(file.pdfMeta.widthPt, 1)}pt (${wCm}cm)` : `↔ ${file.widthPx}px (${wCm}cm)`);
+        const leftTopHeightLabel = file.isReadError
+          ? ''
+          : (file.isPdf ? `↕ ${formatNumberBR(file.pdfMeta.heightPt, 1)}pt` : `↕ ${file.heightPx}px`);
+        const leftBottomSubLabel = file.isReadError
+          ? file.ext
+          : (file.isPdf ? `PDF • ${file.pdfMeta.pageCount} PÁG` : `${file.ext} • ${activeDpi} DPI`);
+
+        const cardCol1Label = file.isPdf ? 'Caixa PDF (Pontos)' : 'Dimensão (Pixels)';
+        const cardCol1Value = file.isReadError
+          ? '—'
+          : (file.isPdf ? `${formatNumberBR(file.pdfMeta.widthPt, 1)} × ${formatNumberBR(file.pdfMeta.heightPt, 1)} pt` : `${file.widthPx} × ${file.heightPx} px`);
+
+        const cardCol2Label = file.isPdf
+          ? 'Medida Real (1 pt = 1/72")'
+          : `Medida (${activeDpi} DPI • ${file.manualDpiOverride ? 'MANUAL' : 'AUTO'})`;
+        const cardCol2Value = file.isReadError ? '—' : `${wCm} × ${hCm} cm`;
+
+        return `
+          <article class="bg-white rounded-2xl border ${statusConfig.borderClass} shadow-sm overflow-hidden transition-all">
+            <div class="p-4 sm:p-5 flex flex-col lg:flex-row gap-5">
+
+              <!-- Coluna Esquerda: Miniatura -->
+              <div class="lg:w-64 shrink-0 flex flex-col justify-between bg-slate-100 rounded-xl p-3 border border-slate-200 relative">
+                <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 mb-1.5 px-1">
+                  <span>${leftTopDimLabel}</span>
+                  <span>${leftTopHeightLabel}</span>
+                </div>
+                <div class="flex-1 min-h-[140px] max-h-[210px] bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:12px_12px] rounded-lg flex items-center justify-center p-2 overflow-hidden border border-slate-200/80">
+                  <img src="${file.dataUrl}" alt="${file.name}" class="max-w-full max-h-[185px] object-contain rounded shadow-sm bg-white" />
+                </div>
+                <div class="mt-2 flex items-center justify-between text-[11px] text-slate-600 px-1">
+                  <span class="font-bold uppercase">${leftBottomSubLabel}</span>
+                  <span class="font-semibold ${evalRes.medium === 'web' && file.sizeKb > settings.maxWebKb ? 'text-red-700 font-bold' : ''}">
+                    ${formatNumberBR(file.sizeKb, 1)} KB
+                  </span>
+                </div>
+              </div>
+
+              <!-- Coluna Direita: Metadados e Diagnóstico -->
+              <div class="flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                  <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide border ${statusConfig.badgeBg} flex items-center gap-1">
+                          <i class="ph-bold ${statusConfig.icon}"></i> ${statusConfig.label}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-white">
+                          ${evalRes.mediumLabel}
+                        </span>
+                        ${evalRes.medium === 'jornal' && evalRes.dpiResolution ? `
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            ${evalRes.dpiResolution.originLabel}
+                          </span>
+                        ` : ''}
+                      </div>
+                      <h4 class="text-base sm:text-lg font-bold text-slate-900 mt-1.5 break-all">${file.name}</h4>
+                      <p class="text-xs font-semibold text-red-700 mt-0.5">
+                        Identificação: ${evalRes.detectedName}
+                      </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                      ${dpiOverrideControl}
+                      ${mobileSimBtn}
+                      <button type="button" onclick="removeSingleFile('${file.uid}')" class="p-2 rounded-xl text-slate-400 hover:text-red-700 hover:bg-red-50 transition" title="Remover este arquivo">
+                        <i class="ph-bold ph-trash text-base"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Grade de Especificações Medidas -->
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 my-3">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                      <span class="block text-[10px] uppercase font-bold text-slate-400">${cardCol1Label}</span>
+                      <span class="text-xs sm:text-sm font-bold font-mono text-slate-800">${cardCol1Value}</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                      <span class="block text-[10px] uppercase font-bold text-slate-400">${cardCol2Label}</span>
+                      <span class="text-xs sm:text-sm font-bold text-slate-800">${cardCol2Value}</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                      <span class="block text-[10px] uppercase font-bold text-slate-400">Peso do Arquivo</span>
+                      <span class="text-xs sm:text-sm font-bold ${evalRes.medium === 'web' && file.sizeKb > settings.maxWebKb ? 'text-red-700' : 'text-slate-800'}">
+                        ${formatNumberBR(file.sizeKb, 1)} KB
+                      </span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                      <span class="block text-[10px] uppercase font-bold text-slate-400">Formato / Extensão</span>
+                      <span class="text-xs sm:text-sm font-bold ${(file.ext === 'PNG' || file.ext === 'PDF') ? 'text-emerald-700' : 'text-slate-800'}">${file.ext}</span>
+                    </div>
+                  </div>
+
+                  <!-- Itens do Checklist -->
+                  <div class="space-y-2">
+                    ${checksHtml}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      container.innerHTML = cardsHtml;
+      document.getElementById('results-count').textContent = uploadedFilesData.length;
+      document.getElementById('stat-approved').textContent = `${countApproved} Aprovado${countApproved !== 1 ? 's' : ''}`;
+      document.getElementById('stat-warning').textContent = `${countWarning} Ressalva${countWarning !== 1 ? 's' : ''}`;
+      document.getElementById('stat-rejected').textContent = `${countRejected} Reprovado${countRejected !== 1 ? 's' : ''}`;
+    }
+
+    function removeSingleFile(uid) {
+      uploadedFilesData = uploadedFilesData.filter(f => f.uid !== uid);
+      renderResults();
+    }
+
+    function clearResults() {
+      uploadedFilesData = [];
+      renderResults();
+      showToast('Lista de validação limpa.');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. SIMULADOR MOBILE RESPONSIVO (320x100 vs 320x250)
+    // -------------------------------------------------------------------------
+    function openMobilePreview(uid) {
+      const file = uploadedFilesData.find(f => f.uid === uid);
+      if (!file) return;
+
+      document.getElementById('mobile-preview-img').src = file.dataUrl;
+      document.getElementById('mobile-preview-subtitle').textContent =
+        `Arquivo: ${file.name} (${file.widthPx} × ${file.heightPx} px • ${formatNumberBR(file.sizeKb, 1)} KB)`;
+
+      const is320x100 = file.widthPx === 320 && file.heightPx === 100;
+      const is320x250 = file.widthPx === 320 && file.heightPx === 250;
+
+      document.getElementById('mobile-preview-specs').innerHTML = `
+        <div class="flex justify-between"><span>Dimensão enviada:</span><strong>${file.widthPx} × ${file.heightPx} px</strong></div>
+        <div class="flex justify-between"><span>Peso do banner:</span><strong class="${file.sizeKb <= settings.maxWebKb ? 'text-emerald-700' : 'text-red-700'}">${formatNumberBR(file.sizeKb, 1)} KB / ${settings.maxWebKb} KB</strong></div>
+        <div class="flex justify-between"><span>Slot detectado:</span><strong>${is320x100 ? 'Mobile Banner (320×100)' : is320x250 ? 'Mobile / Responsivo Médio (320×250)' : 'Adaptado Responsivo'}</strong></div>
+        <p class="pt-2 border-t border-slate-200 text-slate-600">
+          ${is320x100
+            ? 'Ideal para fixação no topo ou rodapé mobile sem obstruir a leitura.'
+            : 'Excelente área de visibilidade no fluxo de leitura entre parágrafos do Portal O Sul.'}
+        </p>
+      `;
+
+      const modal = document.getElementById('mobile-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMobilePreview() {
+      const modal = document.getElementById('mobile-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. PAINEL ADMIN (CRUD COMPLETO + EXPORT/IMPORT + RESTAURAR PADRÕES)
+    // -------------------------------------------------------------------------
+    function handleAdminCategoryChange() {
+      const cat = document.getElementById('fmt-category').value;
+      const unitInput = document.getElementById('fmt-unit');
+      const helpers = document.getElementById('jornal-quick-helpers');
+      const maxKbInput = document.getElementById('fmt-max-kb');
+      const unitLabels = document.querySelectorAll('.unit-label');
+
+      if (cat === 'jornal') {
+        unitInput.value = 'cm';
+        unitLabels.forEach(el => el.textContent = 'cm');
+        helpers.classList.remove('hidden');
+        maxKbInput.value = '';
+      } else {
+        unitInput.value = 'px';
+        unitLabels.forEach(el => el.textContent = 'px');
+        helpers.classList.add('hidden');
+        if (!maxKbInput.value) maxKbInput.value = settings.maxWebKb;
+      }
+    }
+
+    function setQuickWidth(val) {
+      document.getElementById('fmt-width').value = val;
+    }
+
+    function setQuickHeight(val) {
+      document.getElementById('fmt-height').value = val;
+    }
+
+    function saveFormat(e) {
+      e.preventDefault();
+      const id = document.getElementById('fmt-id').value;
+      const name = document.getElementById('fmt-name').value.trim();
+      const category = document.getElementById('fmt-category').value;
+      const unit = category === 'jornal' ? 'cm' : 'px';
+      const width = parseFloat(document.getElementById('fmt-width').value);
+      const height = parseFloat(document.getElementById('fmt-height').value);
+      const maxKbRaw = document.getElementById('fmt-max-kb').value;
+      const maxKb = maxKbRaw !== '' && parseFloat(maxKbRaw) > 0 ? parseFloat(maxKbRaw) : null;
+      const notes = document.getElementById('fmt-notes').value.trim();
+
+      if (!name || isNaN(width) || isNaN(height) || width <= 0 || height <= 0) {
+        showToast('Preencha corretamente o nome, largura e altura.', 'error');
+        return;
+      }
+
+      if (id) {
+        const index = formats.findIndex(f => f.id === id);
+        if (index !== -1) {
+          formats[index] = { id, name, category, unit, width, height, maxKb, notes };
+          showToast(`Formato "${name}" atualizado com sucesso!`);
+        }
+      } else {
+        const newFormat = {
+          id: 'fmt-' + Date.now(),
+          name,
+          category,
+          unit,
+          width,
+          height,
+          maxKb,
+          notes
+        };
+        formats.unshift(newFormat);
+        showToast(`Formato "${name}" adicionado à tabela!`);
+      }
+
+      saveFormatsToStorage();
+      resetFormatForm();
+      renderAdminTable();
+      reprocessAllFiles();
+    }
+
+    function editFormat(id) {
+      const fmt = formats.find(f => f.id === id);
+      if (!fmt) return;
+
+      document.getElementById('fmt-id').value = fmt.id;
+      document.getElementById('fmt-name').value = fmt.name;
+      document.getElementById('fmt-category').value = fmt.category;
+      handleAdminCategoryChange();
+      document.getElementById('fmt-width').value = fmt.width;
+      document.getElementById('fmt-height').value = fmt.height;
+      document.getElementById('fmt-max-kb').value = fmt.maxKb || '';
+      document.getElementById('fmt-notes').value = fmt.notes || '';
+
+      document.getElementById('form-title').innerHTML = '<i class="ph-bold ph-pencil-simple text-amber-600"></i> Editando Formato';
+      document.getElementById('btn-submit-format').innerHTML = '<i class="ph-bold ph-check"></i> Atualizar Formato';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+      document.getElementById('format-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetFormatForm() {
+      document.getElementById('format-form').reset();
+      document.getElementById('fmt-id').value = '';
+      document.getElementById('fmt-category').value = 'jornal';
+      handleAdminCategoryChange();
+      document.getElementById('form-title').innerHTML = '<i class="ph-bold ph-plus-circle text-red-700"></i> Incluir Novo Formato';
+      document.getElementById('btn-submit-format').innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Salvar Formato na Tabela';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+    }
+
+    function deleteFormat(id) {
+      const fmt = formats.find(f => f.id === id);
+      if (!fmt) return;
+
+      customConfirm(
+        'Excluir Formato',
+        `Deseja realmente remover o formato "${fmt.name}" (${fmt.width} × ${fmt.height} ${fmt.unit}) da lista?`,
+        () => {
+          formats = formats.filter(f => f.id !== id);
+          saveFormatsToStorage();
+          renderAdminTable();
+          reprocessAllFiles();
+          showToast(`Formato "${fmt.name}" removido.`);
+        }
+      );
+    }
+
+    function setAdminFilter(filter) {
+      currentAdminFilter = filter;
+      ['all', 'jornal', 'web'].forEach(key => {
+        const btn = document.getElementById(`filter-btn-${key}`);
+        if (key === filter) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+      renderAdminTable();
+    }
+
+    function renderAdminTable() {
+      const listContainer = document.getElementById('admin-formats-list');
+      const searchQuery = (document.getElementById('admin-search').value || '').toLowerCase().trim();
+
+      const filtered = formats.filter(f => {
+        const matchesCat = currentAdminFilter === 'all' || f.category === currentAdminFilter;
+        const matchesSearch = !searchQuery ||
+          f.name.toLowerCase().includes(searchQuery) ||
+          (f.notes && f.notes.toLowerCase().includes(searchQuery)) ||
+          `${f.width}x${f.height}`.includes(searchQuery);
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-10 text-slate-400 text-sm">
+            Nenhum formato encontrado para o filtro selecionado.
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = filtered.map(fmt => {
+        const isJornal = fmt.category === 'jornal';
+        const badgeClass = isJornal
+          ? 'bg-red-50 text-red-700 border-red-200'
+          : 'bg-blue-50 text-blue-700 border-blue-200';
+        const catLabel = isJornal ? 'Edição Digital (PDF)' : 'Portal Web';
+
+        const dimText = isJornal
+          ? `${formatNumberBR(fmt.width)} × ${formatNumberBR(fmt.height)} cm`
+          : `${fmt.width} × ${fmt.height} px`;
+
+        const refPdfDpi = 200;
+        const pxEquiv = isJornal
+          ? `<span class="text-[11px] text-slate-400 ml-1">(${Math.round(fmt.width * (refPdfDpi / 2.54))} × ${Math.round(fmt.height * (refPdfDpi / 2.54))} px @ ${refPdfDpi} DPI PDF)</span>`
+          : '';
+
+        const kbBadge = fmt.maxKb
+          ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">Máx: ${fmt.maxKb} KB</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[11px]">Sem limite KB</span>`;
+
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-slate-50/50 hover:bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${badgeClass}">${catLabel}</span>
+                <h4 class="font-bold text-sm text-slate-900">${fmt.name}</h4>
+              </div>
+              <div class="flex items-center flex-wrap gap-2 text-xs text-slate-700 font-semibold">
+                <span>${dimText}</span>
+                ${pxEquiv}
+                ${kbBadge}
+              </div>
+              ${fmt.notes ? `<p class="text-[11px] text-slate-500">${fmt.notes}</p>` : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+              <button type="button" onclick="editFormat('${fmt.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:text-amber-700 text-slate-600 text-xs font-semibold transition flex items-center gap-1">
+                <i class="ph-bold ph-pencil-simple"></i> Editar
+              </button>
+              <button type="button" onclick="deleteFormat('${fmt.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-red-500 hover:text-red-700 text-slate-500 text-xs font-semibold transition" title="Excluir">
+                <i class="ph-bold ph-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveGlobalSettings(e) {
+      e.preventDefault();
+      const maxAutoDpi = parseInt(document.getElementById('cfg-dpi-max').value, 10);
+      const minAutoDpi = parseInt(document.getElementById('cfg-dpi-min').value, 10);
+      const toleranceCm = parseFloat(document.getElementById('cfg-tolerance').value);
+      const maxWebKb = parseInt(document.getElementById('cfg-web-kb').value, 10);
+
+      if (isNaN(maxAutoDpi) || isNaN(minAutoDpi) || isNaN(toleranceCm) || isNaN(maxWebKb) || minAutoDpi > maxAutoDpi) {
+        showToast('Verifique os valores (DPI mínimo não pode ser maior que o máximo).', 'error');
+        return;
+      }
+
+      settings = { dpi: maxAutoDpi, minAutoDpi, maxAutoDpi, toleranceCm, maxWebKb };
+      saveSettingsToStorage();
+      renderAdminTable();
+      reprocessAllFiles();
+      showToast('Configurações globais atualizadas!');
+    }
+
+    function confirmResetDefaults() {
+      customConfirm(
+        'Restaurar Especificações Originais',
+        'Isso irá substituir todos os formatos cadastrados e configurações pelas especificações originais do Jornal O Sul e Portal O Sul. Deseja continuar?',
+        () => {
+          formats = JSON.parse(JSON.stringify(DEFAULT_FORMATS));
+          settings = { ...DEFAULT_SETTINGS };
+          saveFormatsToStorage();
+          saveSettingsToStorage();
+          resetFormatForm();
+          renderAdminTable();
+          reprocessAllFiles();
+          showToast('Padrões originais do O Sul restaurados!');
+        }
+      );
+    }
+
+    function exportConfigJSON() {
+      const payload = {
+        sistema: 'Validador de Mídia - O Sul',
+        exportadoEm: new Date().toISOString(),
+        settings,
+        formats
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `formatos-midia-osul-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Arquivo JSON exportado com sucesso!');
+    }
+
+    function importConfigJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.formats)) {
+            formats = parsed.formats;
+            if (parsed.settings) {
+              settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+              saveSettingsToStorage();
+            }
+            saveFormatsToStorage();
+            renderAdminTable();
+            reprocessAllFiles();
+            showToast(`Importação concluída: ${formats.length} formatos carregados!`);
+          } else {
+            showToast('Arquivo JSON inválido: lista de formatos não encontrada.', 'error');
+          }
+        } catch (err) {
+          showToast('Erro ao ler o arquivo JSON.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. RELATÓRIO TÉCNICO & ARQUIVOS DE DEMONSTRAÇÃO EM MEMÓRIA
+    // -------------------------------------------------------------------------
+    function downloadTechnicalReport() {
+      if (uploadedFilesData.length === 0) return;
+
+      const lines = [
+        '====================================================================',
+        'RELATÓRIO TÉCNICO DE VALIDAÇÃO — EDIÇÃO DIGITAL (PDF) & PORTAL O SUL',
+        `Data/Hora: ${new Date().toLocaleString('pt-BR')}`,
+        `Parâmetros: DPI Leitura = ${document.getElementById('val-dpi-select').value} | Tolerância = ±${settings.toleranceCm} cm | Limite Web = ${settings.maxWebKb} KB`,
+        '====================================================================',
+        ''
+      ];
+
+      uploadedFilesData.forEach((file, idx) => {
+        const res = evaluateMedia(file);
+        const statusText = res.status === 'approved' ? 'APROVADO' : res.status === 'warning' ? 'APROVADO COM RESSALVAS' : 'REPROVADO';
+        const activeDpi = res.dpiResolution ? res.dpiResolution.dpi : 200;
+        const dimSummary = file.isReadError
+          ? 'Erro de leitura'
+          : (file.isPdf
+            ? `${formatNumberBR(file.pdfMeta.widthPt, 2)} x ${formatNumberBR(file.pdfMeta.heightPt, 2)} pt (${formatNumberBR(file.pdfMeta.widthCm)} x ${formatNumberBR(file.pdfMeta.heightCm)} cm)`
+            : `${file.widthPx} x ${file.heightPx} px (@ ${activeDpi} DPI)`);
+        lines.push(`${idx + 1}. ARQUIVO: ${file.name}`);
+        lines.push(`   Status: ${statusText} | Meio: ${res.mediumLabel}`);
+        lines.push(`   Identificação: ${res.detectedName}`);
+        lines.push(`   Dimensões: ${dimSummary} | Peso: ${formatNumberBR(file.sizeKb, 1)} KB | Formato: ${file.ext}`);
+        lines.push('   Diagnóstico:');
+        res.checks.forEach(c => {
+          lines.push(`     - [${c.ok ? 'OK' : 'ATENÇÃO'}] ${c.text}`);
+        });
+        lines.push('--------------------------------------------------------------------');
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `relatorio-validacao-osul-${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Relatório técnico baixado!');
+    }
+
+    function buildSamplePdfBlob(widthCm, heightCm, headlineText, subText) {
+      const CM_TO_PT = 72 / 2.54;
+      const wPt = (widthCm * CM_TO_PT).toFixed(2);
+      const hPt = (heightCm * CM_TO_PT).toFixed(2);
+      const wNum = parseFloat(wPt);
+      const hNum = parseFloat(hPt);
+
+      const contentStream = [
+        'q',
+        `0.725 0.110 0.110 rg`,
+        `0 0 ${wPt} ${hPt} re f`,
+        `1 1 1 RG`,
+        `4 w`,
+        `24 24 ${(wNum - 48).toFixed(2)} ${(hNum - 48).toFixed(2)} re S`,
+        `1 1 1 rg`,
+        `BT /F1 34 Tf 54 ${(hNum - 110).toFixed(2)} Td (${headlineText}) Tj ET`,
+        `BT /F1 18 Tf 54 ${(hNum - 150).toFixed(2)} Td (${subText}) Tj ET`,
+        `BT /F1 15 Tf 54 70 Td (MediaBox: ${wPt} x ${hPt} pt | ${widthCm.toFixed(2)} x ${heightCm.toFixed(2)} cm) Tj ET`,
+        'Q'
+      ].join('\n');
+
+      const objects = [
+        `1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`,
+        `2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n`,
+        `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`,
+        `4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n`,
+        `5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`
+      ];
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach(obj => {
+        offsets.push(pdf.length);
+        pdf += obj;
+      });
+
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    async function generateSampleTestFiles() {
+      const generatedFiles = [];
+
+      // 1. Arquivo PDF real de Página Inteira (4 Colunas = 26,10 cm × 36,00 cm = 739.84 × 1020.47 pt)
+      const pdfBlob = buildSamplePdfBlob(
+        26.10,
+        36.00,
+        'JORNAL O SUL - EDICAO DIGITAL PDF',
+        'Pagina Inteira 4 Colunas (26,10 x 36,00 cm)'
+      );
+      generatedFiles.push(new File([pdfBlob], 'Anuncio_O_Sul_Pagina_Inteira_4col.pdf', { type: 'application/pdf' }));
+
+      // 2. Exemplos de imagens PNG (Edição PDF e Portal Web)
+      const samples = [
+        {
+          name: 'Anuncio_O_Sul_261x360_AF.png',
+          w: 2055,
+          h: 2835,
+          bg: '#991B1B',
+          title: 'ANÚNCIO PÁGINA INTEIRA O SUL',
+          sub: '2055 × 2835 px • Auto-detectado 200 DPI (26,10 × 36,00 cm)'
+        },
+        {
+          name: 'anuncio_rodape_2col_osul.png',
+          w: Math.round(12.52 * (200 / 2.54)),
+          h: Math.round(4.00 * (200 / 2.54)),
+          bg: '#B91C1C',
+          title: 'O SUL PDF — RODAPÉ 2 COLUNAS',
+          sub: '12,52 × 4,00 cm • 200 DPI • PNG Edição Digital'
+        },
+        {
+          name: 'banner_retangulo_grande_portal.png',
+          w: 336,
+          h: 280,
+          bg: '#0F172A',
+          title: 'PORTAL O SUL DIGITAL',
+          sub: '336 × 280 px • Retângulo Grande'
+        },
+        {
+          name: 'banner_mobile_responsivo.png',
+          w: 320,
+          h: 250,
+          bg: '#1D4ED8',
+          title: 'O SUL MOBILE',
+          sub: '320 × 250 px • Responsivo'
+        }
+      ];
+
+      for (const s of samples) {
+        const canvas = document.createElement('canvas');
+        canvas.width = s.w;
+        canvas.height = s.h;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = s.bg;
+        ctx.fillRect(0, 0, s.w, s.h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = Math.max(4, Math.round(s.w * 0.01));
+        ctx.strokeRect(10, 10, s.w - 20, s.h - 20);
+
+        const fontSizeTitle = Math.max(16, Math.round(s.w * 0.042));
+        const fontSizeSub = Math.max(12, Math.round(s.w * 0.025));
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `bold ${fontSizeTitle}px Inter, sans-serif`;
+        ctx.fillText(s.title, s.w / 2, s.h * 0.43);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = `${fontSizeSub}px Inter, sans-serif`;
+        ctx.fillText(s.sub, s.w / 2, s.h * 0.62);
+
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        if (blob) {
+          generatedFiles.push(new File([blob], s.name, { type: 'image/png' }));
+        }
+      }
+
+      await processFiles(generatedFiles);
+      showToast('5 arquivos de exemplo gerados (PDF 26,10×36 cm + PNGs + Web)!');
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. UTILITÁRIOS
+    // -------------------------------------------------------------------------
+    function formatNumberBR(num, decimals = 2) {
+      if (num === null || num === undefined || isNaN(num)) return '0,00';
+      return Number(num).toLocaleString('pt-BR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

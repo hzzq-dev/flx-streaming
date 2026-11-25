@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rádios e Áudio — Fluxo Streaming</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('fluxo_theme');
+        var isLight = savedTheme === 'light';
+        document.documentElement.classList.toggle('dark', !isLight);
+        document.documentElement.classList.toggle('light', isLight);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <meta name="theme-color" content="#0a0a0c">
+  @include('partials.tracking-head')
+  @include('partials.theme-styles')
+</head>
+<body class="min-h-screen bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200 pb-28">
+  @php
+    $isVip = auth()->check() && auth()->user()->isVipActive();
+    $navCategories = isset($categories) && is_iterable($categories)
+      ? $categories
+      : \App\Models\Category::where('is_active', true)->orderBy('sort_order')->get();
+  @endphp
+
+  <header class="sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
+    <div class="px-4 md:px-14 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-6 md:gap-8 min-w-0">
+        <a href="{{ route('home') }}" class="text-2xl font-black tracking-wider text-red-600 shrink-0">FLUXO</a>
+
+        <nav class="hidden md:flex items-center gap-2 text-sm text-[#5c574e] dark:text-gray-300">
+          <a href="{{ route('home') }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
+            Início
+          </a>
+          <a href="{{ route('audio.index') }}" class="inline-flex items-center gap-1.5 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+            <span>Rádios</span>
+          </a>
+          @foreach($navCategories as $cat)
+            @php
+              $catName = is_object($cat) ? ($cat->name ?? '') : ($cat['name'] ?? '');
+              $catSlug = is_object($cat) ? ($cat->slug ?? \Illuminate\Support\Str::slug($catName)) : ($cat['slug'] ?? \Illuminate\Support\Str::slug($catName));
+            @endphp
+            @if($catName !== '')
+              <a href="{{ route('home') }}#cat-{{ $catSlug }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
+                {{ $catName }}
+              </a>
+            @endif
+          @endforeach
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5 text-[#5c574e] dark:text-gray-300 shrink-0">
+        <a href="{{ route('search') }}" title="Buscar vídeos" aria-label="Buscar vídeos"
+           class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </a>
+
+        <button id="btn-toggle-theme" type="button" title="Alternar tema claro / escuro" aria-label="Alternar tema claro / escuro"
+                class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 transition cursor-pointer">
+          <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        @auth
+          @if($isVip)
+            <span class="hidden sm:inline text-[11px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35 px-2.5 py-1 rounded-full">
+              VIP
+            </span>
+          @endif
+
+          <span class="hidden lg:inline text-xs text-[#5c574e] dark:text-gray-300">
+            Olá, <strong class="text-[#24211c] dark:text-white">{{ auth()->user()->first_name ?: auth()->user()->name }}</strong>
+          </span>
+
+          <a href="{{ route('my-list') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
+            <span>&#9829;</span>
+            <span class="hidden sm:inline">Minha Lista</span>
+          </a>
+          <a href="{{ route('account.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span class="hidden sm:inline">Minha Conta</span>
+          </a>
+
+          @if(auth()->user()->is_admin)
+            <a href="/admin" title="Painel Admin" class="hover:text-[#24211c] dark:hover:text-white transition p-2 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </a>
+          @endif
+
+          <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="text-xs font-semibold text-[#36322b] dark:text-gray-300 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition cursor-pointer">
+              Sair
+            </button>
+          </form>
+        @else
+          <a href="{{ route('login') }}" class="text-xs font-semibold text-[#36322b] dark:text-gray-200 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3.5 py-1.5 rounded-full transition">
+            Entrar
+          </a>
+          <a href="{{ route('register') }}" class="text-xs font-bold text-white bg-red-600 hover:bg-red-500 px-3.5 py-1.5 rounded-full transition">
+            Criar conta
+          </a>
+        @endauth
+      </div>
+    </div>
+
+    <nav class="md:hidden flex items-center gap-2 overflow-x-auto px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
+      <a href="{{ route('home') }}" class="shrink-0 bg-[#efeae0] dark:bg-white/5 text-[#36322b] dark:text-gray-200 px-3.5 py-1.5 rounded-full">
+        Início
+      </a>
+      <a href="{{ route('audio.index') }}" class="shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full">
+        Rádios
+      </a>
+      @foreach($navCategories as $cat)
+        @php
+          $catName = is_object($cat) ? ($cat->name ?? '') : ($cat['name'] ?? '');
+          $catSlug = is_object($cat) ? ($cat->slug ?? \Illuminate\Support\Str::slug($catName)) : ($cat['slug'] ?? \Illuminate\Support\Str::slug($catName));
+        @endphp
+        @if($catName !== '')
+          <a href="{{ route('home') }}#cat-{{ $catSlug }}" class="shrink-0 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition">
+            {{ $catName }}
+          </a>
+        @endif
+      @endforeach
+    </nav>
+  </header>
+
+  <main class="px-4 md:px-14 py-8 space-y-8">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-black tracking-tight">Emissoras de Rádio</h1>
+      <p class="text-sm text-[#5c574e] dark:text-gray-400 mt-1">
+        Ouça nossas rádios ao vivo ou explore os programas e podcasts sob demanda.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      @foreach($stations as $station)
+        @php
+          $currentProgram = method_exists($station, 'currentProgram') ? $station->currentProgram() : null;
+          $liveTitle = $currentProgram
+              ? ($currentProgram->program_name . ' — ' . $station->name)
+              : ('Transmissão ao Vivo — ' . $station->name);
+          $playerCover = $station->logo_src ?: ($station->cover_src ?? '');
+        @endphp
+        <article class="bg-[#faf8f3] dark:bg-[#141821] border border-[#e4dfd4] dark:border-white/10 rounded-xl overflow-hidden flex flex-col shadow-sm dark:shadow-md">
+          @if(!empty($station->cover_src))
+            <div class="w-full aspect-video bg-[#e5dfd2] dark:bg-zinc-900 overflow-hidden">
+              <img src="{{ $station->cover_src }}" alt="{{ $station->name }}" class="w-full h-full object-cover">
+            </div>
+          @endif
+
+          <div class="p-4 flex-1 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                @if(!empty($station->logo_src))
+                  <img src="{{ $station->logo_src }}" alt="Logo {{ $station->name }}"
+                       class="w-9 h-9 rounded-lg object-contain bg-[#efeae0] dark:bg-[#0f1117] border border-[#dfd9cc] dark:border-white/10 p-1 shrink-0">
+                @endif
+                <h2 class="text-base font-bold truncate">{{ $station->name }}</h2>
+              </div>
+              @if($station->is_live_enabled && !empty($station->stream_url))
+                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/15 text-red-700 dark:text-red-400 shrink-0">
+                  AO VIVO
+                </span>
+              @endif
+            </div>
+
+            @if($currentProgram)
+              <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 rounded-lg px-3 py-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <span>
+                  No ar agora: <strong>{{ $currentProgram->program_name }}</strong>
+                  @if(!empty($currentProgram->host_name))
+                    <span class="text-[#5c574e] dark:text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
+                  @endif
+                </span>
+                <span class="text-[11px] text-[#756f64] dark:text-gray-400 font-normal whitespace-nowrap">
+                  {{ $currentProgram->start_time }}–{{ $currentProgram->end_time }}
+                </span>
+              </div>
+            @endif
+
+            <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
+              @if($station->is_live_enabled && !empty($station->stream_url))
+                <button
+                  type="button"
+                  class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer"
+                  data-kind="station"
+                  data-id="{{ $station->id }}"
+                  data-station-id="{{ $station->id }}"
+                  data-station-name="{{ $station->name }}"
+                  data-title="{{ $liveTitle }}"
+                  data-audio-url="{{ $station->stream_url }}"
+                  data-cover="{{ $playerCover }}"
+                >
+                  {{ (($settings ?? \App\Models\SiteSetting::current())->theme()['radio_btn_icon'] ?? '▶') ?: '▶' }} Ouvir Ao Vivo
+                </button>
+              @endif
+
+              @if(($station->episodes_count ?? 0) > 0)
+                <a href="{{ route('audio.show', $station->slug) }}"
+                   class="inline-flex items-center justify-center bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 text-[#24211c] dark:text-gray-200 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+                  Episódios ({{ $station->episodes_count }})
+                </a>
+              @endif
+            </div>
+          </div>
+        </article>
+      @endforeach
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('btn-toggle-theme');
+      const iconSun = document.getElementById('theme-icon-sun');
+      const iconMoon = document.getElementById('theme-icon-moon');
+      const sync = () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        iconSun?.classList.toggle('hidden', !isDark);
+        iconMoon?.classList.toggle('hidden', isDark);
+      };
+      sync();
+      btn?.addEventListener('click', () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', nextDark);
+        document.documentElement.classList.toggle('light', !nextDark);
+        try { localStorage.setItem('fluxo_theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+        sync();
+      });
+    })();
+  </script>
+
+  @include('partials.audio-player-bar')
+  <script>
+    document.querySelectorAll('.js-play-audio').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (typeof window.flxPlayAudio === 'function') {
+          window.flxPlayAudio({
+            kind: btn.dataset.kind,
+            id: Number(btn.dataset.id),
+            stationId: Number(btn.dataset.stationId),
+            stationName: btn.dataset.stationName,
+            title: btn.dataset.title,
+            audioUrl: btn.dataset.audioUrl,
+            cover: btn.dataset.cover,
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>

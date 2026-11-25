@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Poll;
+use App\Models\PollOption;
+use App\Models\PollVote;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PollController
+{
+    public function vote(Request $request, Poll $poll): JsonResponse
+    {
+        $validated = $request->validate([
+            'option_id' => ['required', 'integer'],
+            'visitor_id' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $now = now();
+        $isOpen = $poll->is_active
+            && (! $poll->starts_at || $poll->starts_at->lte($now))
+            && (! $poll->ends_at || $poll->ends_at->gte($now));
+
+        if (! $isOpen) {
+            return response()->json([
+                'message' => 'Esta enquete não está aberta para votação.',
+            ], 422);
+        }
+
+        /** @var PollOption|null $option */
+        $option = PollOption::where('poll_id', $poll->id)
+            ->where('id', (int) $validated['option_id'])
+            ->first();
+
+        if (! $option) {
+            return response()->json([
+                'message' => 'Opção inválida para esta enquete.',
+            ], 422);
+        }
+
+        $userId = $request->user()?->id;
+        $rawVisitor = trim((string) ($validated['visitor_id'] ?? ''));
+
+        if ($userId) {
+            $visitorId = null;
+        } elseif ($rawVisitor !== '') {
+            $visitorId = substr($rawVisitor, 0, 100);
+        } else {
+            $sessionSeed = (string) ($request->session()->getId() ?: $request->ip() ?: 'anon');
+            $visitorId = 'sess_' . substr(sha1($sessionSeed . '|' . $poll->id), 0, 32);
+        }
+
+        $existingOptionId = $poll->userVotedOptionId($userId, $visitorId);
+        if ($existingOptionId !== null) {
+            $poll->load('options');
+
+            return response()->json([
+                'message' => 'Você já registrou seu voto nesta enquete.',
+                'already_voted' => true,
+                'results' => $poll->resultsPayload($existingOptionId),
+            ], 200);
+        }
+
+        try {
+            DB::transaction(function () use ($poll, $option, $userId, $visitorId) {
+                PollVote::create([
+                    'poll_id' => $poll->id,
+                    'poll_option_id' => $option->id,
+                    'user_id' => $userId,
+                    'visitor_id' => $visitorId,
+                ]);
+
+                PollOption::where('id', $option->id)->increment('votes_count');
+            });
+        } catch (QueryException $e) {
+            $poll->load('options');
+            $votedId = $poll->userVotedOptionId($userId, $visitorId);
+
+            if ($votedId !== null) {
+                return response()->json([
+                    'message' => 'Você já registrou seu voto nesta enquete.',
+                    'already_voted' => true,
+                    'results' => $poll->resultsPayload($votedId),
+                ], 200);
+            }
+
+            report($e);
+
+            return response()->json([
+                'message' => 'Não foi possível gravar o voto no banco de dados.',
+            ], 500);
+        }
+
+        $poll->load('options');
+
+        return response()->json([
+            'message' => 'Voto computado com sucesso!',
+            'already_voted' => false,
+            'results' => $poll->resultsPayload((int) $option->id),
+        ], 200);
+    }
+}
