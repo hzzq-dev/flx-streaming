@@ -50,13 +50,49 @@ class GitHubSync extends Page
             : 'Nenhum commit realizado ainda.';
     }
 
+    protected function generateReadme(): void
+    {
+        $updatedAt = now()->format('d/m/Y H:i');
+        $phpVersion = PHP_VERSION;
+        $laravelVersion = app()->version();
+
+        $lines = [
+            '# Fluxo Streaming (`flx.xyz.br`)',
+            '',
+            'Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construída em **Laravel** com painel administrativo em **Filament**.',
+            '',
+            '## Principais Recursos',
+            '',
+            '* **Catálogo e Streaming:** vídeos sob demanda (MP4, HLS `.m3u8` e YouTube), player incorporável (`/embed`), prévia no hover, listas de favoritos / ver mais tarde e busca instantânea.',
+            '* **Ao Vivo e Rádios:** trilhos de transmissões ao vivo, player de áudio persistente, grade de programação no ar e episódios.',
+            '* **Layout Dinâmico da Home:** gerenciamento de blocos (`HomeSection`) com reordenação arrastando linhas (*drag-and-drop*), trilhos por categoria específica, ícones personalizados e slots de publicidade.',
+            '* **Personalização Visual:** painel de aparência no Filament (`SiteSetting`) com variáveis CSS dinâmicas para cores, tema claro/escuro, arredondamento de cantos, transparência/desfoque e botões do player de rádios.',
+            '* **Monetização e Dados:** suporte a Google Ad Manager (VAST/IMA e banners), Google AdSense, telemetria e integração com Looker Studio.',
+            '* **PWA e Engajamento:** suporte a instalação como Progressive Web App, enquetes e controle de acesso VIP / Kids.',
+            '* **Sincronização GitHub:** envio de alterações diretamente pelo painel administrativo.',
+            '',
+            '## Ambiente',
+            '',
+            '* **PHP:** ' . $phpVersion,
+            '* **Laravel:** ' . $laravelVersion,
+            '* **Última sincronização:** ' . $updatedAt,
+            '',
+            '## Contato',
+            '',
+            '`fluxo@hzzq.com.br`',
+            '',
+        ];
+
+        file_put_contents(base_path('README.md'), implode("\n", $lines));
+    }
+
     public function syncNow(): void
     {
-        $repo = trim((string) env('GITHUB_REPO', ''));
+        $repo = trim((string) env('GITHUB_REPO', 'hzzq-dev/flx-streaming'));
         $token = trim((string) env('GITHUB_TOKEN', ''));
         $branch = trim((string) env('GITHUB_BRANCH', 'main')) ?: 'main';
-        $authorName = trim((string) env('GITHUB_AUTHOR_NAME', 'Fluxo Admin'));
-        $authorEmail = trim((string) env('GITHUB_AUTHOR_EMAIL', 'github@hzzq.com.br'));
+        $authorName = trim((string) env('GITHUB_AUTHOR_NAME', 'Gustavo Visentini'));
+        $authorEmail = trim((string) env('GITHUB_AUTHOR_EMAIL', 'fluxo@hzzq.com.br'));
 
         if ($repo === '' || $token === '') {
             Notification::make()
@@ -70,12 +106,12 @@ class GitHubSync extends Page
         $base = base_path();
         $sanitize = static fn (string $text): string => str_replace($token, '***', $text);
 
-        // 1. Garante nome/email locais e branch
+        $this->generateReadme();
+
         Process::path($base)->run(['/usr/bin/git', 'config', 'user.name', $authorName]);
         Process::path($base)->run(['/usr/bin/git', 'config', 'user.email', $authorEmail]);
         Process::path($base)->run(['/usr/bin/git', 'branch', '-M', $branch]);
 
-        // 2. Stage das alterações (respeitando .gitignore)
         $add = Process::path($base)->run(['/usr/bin/git', 'add', '-A']);
         if ($add->failed()) {
             $this->lastSyncLog = $sanitize($add->errorOutput() ?: $add->output());
@@ -83,7 +119,6 @@ class GitHubSync extends Page
             return;
         }
 
-        // 3. Commit (se houver alterações)
         $hasChanges = trim(Process::path($base)->run('/usr/bin/git status --porcelain')->output()) !== '';
         if ($hasChanges) {
             $msg = trim($this->commitMessage) !== ''
@@ -98,7 +133,6 @@ class GitHubSync extends Page
             }
         }
 
-        // 4. Push direto com token em memória (não grava token no .git/config)
         $remoteUrl = "https://x-access-token:{$token}@github.com/{$repo}.git";
         $push = Process::path($base)->timeout(120)->run(['/usr/bin/git', 'push', $remoteUrl, "HEAD:{$branch}"]);
 
@@ -117,7 +151,7 @@ class GitHubSync extends Page
         $this->refreshStatus();
 
         Notification::make()
-            ->title('Projeto sincronizado com o GitHub!')
+            ->title('Projeto e README sincronizados com o GitHub!')
             ->success()
             ->send();
     }
