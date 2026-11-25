@@ -44,6 +44,7 @@
       </div>
     </div>
   </header>
+@include('partials.hub-menu')
 
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-10 py-8 space-y-6">
     <!-- Formulário de Busca -->

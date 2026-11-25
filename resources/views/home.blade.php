@@ -342,6 +342,7 @@
       </nav>
     @endif
   </header>
+@include('partials.hub-menu')
 
   @if(session('error'))
     <div class="px-4 md:px-14 pt-3">

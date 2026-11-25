@@ -145,6 +145,7 @@
       @endforeach
     </nav>
   </header>
+@include('partials.hub-menu')
 
   <main class="px-4 md:px-14 py-8 space-y-8">
     <div>
