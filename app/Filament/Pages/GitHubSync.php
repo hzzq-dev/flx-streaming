@@ -21,6 +21,8 @@ class GitHubSync extends Page
 
     public string $commitMessage = '';
 
+    public string $readmeContent = '';
+
     public string $statusOutput = '';
 
     public string $lastCommit = '';
@@ -34,28 +36,16 @@ class GitHubSync extends Page
 
     public function mount(): void
     {
+        $readmePath = base_path('README.md');
+        $this->readmeContent = is_file($readmePath)
+            ? (string) file_get_contents($readmePath)
+            : $this->defaultReadmeContent();
+
         $this->refreshStatus();
     }
 
-    public function refreshStatus(): void
+    protected function defaultReadmeContent(): string
     {
-        $base = base_path();
-
-        $status = Process::path($base)->run('/usr/bin/git status --short');
-        $this->statusOutput = trim($status->output()) ?: 'Nenhuma alteração pendente.';
-
-        $log = Process::path($base)->run('/usr/bin/git log -1 --pretty=format:"%h — %s (%cr)"');
-        $this->lastCommit = $log->successful() && trim($log->output()) !== ''
-            ? trim($log->output())
-            : 'Nenhum commit realizado ainda.';
-    }
-
-    protected function generateReadme(): void
-    {
-        $updatedAt = now()->format('d/m/Y H:i');
-        $phpVersion = PHP_VERSION;
-        $laravelVersion = app()->version();
-
         $lines = [
             '# Fluxo Streaming (`flx.xyz.br`)',
             '',
@@ -73,9 +63,8 @@ class GitHubSync extends Page
             '',
             '## Ambiente',
             '',
-            '* **PHP:** ' . $phpVersion,
-            '* **Laravel:** ' . $laravelVersion,
-            '* **Última sincronização:** ' . $updatedAt,
+            '* **PHP:** ' . PHP_VERSION,
+            '* **Laravel:** ' . app()->version(),
             '',
             '## Contato',
             '',
@@ -83,7 +72,42 @@ class GitHubSync extends Page
             '',
         ];
 
-        file_put_contents(base_path('README.md'), implode("\n", $lines));
+        return implode("\n", $lines);
+    }
+
+    public function saveReadme(): void
+    {
+        file_put_contents(base_path('README.md'), rtrim($this->readmeContent) . "\n");
+        $this->refreshStatus();
+
+        Notification::make()
+            ->title('README.md salvo com sucesso!')
+            ->success()
+            ->send();
+    }
+
+    public function resetReadme(): void
+    {
+        $this->readmeContent = $this->defaultReadmeContent();
+
+        Notification::make()
+            ->title('Modelo padrão carregado no editor.')
+            ->body('Clique em "Salvar README.md" ou "Sincronizar com GitHub" para aplicar.')
+            ->info()
+            ->send();
+    }
+
+    public function refreshStatus(): void
+    {
+        $base = base_path();
+
+        $status = Process::path($base)->run('/usr/bin/git status --short');
+        $this->statusOutput = trim($status->output()) ?: 'Nenhuma alteração pendente.';
+
+        $log = Process::path($base)->run('/usr/bin/git log -1 --pretty=format:"%h — %s (%cr)"');
+        $this->lastCommit = $log->successful() && trim($log->output()) !== ''
+            ? trim($log->output())
+            : 'Nenhum commit realizado ainda.';
     }
 
     public function syncNow(): void
@@ -106,7 +130,9 @@ class GitHubSync extends Page
         $base = base_path();
         $sanitize = static fn (string $text): string => str_replace($token, '***', $text);
 
-        $this->generateReadme();
+        if (trim($this->readmeContent) !== '') {
+            file_put_contents(base_path('README.md'), rtrim($this->readmeContent) . "\n");
+        }
 
         Process::path($base)->run(['/usr/bin/git', 'config', 'user.name', $authorName]);
         Process::path($base)->run(['/usr/bin/git', 'config', 'user.email', $authorEmail]);
