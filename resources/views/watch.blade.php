@@ -97,13 +97,40 @@
   @include('partials.tracking-head')
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="shortcut icon" href="/favicon.ico">
+<style id="flx-watch-row-fix">
+  @media (min-width: 768px) {
+    .flx-watch-main {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: flex-start !important;
+      gap: 20px !important;
+    }
+    .flx-watch-main > div:first-child {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
+    .flx-watch-main > aside {
+      flex: 0 0 320px !important;
+      width: 320px !important;
+    }
+  }
+  @media (min-width: 1200px) {
+    .flx-watch-main > aside {
+      flex: 0 0 400px !important;
+      width: 400px !important;
+    }
+  }
+</style>
 </head>
 <body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white">
 
   <!-- Barra Superior Compacta (56px) -->
   <header class="h-14 px-4 lg:px-6 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 sticky top-0 z-40">
     <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition">
-      &larr; Voltar ao catálogo
+      <svg xmlns="http://www.w3.org/2000/svg" class="sm:hidden w-6 h-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+      <span class="hidden sm:inline">Voltar ao catálogo</span>
     </a>
     <a href="{{ route('home') }}" class="text-lg font-black tracking-wider text-red-600">FLUXO</a>
     <div class="flex items-center gap-2">
@@ -137,12 +164,12 @@
   </header>
 
   <!-- Palco Principal: Ajustado à Área Visível do Monitor + Espaço Publicitário Responsivo -->
-  <section class="w-full px-4 lg:px-6 py-3 lg:h-[calc(100vh-56px)] lg:min-h-[640px] flex flex-col lg:flex-row gap-5">
+  <section class="flx-watch-main w-full max-w-[1600px] mx-auto px-4 lg:px-6 py-4 flex flex-col gap-5">
 
     <!-- Coluna Esquerda: Player Fluido + Barra de Título e Ações -->
-    <div class="flex-1 min-w-0 flex flex-col gap-3 h-full">
+    <div class="flex-1 w-full min-w-0 flex flex-col gap-3">
       <!-- Container do Player -->
-      <div id="player-stage" class="relative w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-0 bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10">
+      <div id="player-stage" class="relative w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10">
         @if($isYoutube)
           <div id="yt-player-wrapper" class="w-full h-full bg-black">
             <div id="yt-player" class="w-full h-full"></div>
@@ -194,41 +221,41 @@
         <!-- Botões de Lista + Tela Cheia (único) -->
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" data-list-type="favorite"
-                  class="list-toggle-btn inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border transition cursor-pointer {{ !empty($videoLists['favorite']) ? 'bg-red-600/20 border-red-500 text-red-400' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
-            <span>&#9829;</span>
-            <span>Favorito</span>
+                  title="Favorito" aria-label="Favorito"
+                  class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['favorite']) ? 'bg-red-600/20 border-red-500 text-red-400' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
+            <span class="text-sm leading-none">&#9829;</span>
           </button>
 
           <button type="button" data-list-type="watch_later"
-                  class="list-toggle-btn inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border transition cursor-pointer {{ !empty($videoLists['watch_later']) ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
-            <span>&#9200;</span>
-            <span>Ver mais tarde</span>
+                  title="Ver mais tarde" aria-label="Ver mais tarde"
+                  class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['watch_later']) ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
+            <span class="text-sm leading-none">&#9200;</span>
           </button>
 
           <button type="button" data-list-type="hidden"
-                  class="list-toggle-btn inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border transition cursor-pointer {{ !empty($videoLists['hidden']) ? 'bg-zinc-700 border-zinc-400 text-white' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
-            <span>&#128683;</span>
-            <span>Não ver de novo</span>
+                  title="Não ver de novo" aria-label="Não ver de novo"
+                  class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['hidden']) ? 'bg-zinc-700 border-zinc-400 text-white' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
+            <span class="text-sm leading-none">&#128683;</span>
           </button>
 
           <button id="btn-share-video" type="button"
-                  class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border bg-white/5 border-white/15 text-gray-300 hover:text-white transition cursor-pointer">
-            <span>&#128279;</span>
-            <span>Compartilhar</span>
+                  title="Compartilhar" aria-label="Compartilhar"
+                  class="w-9 h-9 inline-flex items-center justify-center rounded-full border bg-white/5 border-white/15 text-gray-300 hover:text-white transition cursor-pointer">
+            <span class="text-sm leading-none">&#128279;</span>
           </button>
 
           <button id="btn-open-embed" type="button"
-                  class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border bg-white/5 border-white/15 text-gray-300 hover:text-white transition cursor-pointer">
-            <span>&lt;/&gt;</span>
-            <span>Incorporar</span>
+                  title="Incorporar" aria-label="Incorporar"
+                  class="w-9 h-9 inline-flex items-center justify-center rounded-full border bg-white/5 border-white/15 text-gray-300 hover:text-white transition cursor-pointer">
+            <span class="text-[11px] font-mono font-bold leading-none">&lt;/&gt;</span>
           </button>
 
           <button id="btn-fullscreen" type="button"
-                  class="shrink-0 inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold text-sm px-5 py-2.5 rounded-full transition shadow-[0_0_20px_rgba(229,9,20,0.35)] cursor-pointer">
+                  title="Ver em tela cheia" aria-label="Ver em tela cheia"
+                  class="shrink-0 w-9 h-9 inline-flex items-center justify-center bg-red-600 hover:bg-red-500 text-white rounded-full transition shadow-[0_0_20px_rgba(229,9,20,0.35)] cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
             </svg>
-            Ver em tela cheia
           </button>
         </div>
       </div>
@@ -236,7 +263,7 @@
 
     @if($showAds)
     <!-- Coluna Direita: Publicidade (400x200 no mobile / 400x600 no desktop) -->
-    <aside class="w-full lg:w-[400px] shrink-0 flex flex-col items-center justify-center">
+    <aside id="ad-watch-aside" class="w-full lg:w-[400px] flex flex-col items-center justify-center">
       <div class="w-full max-w-[400px] flex flex-col items-center">
         <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-1.5">Publicidade</span>
 
@@ -1017,7 +1044,183 @@
     })();
   </script>
 
-  @include('partials.auth-prompt-modal')
+  
+<!-- Mini-player flutuante ao rolar fora do player principal + Picture-in-Picture -->
+<style>
+  #player-stage.flx-stage-docked {
+    position: fixed !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    width: 184px !important;
+    height: 104px !important;
+    aspect-ratio: 16 / 9 !important;
+    z-index: 45 !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75) !important;
+  }
+  #player-stage.flx-stage-docked .video-js,
+  #player-stage.flx-stage-docked #yt-player-wrapper,
+  #player-stage.flx-stage-docked #yt-player,
+  #player-stage.flx-stage-docked iframe,
+  #player-stage.flx-stage-docked video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+  }
+  @media (min-width: 640px) {
+    #player-stage.flx-stage-docked {
+      right: 16px !important;
+      bottom: 16px !important;
+      width: 300px !important;
+      height: 169px !important;
+    }
+  }
+</style>
+
+<div id="flx-video-mini-controls"
+     class="hidden fixed z-50 flex items-center gap-1 pointer-events-none">
+  <button id="flx-mini-pip-btn" type="button" title="Picture-in-Picture"
+          class="pointer-events-auto px-1.5 py-0.5 text-[10px] font-bold rounded bg-black/80 hover:bg-black text-white border border-white/20 shadow cursor-pointer">
+    PiP
+  </button>
+  <button id="flx-mini-close-btn" type="button" title="Fechar mini-player"
+          class="pointer-events-auto px-1.5 py-0.5 text-xs font-bold rounded bg-black/80 hover:bg-red-600 text-white border border-white/20 shadow cursor-pointer leading-none">
+    &times;
+  </button>
+</div>
+
+<script>
+  (function () {
+    const stage = document.getElementById("player-stage");
+    const miniControls = document.getElementById("flx-video-mini-controls");
+    const pipBtn = document.getElementById("flx-mini-pip-btn");
+    const closeMiniBtn = document.getElementById("flx-mini-close-btn");
+    const videoEl = document.getElementById("meu-player");
+
+    if (!stage || !miniControls) return;
+
+    let placeholder = null;
+    let docked = false;
+    let dismissedByUser = false;
+    let anchorTop = 0;
+
+    const ensurePlaceholder = () => {
+      if (!placeholder) {
+        placeholder = document.createElement("div");
+        placeholder.id = "flx-player-stage-placeholder";
+        placeholder.style.display = "none";
+        stage.parentNode.insertBefore(placeholder, stage);
+      }
+      const rect = stage.getBoundingClientRect();
+      if (rect.height > 40) {
+        placeholder.style.width = rect.width + "px";
+        placeholder.style.height = rect.height + "px";
+      }
+    };
+
+    const isPlayingVideo = () => {
+      if (videoEl && !videoEl.paused && !videoEl.ended) return true;
+      if (window.YT && typeof window.YT.get === "function") {
+        try {
+          const yt = window.YT.get("yt-player");
+          if (yt && typeof yt.getPlayerState === "function" && yt.getPlayerState() === 1) {
+            return true;
+          }
+        } catch (e) {}
+      }
+      return false;
+    };
+
+    const positionControls = () => {
+      const audioBar = document.getElementById("flx-audio-bar");
+      const audioVisible = audioBar && window.getComputedStyle(audioBar).display !== "none";
+      const bottomOffset = audioVisible ? 92 : 12;
+      const stageRect = stage.getBoundingClientRect();
+
+      stage.style.bottom = bottomOffset + "px";
+      miniControls.style.right = (window.innerWidth < 640 ? 16 : 20) + "px";
+      miniControls.style.bottom = (bottomOffset + stageRect.height - 24) + "px";
+    };
+
+    const dockStage = () => {
+      if (docked) {
+        positionControls();
+        return;
+      }
+      ensurePlaceholder();
+      const rect = stage.getBoundingClientRect();
+      anchorTop = rect.top + window.scrollY;
+      placeholder.style.width = rect.width + "px";
+      placeholder.style.height = rect.height + "px";
+      placeholder.style.display = "block";
+      stage.classList.add("flx-stage-docked");
+      miniControls.classList.remove("hidden");
+      docked = true;
+      positionControls();
+    };
+
+    const undockStage = () => {
+      if (!docked) return;
+      stage.classList.remove("flx-stage-docked");
+      stage.style.bottom = "";
+      miniControls.classList.add("hidden");
+      if (placeholder) {
+        placeholder.style.display = "none";
+      }
+      docked = false;
+    };
+
+    const updateState = () => {
+      if (dismissedByUser) {
+        undockStage();
+        return;
+      }
+
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      if (!docked) {
+        if (!isPlayingVideo()) return;
+        const rect = stage.getBoundingClientRect();
+        if (rect.bottom < 70) {
+          dockStage();
+        }
+      } else {
+        positionControls();
+        // Só retorna ao topo quando o usuário sobe de volta para a posição do player
+        if (scrollY <= Math.max(0, anchorTop - 60)) {
+          undockStage();
+        }
+      }
+    };
+
+    pipBtn?.addEventListener("click", async () => {
+      try {
+        if (videoEl && document.pictureInPictureEnabled && typeof videoEl.requestPictureInPicture === "function") {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else {
+            await videoEl.requestPictureInPicture();
+          }
+        }
+      } catch (e) {}
+    });
+
+    closeMiniBtn?.addEventListener("click", () => {
+      dismissedByUser = true;
+      undockStage();
+    });
+
+    window.addEventListener("scroll", updateState, { passive: true });
+    window.addEventListener("resize", updateState, { passive: true });
+    setInterval(updateState, 700);
+  })();
+</script>
+@include('partials.auth-prompt-modal')
+
+
+  <!-- Mini-player flutuante ao rolar fora do player principal + Picture-in-Picture -->
+
 
 </body>
 </html>

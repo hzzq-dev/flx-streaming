@@ -15,26 +15,38 @@
         display: none;
         align-items: center;
         justify-content: center;
-        min-width: 320px;
-        max-width: 468px;
-        height: 60px;
+        width: 320px;
+        max-width: 100%;
+        height: 50px;
         overflow: hidden;
         border-radius: 8px;
         background: rgba(255, 255, 255, 0.04);
         border: 1px dashed rgba(255, 255, 255, 0.12);
-        padding: 0 6px;
+        padding: 0 4px;
         flex-shrink: 0;
     }
-    @media (min-width: 1024px) {
-        #flx-audio-ad-slot.is-visible {
-            display: flex;
-        }
+    #flx-audio-ad-slot.is-visible {
+        display: flex;
     }
     #flx-audio-ad-gam-companion img,
     #flx-audio-ad-gam-companion iframe {
-        max-width: 468px;
-        max-height: 60px;
+        max-width: 320px;
+        max-height: 50px;
         display: block;
+    }
+    @media (min-width: 1024px) {
+        #flx-audio-ad-slot {
+            width: auto;
+            min-width: 320px;
+            max-width: 468px;
+            height: 60px;
+            padding: 0 6px;
+        }
+        #flx-audio-ad-gam-companion img,
+        #flx-audio-ad-gam-companion iframe {
+            max-width: 468px;
+            max-height: 60px;
+        }
     }
 </style>
 
@@ -241,11 +253,122 @@
         return url;
     }
 
+            const SESSION_KEY = "flx_audio_session_v1";
+    let isRestoringSession = false;
+
+    function saveAudioSession(extra = {}) {
+        try {
+            if (!window.__flxCurrentTrack || isPlayingPreroll || isPlayingGamAd) return;
+            const payload = {
+                track: window.__flxCurrentTrack,
+                currentTime: (!audio.paused && isFinite(audio.currentTime)) ? audio.currentTime : (extra.currentTime ?? 0),
+                paused: audio.paused,
+                updatedAt: Date.now(),
+                ...extra
+            };
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+        } catch (e) {}
+    }
+
+    function clearAudioSession() {
+        try {
+            sessionStorage.removeItem(SESSION_KEY);
+            window.__flxCurrentTrack = null;
+        } catch (e) {}
+    }
+
+    function restoreAudioSession() {
+        try {
+            const raw = sessionStorage.getItem(SESSION_KEY);
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (!data || !data.track || !data.track.audioUrl) return;
+            // Expira após 4 horas de inatividade
+            if (data.updatedAt && (Date.now() - data.updatedAt) > 4 * 3600 * 1000) {
+                clearAudioSession();
+                return;
+            }
+
+            isRestoringSession = true;
+            window.__flxCurrentTrack = data.track;
+            bar.style.display = "block";
+
+            activeStationId = (data.track.kind === "station" && data.track.id) ? Number(data.track.id) : null;
+            badgeEl.textContent = data.track.kind === "station" ? "AO VIVO" : "PODCAST / ÁUDIO";
+            badgeEl.style.background = data.track.kind === "station" ? "#e11d48" : "#2563eb";
+            stationEl.textContent = data.track.stationName || "";
+            titleEl.textContent = data.track.title || "";
+
+            if (data.track.cover) {
+                coverEl.src = data.track.cover;
+                coverEl.style.display = "block";
+            } else {
+                coverEl.style.display = "none";
+            }
+
+            seekEl.disabled = data.track.kind === "station";
+            durationEl.textContent = data.track.kind === "station" ? "AO VIVO" : "0:00";
+
+            audio.src = data.track.audioUrl;
+            audio.volume = Number(volumeEl.value);
+
+            const applySeekAndPlay = () => {
+                if (data.track.kind !== "station" && isFinite(data.currentTime) && data.currentTime > 1 && isFinite(audio.duration) && audio.duration > 0) {
+                    audio.currentTime = Math.min(data.currentTime, Math.max(0, audio.duration - 1));
+                }
+                syncMediaSession(data.track);
+                if (!data.paused) {
+                    audio.play().then(() => {
+                        playPauseBtn.textContent = "❚❚";
+                        if (activeStationId) startHeartbeatLoop();
+                        isRestoringSession = false;
+                    }).catch(() => {
+                        playPauseBtn.textContent = "▶";
+                        isRestoringSession = false;
+                    });
+                } else {
+                    playPauseBtn.textContent = "▶";
+                    isRestoringSession = false;
+                }
+            };
+
+            if (data.track.kind !== "station" && data.currentTime > 1) {
+                audio.addEventListener("loadedmetadata", applySeekAndPlay, { once: true });
+            } else {
+                applySeekAndPlay();
+            }
+        } catch (e) {
+            isRestoringSession = false;
+        }
+    }
+
+    function syncMediaSession(track) {
+        if (!("mediaSession" in navigator) || !track) return;
+        try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: track.title || "Fluxo",
+                artist: track.stationName || "Rádio / Áudio",
+                album: track.kind === "station" ? "Ao Vivo" : "Episódio",
+                artwork: track.cover ? [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }] : []
+            });
+            navigator.mediaSession.setActionHandler("play", () => {
+                if (audio.paused) syncMediaSession(track);
+        syncMediaSession(track);
+        saveAudioSession({ paused: false });
+        audio.play().catch(() => {});
+            });
+            navigator.mediaSession.setActionHandler("pause", () => {
+                if (!audio.paused) audio.pause();
+            });
+        } catch (e) {}
+    }
+
     function startMainTrack(track) {
         destroyGamManager();
         stopHeartbeatLoop();
         isPlayingPreroll = false;
         activePreroll = null;
+        window.__flxCurrentTrack = track;
         activeStationId = (track.kind === 'station' && track.id) ? Number(track.id) : null;
         skipBtn.style.display = 'none';
         adLinkEl.style.display = 'none';
@@ -269,6 +392,9 @@
 
         audio.src = track.audioUrl;
         audio.volume = Number(volumeEl.value);
+        syncMediaSession(track);
+        syncMediaSession(track);
+        saveAudioSession({ paused: false });
         audio.play().catch(() => {});
 
         if (activeStationId) {
@@ -351,12 +477,12 @@
 
     function renderGamCompanion(ad) {
         if (!ad || !adSlotEl || !adGamCompanionEl) return;
+        const isMobile = window.innerWidth < 1024;
         let companions = [];
         try {
-            companions = ad.getCompanionAds(468, 60) || [];
-            if (!companions.length) {
-                companions = ad.getCompanionAds(320, 50) || [];
-            }
+            companions = isMobile
+                ? (ad.getCompanionAds(320, 50) || ad.getCompanionAds(468, 60) || [])
+                : (ad.getCompanionAds(468, 60) || ad.getCompanionAds(320, 50) || []);
         } catch (e) {}
 
         if (companions.length > 0 && companions[0].getContent()) {
@@ -441,12 +567,13 @@
             }
         });
 
+        const isMobile = window.innerWidth < 1024;
         const adsRequest = new google.ima.AdsRequest();
         adsRequest.adTagUrl = buildGamVastUrl();
         adsRequest.linearAdSlotWidth = 1;
         adsRequest.linearAdSlotHeight = 1;
-        adsRequest.nonLinearAdSlotWidth = 468;
-        adsRequest.nonLinearAdSlotHeight = 60;
+        adsRequest.nonLinearAdSlotWidth = isMobile ? 320 : 468;
+        adsRequest.nonLinearAdSlotHeight = isMobile ? 50 : 60;
 
         imaAdsLoader.requestAds(adsRequest);
     }
@@ -467,6 +594,7 @@
     audio.addEventListener('play', () => {
         if (!isPlayingGamAd) {
             playPauseBtn.textContent = '❚❚';
+            if (!isRestoringSession) saveAudioSession({ paused: false });
             if (activeStationId && !isPlayingPreroll) {
                 startHeartbeatLoop();
             }
@@ -476,6 +604,7 @@
     audio.addEventListener('pause', () => {
         if (!isPlayingGamAd) {
             playPauseBtn.textContent = '▶';
+            if (!isRestoringSession) saveAudioSession({ paused: true });
         }
         stopHeartbeatLoop();
     });
@@ -544,7 +673,10 @@
         }
 
         if (audio.paused) {
-            audio.play().catch(() => {});
+            syncMediaSession(track);
+        syncMediaSession(track);
+        saveAudioSession({ paused: false });
+        audio.play().catch(() => {});
         } else {
             audio.pause();
         }
@@ -565,6 +697,7 @@
     });
 
     closeBtn.addEventListener('click', () => {
+        clearAudioSession();
         stopHeartbeatLoop();
         activeStationId = null;
         destroyGamManager();
@@ -573,5 +706,7 @@
         resetAdSlot();
         bar.style.display = 'none';
     });
+    restoreAudioSession();
+    setInterval(() => { if (!audio.paused) saveAudioSession(); }, 5000);
 })();
 </script>

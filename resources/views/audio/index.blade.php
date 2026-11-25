@@ -32,43 +32,87 @@
       : \App\Models\Category::where('is_active', true)->orderBy('sort_order')->get();
   @endphp
 
-  <header class="sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
+  @php
+    $audioSettings = $settings ?? \App\Models\SiteSetting::current();
+    $hdrTheme = is_array($audioSettings->theme_settings ?? null)
+        ? $audioSettings->theme_settings
+        : (json_decode((string) ($audioSettings->theme_settings ?? "{}"), true) ?: []);
+    $hdrCfg = is_array($hdrTheme["header_menu"] ?? null) ? $hdrTheme["header_menu"] : [];
+    $hdrUseCustom = (bool) ($hdrCfg["use_custom_items"] ?? false);
+    $hdrCollapseMobile = (bool) ($hdrCfg["collapse_nav_on_mobile_scroll"] ?? true);
+    $hdrItems = is_array($hdrCfg["items"] ?? null) ? $hdrCfg["items"] : [];
+  @endphp
+
+  <style>
+    @media (max-width: 767px) {
+      header#flx-audio-header.flx-mobile-scroll-collapse nav.flx-mobile-cat-nav {
+        max-height: 52px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 0.22s ease, opacity 0.16s ease, padding-bottom 0.22s ease;
+        will-change: max-height, opacity;
+      }
+      header#flx-audio-header.flx-mobile-scroll-collapse.is-scrolled nav.flx-mobile-cat-nav {
+        max-height: 0 !important;
+        opacity: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        pointer-events: none;
+      }
+    }
+  </style>
+
+  <header id="flx-audio-header" class="{{ $hdrCollapseMobile ? 'flx-mobile-scroll-collapse' : '' }} sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
     <div class="px-4 md:px-14 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-6 md:gap-8 min-w-0">
         <a href="{{ route('home') }}" class="text-2xl font-black tracking-wider text-red-600 shrink-0">FLUXO</a>
 
         <nav class="hidden md:flex items-center gap-2 text-sm text-[#5c574e] dark:text-gray-300">
-          <a href="{{ route('home') }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
-            Início
-          </a>
-          <a href="{{ route('audio.index') }}" class="inline-flex items-center gap-1.5 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition whitespace-nowrap">
-            <span class="w-2 h-2 rounded-full bg-red-600"></span>
-            <span>Rádios</span>
-          </a>
-          @foreach($navCategories as $cat)
-            @php
-              $catName = is_object($cat) ? ($cat->name ?? '') : ($cat['name'] ?? '');
-              $catSlug = is_object($cat) ? ($cat->slug ?? \Illuminate\Support\Str::slug($catName)) : ($cat['slug'] ?? \Illuminate\Support\Str::slug($catName));
-            @endphp
-            @if($catName !== '')
-              <a href="{{ route('home') }}#cat-{{ $catSlug }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
-                {{ $catName }}
+          @if($hdrUseCustom && count($hdrItems) > 0)
+            @foreach($hdrItems as $item)
+              @php
+                $lbl = (string) ($item["label"] ?? "Item");
+                $url = (string) ($item["url"] ?? "/");
+                $dot = trim((string) ($item["dot_color"] ?? ""));
+                $newTab = (bool) ($item["new_tab"] ?? false);
+                $pill = (bool) ($item["active_pill"] ?? false);
+                $isRadioLink = rtrim($url, "/") === "/radios" || str_contains($url, "/radios");
+              @endphp
+              <a href="{{ $url }}"
+                 @if($newTab) target="_blank" rel="noopener noreferrer" @endif
+                 class="{{ ($pill || $isRadioLink) ? 'bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition whitespace-nowrap inline-flex items-center gap-1.5' : 'inline-flex items-center gap-1.5 hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap' }}">
+                @if($dot !== "")
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ e($dot) }};"></span>
+                @endif
+                <span>{{ $lbl }}</span>
               </a>
-            @endif
-          @endforeach
+            @endforeach
+          @else
+            <a href="{{ route('home') }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
+              Início
+            </a>
+            <a href="{{ route('audio.index') }}" class="inline-flex items-center gap-1.5 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-4 py-1.5 rounded-full transition whitespace-nowrap">
+              <span class="w-2 h-2 rounded-full bg-red-600"></span>
+              <span>Rádios</span>
+            </a>
+            @foreach($navCategories as $cat)
+              @php
+                $catName = is_object($cat) ? ($cat->name ?? "") : ($cat["name"] ?? "");
+                $catSlug = is_object($cat) ? ($cat->slug ?? \Illuminate\Support\Str::slug($catName)) : ($cat["slug"] ?? \Illuminate\Support\Str::slug($catName));
+              @endphp
+              @if($catName !== "")
+                <a href="{{ route('home') }}#cat-{{ $catSlug }}" class="hover:text-[#24211c] hover:bg-[#eae4d8] dark:hover:text-white dark:hover:bg-white/10 px-3.5 py-1.5 rounded-full transition whitespace-nowrap">
+                  {{ $catName }}
+                </a>
+              @endif
+            @endforeach
+          @endif
         </nav>
       </div>
 
       <div class="flex items-center gap-2 sm:gap-2.5 text-[#5c574e] dark:text-gray-300 shrink-0">
-        <a href="{{ route('search') }}" title="Buscar vídeos" aria-label="Buscar vídeos"
-           class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
-        </a>
-
-        <button id="btn-toggle-theme" type="button" title="Alternar tema claro / escuro" aria-label="Alternar tema claro / escuro"
-                class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 transition cursor-pointer">
+        <button id="btn-toggle-theme" type="button" title="Alternar tema claro (off-white) / escuro" aria-label="Alternar tema claro (off-white) / escuro"
+                class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
           <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
@@ -78,73 +122,118 @@
         </button>
 
         @auth
-          @if($isVip)
-            <span class="hidden sm:inline text-[11px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35 px-2.5 py-1 rounded-full">
-              VIP
-            </span>
-          @endif
-
-          <span class="hidden lg:inline text-xs text-[#5c574e] dark:text-gray-300">
-            Olá, <strong class="text-[#24211c] dark:text-white">{{ auth()->user()->first_name ?: auth()->user()->name }}</strong>
-          </span>
-
-          <a href="{{ route('my-list') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
+          <a href="{{ route('my-list') }}"
+             class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
             <span>&#9829;</span>
             <span class="hidden sm:inline">Minha Lista</span>
           </a>
-          <a href="{{ route('account.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
+          <a href="{{ route('account.index') }}"
+             class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
             <span class="hidden sm:inline">Minha Conta</span>
           </a>
-
-          @if(auth()->user()->is_admin)
-            <a href="/admin" title="Painel Admin" class="hover:text-[#24211c] dark:hover:text-white transition p-2 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </a>
-          @endif
-
-          <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="text-xs font-semibold text-[#36322b] dark:text-gray-300 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition cursor-pointer">
-              Sair
-            </button>
-          </form>
         @else
-          <a href="{{ route('login') }}" class="text-xs font-semibold text-[#36322b] dark:text-gray-200 bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3.5 py-1.5 rounded-full transition">
+          <a href="{{ route('login') }}"
+             class="text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3.5 py-1.5 rounded-full transition">
             Entrar
           </a>
-          <a href="{{ route('register') }}" class="text-xs font-bold text-white bg-red-600 hover:bg-red-500 px-3.5 py-1.5 rounded-full transition">
+          <a href="{{ route('register') }}"
+             class="text-xs font-bold text-white bg-red-600 hover:bg-red-500 px-3.5 py-1.5 rounded-full transition">
             Criar conta
           </a>
         @endauth
       </div>
     </div>
 
-    <nav class="md:hidden flex items-center gap-2 overflow-x-auto px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
-      <a href="{{ route('home') }}" class="shrink-0 bg-[#efeae0] dark:bg-white/5 text-[#36322b] dark:text-gray-200 px-3.5 py-1.5 rounded-full">
-        Início
-      </a>
-      <a href="{{ route('audio.index') }}" class="shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full">
-        Rádios
-      </a>
-      @foreach($navCategories as $cat)
-        @php
-          $catName = is_object($cat) ? ($cat->name ?? '') : ($cat['name'] ?? '');
-          $catSlug = is_object($cat) ? ($cat->slug ?? \Illuminate\Support\Str::slug($catName)) : ($cat['slug'] ?? \Illuminate\Support\Str::slug($catName));
-        @endphp
-        @if($catName !== '')
-          <a href="{{ route('home') }}#cat-{{ $catSlug }}" class="shrink-0 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition">
-            {{ $catName }}
+    <!-- Pílulas de Navegação no Mobile -->
+    @if($hdrUseCustom && count($hdrItems) > 0)
+      <nav class="flx-mobile-cat-nav md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
+        @foreach($hdrItems as $item)
+          @php
+            $lbl = (string) ($item["label"] ?? "Item");
+            $url = (string) ($item["url"] ?? "/");
+            $dot = trim((string) ($item["dot_color"] ?? ""));
+            $newTab = (bool) ($item["new_tab"] ?? false);
+            $pill = (bool) ($item["active_pill"] ?? false);
+            $isRadioLink = rtrim($url, "/") === "/radios" || str_contains($url, "/radios");
+          @endphp
+          <a href="{{ $url }}"
+             @if($newTab) target="_blank" rel="noopener noreferrer" @endif
+             class="{{ ($pill || $isRadioLink) ? 'shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full' : 'shrink-0 inline-flex items-center gap-1.5 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition' }}">
+            @if($dot !== "")
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ e($dot) }};"></span>
+            @endif
+            <span>{{ $lbl }}</span>
           </a>
-        @endif
-      @endforeach
-    </nav>
+        @endforeach
+      </nav>
+    @else
+      <nav class="flx-mobile-cat-nav md:hidden flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-3 text-xs text-[#5c574e] dark:text-gray-300">
+        <a href="{{ route('home') }}" class="shrink-0 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition">
+          Início
+        </a>
+        <a href="{{ route('audio.index') }}"
+           class="shrink-0 inline-flex items-center gap-1.5 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+          <span>Rádios</span>
+        </a>
+        @foreach($navCategories as $cat)
+          @php
+            $catName = is_object($cat) ? ($cat->name ?? "") : ($cat["name"] ?? "");
+            $catSlug = is_object($cat) ? ($cat->slug ?? \Illuminate\Support\Str::slug($catName)) : ($cat["slug"] ?? \Illuminate\Support\Str::slug($catName));
+          @endphp
+          @if($catName !== "")
+            <a href="{{ route('home') }}#cat-{{ $catSlug }}" class="shrink-0 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition">
+              {{ $catName }}
+            </a>
+          @endif
+        @endforeach
+      </nav>
+    @endif
   </header>
+
+  <script>
+    (function () {
+      const hdr = document.getElementById("flx-audio-header");
+      if (!hdr || !hdr.classList.contains("flx-mobile-scroll-collapse")) return;
+
+      let rafId = null;
+      let collapsed = false;
+
+      const updateState = () => {
+        rafId = null;
+        if (window.innerWidth >= 768) {
+          if (collapsed) {
+            collapsed = false;
+            hdr.classList.remove("is-scrolled");
+          }
+          return;
+        }
+
+        const y = Math.max(
+          0,
+          window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0
+        );
+
+        if (!collapsed && y > 110) {
+          collapsed = true;
+          hdr.classList.add("is-scrolled");
+        } else if (collapsed && y < 25) {
+          collapsed = false;
+          hdr.classList.remove("is-scrolled");
+        }
+      };
+
+      const onScrollOrResize = () => {
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(updateState);
+        }
+      };
+
+      window.addEventListener("scroll", onScrollOrResize, { passive: true });
+      window.addEventListener("resize", onScrollOrResize, { passive: true });
+      updateState();
+    })();
+  </script>
 @include('partials.hub-menu')
 
   <main class="px-4 md:px-14 py-8 space-y-8">
