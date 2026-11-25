@@ -217,8 +217,19 @@
 
   <style>
     @media (max-width: 767px) {
+      header#flx-main-header.flx-mobile-scroll-collapse nav.flx-mobile-cat-nav {
+        max-height: 52px;
+        opacity: 1;
+        overflow: hidden;
+        transition: max-height 0.22s ease, opacity 0.16s ease, padding-bottom 0.22s ease;
+        will-change: max-height, opacity;
+      }
       header#flx-main-header.flx-mobile-scroll-collapse.is-scrolled nav.flx-mobile-cat-nav {
-        display: none !important;
+        max-height: 0 !important;
+        opacity: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        pointer-events: none;
       }
     }
   </style>
@@ -406,18 +417,43 @@
       const hdr = document.getElementById("flx-main-header");
       if (!hdr || !hdr.classList.contains("flx-mobile-scroll-collapse")) return;
 
-      const onScroll = () => {
+      let rafId = null;
+      let collapsed = false;
+
+      const updateState = () => {
+        rafId = null;
         if (window.innerWidth >= 768) {
-          hdr.classList.remove("is-scrolled");
+          if (collapsed) {
+            collapsed = false;
+            hdr.classList.remove("is-scrolled");
+          }
           return;
         }
-        const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-        hdr.classList.toggle("is-scrolled", y > 60);
+
+        const y = Math.max(
+          0,
+          window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0
+        );
+
+        // Histerese: esconde só após 110px e só reabre antes de 25px para evitar loop de altura
+        if (!collapsed && y > 110) {
+          collapsed = true;
+          hdr.classList.add("is-scrolled");
+        } else if (collapsed && y < 25) {
+          collapsed = false;
+          hdr.classList.remove("is-scrolled");
+        }
       };
 
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll, { passive: true });
-      onScroll();
+      const onScrollOrResize = () => {
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(updateState);
+        }
+      };
+
+      window.addEventListener("scroll", onScrollOrResize, { passive: true });
+      window.addEventListener("resize", onScrollOrResize, { passive: true });
+      updateState();
     })();
   </script>
 @include('partials.hub-menu')
