@@ -15,19 +15,19 @@ use App\Http\Controllers\AudioController;
 Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('/assistir/{video:slug}', [CatalogController::class, 'watch'])->name('watch');
 Route::get('/embed/{video:slug}', [CatalogController::class, 'embed'])->name('embed');
-Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->name('telemetry.ping');
+Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->middleware('throttle:60,1')->name('telemetry.ping');
 Route::get('/buscar', [CatalogController::class, 'search'])->name('search');
 Route::get('/vmap/{video:slug}.xml', [CatalogController::class, 'vmap'])->name('vmap');
 Route::get('/sitemap.xml', [CatalogController::class, 'sitemap'])->name('sitemap');
 Route::get('/serie/{series:slug}', [CatalogController::class, 'series'])->name('series.show');
-Route::post('/enquetes/{poll}/votar', [PollController::class, 'vote'])->name('polls.vote');
+Route::post('/enquetes/{poll}/votar', [PollController::class, 'vote'])->middleware('throttle:20,1')->name('polls.vote');
 // Rádios ao vivo, podcasts e pre-roll de áudio
 Route::get('/radios', [AudioController::class, 'index'])->name('audio.index');
 Route::get('/radios/preroll', [AudioController::class, 'preroll'])->name('audio.preroll');
-Route::post('/radios/preroll/{preroll}/impressao', [AudioController::class, 'trackImpression'])->name('audio.preroll.impression');
-Route::post('/radios/preroll/{preroll}/clique', [AudioController::class, 'trackClick'])->name('audio.preroll.click');
-Route::post('/radios/heartbeat', [AudioController::class, 'heartbeat'])->name('audio.heartbeat');
-Route::post('/radios/play', [AudioController::class, 'trackPlay'])->name('audio.track.play');
+Route::post('/radios/preroll/{preroll}/impressao', [AudioController::class, 'trackImpression'])->middleware('throttle:60,1')->name('audio.preroll.impression');
+Route::post('/radios/preroll/{preroll}/clique', [AudioController::class, 'trackClick'])->middleware('throttle:30,1')->name('audio.preroll.click');
+Route::post('/radios/heartbeat', [AudioController::class, 'heartbeat'])->middleware('throttle:60,1')->name('audio.heartbeat');
+Route::post('/radios/play', [AudioController::class, 'trackPlay'])->middleware('throttle:60,1')->name('audio.track.play');
 Route::get('/radios/{station:slug}', [AudioController::class, 'show'])->name('audio.show');
 
 // Integração Looker Studio (protegida por token no controller)
@@ -77,6 +77,7 @@ Route::middleware('auth')->group(function () {
 
     // Download do Plugin WordPress (admin)
     Route::get('/admin/plugin-wordpress/download', function () {
+        abort_unless(auth()->user()?->is_admin, 403);
         $disk = Storage::disk('local');
         $path = 'plugins/flx-wordpress-plugin.zip';
 

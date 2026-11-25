@@ -181,7 +181,9 @@ class AudioController
             ]
         );
 
-        RadioListener::where('last_seen_at', '<', $now->copy()->subMinutes(5))->delete();
+        if (random_int(1, 20) === 1) {
+            RadioListener::where('last_seen_at', '<', $now->copy()->subMinutes(5))->delete();
+        }
 
         $activeCount = RadioListener::where('radio_station_id', $stationId)
             ->where('last_seen_at', '>=', $now->copy()->subSeconds(60))
