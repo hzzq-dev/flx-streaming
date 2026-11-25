@@ -29,7 +29,9 @@ use Illuminate\Support\HtmlString;
 
 class PollResource extends Resource
 {
-    protected static ?string $model = Poll::class;
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Conteúdo';
+protected static ?string $model = Poll::class;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-chart-bar';
 
@@ -39,7 +41,7 @@ class PollResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Enquetes';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
     {

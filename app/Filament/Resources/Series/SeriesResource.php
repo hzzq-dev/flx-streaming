@@ -18,7 +18,11 @@ use Filament\Tables\Table;
 
 class SeriesResource extends Resource
 {
-    protected static ?string $model = Series::class;
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Conteúdo';
+
+    protected static ?int $navigationSort = 2;
+protected static ?string $model = Series::class;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-tv';
 

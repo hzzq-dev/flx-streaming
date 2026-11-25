@@ -50,22 +50,30 @@ class SiteSetting extends Model
         );
     }
 
-    public static function defaultTheme(): array
+        public static function defaultTheme(): array
     {
         return [
             'enabled' => false,
+            'preset' => 'custom',
             'bg_color' => '#0a0a0c',
+            'surface_color' => '#141821',
             'text_color' => '#ffffff',
-            'accent_color' => '#e11d48',
+            'muted_text_color' => '#9ca3af',
+            'accent_color' => '#e50914',
+            'border_color' => '#ffffff',
+            'border_opacity' => 12,
             'nav_bg_color' => '#0a0a0c',
-            'nav_opacity' => 92,
-            'nav_text_color' => '#d1d5db',
+            'nav_opacity' => 90,
+            'nav_text_color' => '#e5e7eb',
             'nav_style' => 'pill',
+            'card_radius' => 12,
+            'card_hover_scale' => 'subtle',
+            'card_shadow' => 'soft',
+            'font_family' => 'system',
             'rail_bg_color' => '#141821',
             'rail_opacity' => 0,
-            'card_radius' => '12',
             'glass_color' => '#141821',
-            'glass_opacity' => 85,
+            'glass_opacity' => 80,
             'glass_blur' => 12,
             'radio_btn_bg_color' => '#e11d48',
             'radio_btn_text_color' => '#ffffff',

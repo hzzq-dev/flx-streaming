@@ -15,17 +15,121 @@ use Filament\Schemas\Schema;
 
 class AppearanceSettings extends Page
 {
-    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brush';
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Aparência & Menus';
+protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brush';
 
     protected static ?string $navigationLabel = 'Personalização';
 
-    protected static ?string $title = 'Personalização Visual da Home';
+    protected static ?string $title = 'Personalização Visual do Site';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.pages.appearance-settings';
 
     public ?array $data = [];
+
+    public static function presets(): array
+    {
+        return [
+            'cinema_dark' => [
+                'bg_color' => '#09090b',
+                'surface_color' => '#141419',
+                'text_color' => '#f4f4f5',
+                'muted_text_color' => '#a1a1aa',
+                'accent_color' => '#e50914',
+                'border_color' => '#ffffff',
+                'border_opacity' => 10,
+                'nav_bg_color' => '#09090b',
+                'nav_opacity' => 92,
+                'nav_text_color' => '#e4e4e7',
+                'nav_style' => 'pill',
+                'card_radius' => '12',
+                'card_hover_scale' => 'subtle',
+                'card_shadow' => 'strong',
+                'font_family' => 'Outfit',
+                'rail_bg_color' => '#141419',
+                'rail_opacity' => 0,
+                'glass_color' => '#18181b',
+                'glass_opacity' => 85,
+                'glass_blur' => 14,
+                'radio_btn_bg_color' => '#e50914',
+                'radio_btn_text_color' => '#ffffff',
+            ],
+            'glass_modern' => [
+                'bg_color' => '#0b1120',
+                'surface_color' => '#1e293b',
+                'text_color' => '#f8fafc',
+                'muted_text_color' => '#94a3b8',
+                'accent_color' => '#38bdf8',
+                'border_color' => '#94a3b8',
+                'border_opacity' => 22,
+                'nav_bg_color' => '#0f172a',
+                'nav_opacity' => 75,
+                'nav_text_color' => '#e2e8f0',
+                'nav_style' => 'pill',
+                'card_radius' => '16',
+                'card_hover_scale' => 'subtle',
+                'card_shadow' => 'soft',
+                'font_family' => 'Plus Jakarta Sans',
+                'rail_bg_color' => '#1e293b',
+                'rail_opacity' => 35,
+                'glass_color' => '#1e293b',
+                'glass_opacity' => 65,
+                'glass_blur' => 18,
+                'radio_btn_bg_color' => '#0284c7',
+                'radio_btn_text_color' => '#ffffff',
+            ],
+            'emerald_night' => [
+                'bg_color' => '#07110d',
+                'surface_color' => '#0f1f19',
+                'text_color' => '#ecfdf5',
+                'muted_text_color' => '#9ca3af',
+                'accent_color' => '#10b981',
+                'border_color' => '#34d399',
+                'border_opacity' => 18,
+                'nav_bg_color' => '#07110d',
+                'nav_opacity' => 88,
+                'nav_text_color' => '#d1fae5',
+                'nav_style' => 'underline',
+                'card_radius' => '12',
+                'card_hover_scale' => 'subtle',
+                'card_shadow' => 'soft',
+                'font_family' => 'Space Grotesk',
+                'rail_bg_color' => '#0f1f19',
+                'rail_opacity' => 25,
+                'glass_color' => '#0f1f19',
+                'glass_opacity' => 75,
+                'glass_blur' => 12,
+                'radio_btn_bg_color' => '#059669',
+                'radio_btn_text_color' => '#ffffff',
+            ],
+            'editorial_light' => [
+                'bg_color' => '#f5f2eb',
+                'surface_color' => '#ffffff',
+                'text_color' => '#1c1917',
+                'muted_text_color' => '#57534e',
+                'accent_color' => '#dc2626',
+                'border_color' => '#1c1917',
+                'border_opacity' => 12,
+                'nav_bg_color' => '#faf8f3',
+                'nav_opacity' => 95,
+                'nav_text_color' => '#292524',
+                'nav_style' => 'minimal',
+                'card_radius' => '8',
+                'card_hover_scale' => 'subtle',
+                'card_shadow' => 'soft',
+                'font_family' => 'Inter',
+                'rail_bg_color' => '#ffffff',
+                'rail_opacity' => 55,
+                'glass_color' => '#ffffff',
+                'glass_opacity' => 85,
+                'glass_blur' => 10,
+                'radio_btn_bg_color' => '#dc2626',
+                'radio_btn_text_color' => '#ffffff',
+            ],
+        ];
+    }
 
     public function mount(): void
     {
@@ -37,24 +141,101 @@ class AppearanceSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Ativação')
+                Section::make('Ativação e Presets Prontos')
                     ->schema([
                         Toggle::make('enabled')
                             ->label('Ativar personalização visual no site')
                             ->helperText('Desative a qualquer momento para voltar ao tema padrão do Fluxo.'),
+
+                        Select::make('preset')
+                            ->label('Aplicar tema pronto (Preset)')
+                            ->options([
+                                'custom' => 'Personalizado (manual)',
+                                'cinema_dark' => 'Cinema Dark (Preto + Vermelho)',
+                                'glass_modern' => 'Glass Moderno (Azul + Vidro)',
+                                'emerald_night' => 'Noite Esmeralda (Verde + Escuro)',
+                                'editorial_light' => 'Editorial Claro (Papel + Vermelho)',
+                            ])
+                            ->default('custom')
+                            ->live()
+                            ->afterStateUpdated(function (?string $state, callable $set): void {
+                                $presets = self::presets();
+                                if (! $state || ! isset($presets[$state])) {
+                                    return;
+                                }
+                                $set('enabled', true);
+                                foreach ($presets[$state] as $key => $value) {
+                                    $set($key, $value);
+                                }
+                            })
+                            ->native(false)
+                            ->helperText('Ao escolher um preset, os campos abaixo são preenchidos automaticamente. Clique em Salvar para aplicar.'),
                     ])
+                    ->columns(2)
                     ->columnSpanFull(),
 
-                Section::make('Cores Gerais')
+                Section::make('Cores Gerais e Bordas')
                     ->schema([
                         ColorPicker::make('bg_color')
-                            ->label('Cor de fundo da página'),
+                            ->label('Fundo da página'),
+
+                        ColorPicker::make('surface_color')
+                            ->label('Fundo dos cards / superfícies'),
+
+                        ColorPicker::make('accent_color')
+                            ->label('Cor de destaque (botões / selos)'),
 
                         ColorPicker::make('text_color')
                             ->label('Cor principal das letras'),
 
-                        ColorPicker::make('accent_color')
-                            ->label('Cor de destaque (botões / selos)'),
+                        ColorPicker::make('muted_text_color')
+                            ->label('Cor de textos secundários'),
+
+                        ColorPicker::make('border_color')
+                            ->label('Cor das bordas'),
+
+                        TextInput::make('border_opacity')
+                            ->label('Opacidade das bordas (0 a 100%)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->suffix('%'),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
+
+                Section::make('Tipografia e Efeitos nos Cards')
+                    ->schema([
+                        Select::make('font_family')
+                            ->label('Fonte principal do site')
+                            ->options([
+                                'system' => 'Padrão do sistema (mais leve)',
+                                'Inter' => 'Inter (Moderna / Clean)',
+                                'Outfit' => 'Outfit (Streaming / Geométrica)',
+                                'Plus Jakarta Sans' => 'Plus Jakarta Sans (Editorial / Tech)',
+                                'Poppins' => 'Poppins (Arredondada)',
+                                'Montserrat' => 'Montserrat (Forte / Destaque)',
+                                'Space Grotesk' => 'Space Grotesk (Moderna / Bold)',
+                            ])
+                            ->native(false),
+
+                        Select::make('card_hover_scale')
+                            ->label('Efeito ao passar o mouse nos cards')
+                            ->options([
+                                'none' => 'Sem zoom',
+                                'subtle' => 'Zoom sutil (1.03x)',
+                                'strong' => 'Zoom destaque (1.06x)',
+                            ])
+                            ->native(false),
+
+                        Select::make('card_shadow')
+                            ->label('Sombra dos cards')
+                            ->options([
+                                'none' => 'Sem sombra',
+                                'soft' => 'Sombra suave',
+                                'strong' => 'Sombra profunda',
+                            ])
+                            ->native(false),
                     ])
                     ->columns(3)
                     ->columnSpanFull(),
@@ -94,7 +275,9 @@ class AppearanceSettings extends Page
                             ->options([
                                 '0' => 'Reto (0px)',
                                 '6' => 'Sutil (6px)',
+                                '8' => 'Moderado (8px)',
                                 '12' => 'Arredondado (12px)',
+                                '16' => 'Suave (16px)',
                                 '20' => 'Bem arredondado (20px)',
                             ])
                             ->native(false),

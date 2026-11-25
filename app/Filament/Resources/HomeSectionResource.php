@@ -23,7 +23,9 @@ use Filament\Tables\Table;
 
 class HomeSectionResource extends Resource
 {
-    protected static ?string $model = HomeSection::class;
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Aparência & Menus';
+protected static ?string $model = HomeSection::class;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-squares-2x2';
 
@@ -33,7 +35,7 @@ class HomeSectionResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Blocos da Home';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
     {

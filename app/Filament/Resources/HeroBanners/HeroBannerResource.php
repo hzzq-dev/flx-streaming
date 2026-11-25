@@ -16,13 +16,15 @@ use Filament\Tables\Table;
 
 class HeroBannerResource extends Resource
 {
-    protected static ?string $model = HeroBanner::class;
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Aparência & Menus';
+protected static ?string $model = HeroBanner::class;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-sparkles';
     protected static ?string $modelLabel = 'Banner de Destaque';
 protected static ?string $pluralModelLabel = 'Banners de Destaque';
 protected static ?string $navigationLabel = 'Banners Promocionais';
-protected static ?int $navigationSort = 2;
+protected static ?int $navigationSort = 5;
 
     public static function form(Schema $schema): Schema
     {

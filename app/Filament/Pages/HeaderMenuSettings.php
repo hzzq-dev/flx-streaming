@@ -9,13 +9,15 @@ use Filament\Pages\Page;
 
 class HeaderMenuSettings extends Page
 {
-    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-bars-3';
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Aparência & Menus';
+protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-bars-3';
 
     protected static ?string $navigationLabel = 'Menu do Topo';
 
     protected static ?string $title = 'Menu Principal (Cabeçalho)';
 
-    protected static ?int $navigationSort = 98;
+    protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.pages.header-menu-settings';
 

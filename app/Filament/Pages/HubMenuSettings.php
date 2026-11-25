@@ -10,7 +10,9 @@ use Livewire\WithFileUploads;
 
 class HubMenuSettings extends Page
 {
-    use WithFileUploads;
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Aparência & Menus';
+use WithFileUploads;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-squares-2x2';
 
@@ -18,7 +20,7 @@ class HubMenuSettings extends Page
 
     protected static ?string $title = 'Menu Flutuante (Estilo Cápsula)';
 
-    protected static ?int $navigationSort = 97;
+    protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.pages.hub-menu-settings';
 

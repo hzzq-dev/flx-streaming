@@ -526,46 +526,76 @@
               </button>
 
               <div id="home-live-radios-rail" class="flex gap-3.5 overflow-x-auto no-scrollbar py-1 scroll-smooth">
+                @php
+                  $radioPalettes = [
+                    "from-rose-600/45 via-red-950/60 to-[#11131a]",
+                    "from-amber-500/45 via-orange-950/60 to-[#11131a]",
+                    "from-emerald-500/45 via-teal-950/60 to-[#11131a]",
+                    "from-sky-500/45 via-blue-950/60 to-[#11131a]",
+                    "from-violet-500/45 via-purple-950/60 to-[#11131a]",
+                    "from-cyan-500/45 via-indigo-950/60 to-[#11131a]",
+                  ];
+                @endphp
                 @foreach($liveStations as $station)
                   @php
-                    $currentProgram = method_exists($station, 'currentProgram') ? $station->currentProgram() : null;
+                    $currentProgram = method_exists($station, "currentProgram") ? $station->currentProgram() : null;
                     $liveTitle = $currentProgram
-                        ? ($currentProgram->program_name . ' — ' . $station->name)
-                        : ('Transmissão ao Vivo — ' . $station->name);
-                    $playerCover = $station->logo_src ?: ($station->cover_src ?? '');
+                        ? ($currentProgram->program_name . " — " . $station->name)
+                        : ("Transmissão ao Vivo — " . $station->name);
+                    $playerCover = $station->logo_src ?: ($station->cover_src ?? "");
+                    $hasCover = filled($station->cover_src);
+                    $hasLogo = filled($station->logo_src);
+                    $palette = $radioPalettes[abs(crc32($station->slug ?: $station->name)) % count($radioPalettes)];
+                    $initials = mb_strtoupper(mb_substr(preg_replace("/[^[:alnum:]]/u", "", $station->name), 0, 2));
                   @endphp
-                  <div class="flex-none w-72 sm:w-80 bg-[#faf8f3] dark:bg-[#141821] border border-[#e4dfd4] dark:border-white/10 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-sm dark:shadow-md">
-                    <div class="flex items-center justify-between gap-2">
+                  <div class="flx-radio-card-art relative overflow-hidden flex-none w-72 sm:w-80 bg-[#141821] border border-white/15 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-lg group/card hover:border-red-500/60 transition">
+                    @if($hasCover)
+                      <img src="{{ $station->cover_src }}" alt="" aria-hidden="true"
+                           class="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none select-none transition duration-500 group-hover/card:scale-105">
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/45 pointer-events-none"></div>
+                    @elseif($hasLogo)
+                      <img src="{{ $station->logo_src }}" alt="" aria-hidden="true"
+                           class="absolute inset-0 w-full h-full object-cover scale-150 blur-xl opacity-50 pointer-events-none select-none transition duration-500 group-hover/card:scale-[1.65]">
+                      <div class="absolute inset-0 bg-gradient-to-br from-black/45 via-[#141821]/75 to-black/90 pointer-events-none"></div>
+                    @else
+                      <div class="absolute inset-0 bg-gradient-to-br {{ $palette }} pointer-events-none"></div>
+                    @endif
+
+                    <div class="relative z-10 flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2.5 min-w-0">
-                        @if($station->logo_src)
+                        @if($hasLogo)
                           <img src="{{ $station->logo_src }}" alt="Logo {{ $station->name }}"
-                               class="w-9 h-9 rounded-lg object-contain bg-[#efeae0] dark:bg-[#0f1117] border border-[#dfd9cc] dark:border-white/10 p-1 shrink-0">
+                               class="w-10 h-10 rounded-lg object-contain bg-white/95 border border-white/20 p-1 shrink-0 shadow">
+                        @else
+                          <div class="w-10 h-10 rounded-lg bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-xs font-black tracking-wider text-white shrink-0 shadow">
+                            {{ $initials ?: "FM" }}
+                          </div>
                         @endif
-                        <strong class="text-sm font-bold text-[#24211c] dark:text-white truncate">{{ $station->name }}</strong>
+                        <strong class="text-sm font-bold text-white truncate drop-shadow">{{ $station->name }}</strong>
                       </div>
-                      <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/15 text-red-700 dark:text-red-400 shrink-0">
+                      <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/85 text-white border border-red-400/30 backdrop-blur-sm shrink-0">
                         AO VIVO
                       </span>
                     </div>
 
                     @if($currentProgram)
-                      <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 rounded-lg px-2.5 py-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <div class="relative z-10 text-xs bg-black/55 border border-amber-400/30 text-amber-200 rounded-lg px-2.5 py-1.5 backdrop-blur-sm flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                         <span class="truncate">
                           No ar: <strong>{{ $currentProgram->program_name }}</strong>
                           @if($currentProgram->host_name)
-                            <span class="text-[#5c574e] dark:text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
+                            <span class="text-gray-200 font-normal">— {{ $currentProgram->host_name }}</span>
                           @endif
                         </span>
-                        <span class="text-[11px] text-[#756f64] dark:text-gray-400 font-normal whitespace-nowrap">
+                        <span class="text-[11px] text-gray-300 font-normal whitespace-nowrap">
                           {{ $currentProgram->start_time }}–{{ $currentProgram->end_time }}
                         </span>
                       </div>
                     @endif
 
-                    <div class="mt-auto flex items-center gap-2 pt-1">
+                    <div class="relative z-10 mt-auto flex items-center gap-2 pt-1">
                       <button
                         type="button"
-                        class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer"
+                        class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition cursor-pointer"
                         data-kind="station"
                         data-id="{{ $station->id }}"
                         data-station-id="{{ $station->id }}"
@@ -574,12 +604,12 @@
                         data-audio-url="{{ $station->stream_url }}"
                         data-cover="{{ $playerCover }}"
                       >
-                        {{ (($settings ?? \App\Models\SiteSetting::current())->theme()['radio_btn_icon'] ?? '▶') ?: '▶' }} Ouvir Ao Vivo
+                        {{ (($settings ?? \App\Models\SiteSetting::current())->theme()["radio_btn_icon"] ?? "▶") ?: "▶" }} Ouvir Ao Vivo
                       </button>
 
                       @if(($station->episodes_count ?? 0) > 0)
-                        <a href="{{ route('audio.show', $station->slug) }}"
-                           class="inline-flex items-center justify-center bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 text-[#24211c] dark:text-gray-200 text-xs font-semibold px-3 py-2 rounded-lg transition">
+                        <a href="{{ route("audio.show", $station->slug) }}"
+                           class="inline-flex items-center justify-center bg-black/50 hover:bg-black/70 text-gray-100 border border-white/15 text-xs font-semibold px-3 py-2 rounded-lg backdrop-blur-sm transition">
                           Episódios ({{ $station->episodes_count }})
                         </a>
                       @endif

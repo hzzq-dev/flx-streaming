@@ -14,29 +14,55 @@
         $a = max(0, min(100, (int) $opacity)) / 100;
         return "rgba({$r}, {$g}, {$b}, {$a})";
     };
+    $fontFamily = $theme['font_family'] ?? 'system';
+    $googleFonts = ['Inter', 'Outfit', 'Plus Jakarta Sans', 'Poppins', 'Montserrat', 'Space Grotesk'];
+    $loadGoogleFont = in_array($fontFamily, $googleFonts, true);
+    $hoverScale = match ($theme['card_hover_scale'] ?? 'subtle') {
+        'none' => '1',
+        'strong' => '1.06',
+        default => '1.03',
+    };
+    $cardShadow = match ($theme['card_shadow'] ?? 'soft') {
+        'none' => 'none',
+        'strong' => '0 16px 36px -8px rgba(0,0,0,0.65)',
+        default => '0 8px 22px -6px rgba(0,0,0,0.38)',
+    };
 @endphp
 
 @if(!empty($theme['enabled']))
+@if($loadGoogleFont)
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family={{ urlencode($fontFamily) }}:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+@endif
 <style id="flx-custom-theme">
     :root {
-        --flx-bg: {{ $theme['bg_color'] }};
-        --flx-text: {{ $theme['text_color'] }};
-        --flx-accent: {{ $theme['accent_color'] }};
-        --flx-nav-bg: {{ $hexToRgba($theme['nav_bg_color'], $theme['nav_opacity']) }};
-        --flx-nav-text: {{ $theme['nav_text_color'] }};
-        --flx-rail-bg: {{ $hexToRgba($theme['rail_bg_color'], $theme['rail_opacity']) }};
-        --flx-glass-bg: {{ $hexToRgba($theme['glass_color'], $theme['glass_opacity']) }};
-        --flx-glass-blur: {{ (int) $theme['glass_blur'] }}px;
-        --flx-radius: {{ (int) $theme['card_radius'] }}px;
+        --flx-bg: {{ $theme['bg_color'] ?? '#0a0a0c' }};
+        --flx-surface: {{ $theme['surface_color'] ?? '#141821' }};
+        --flx-text: {{ $theme['text_color'] ?? '#ffffff' }};
+        --flx-muted: {{ $theme['muted_text_color'] ?? '#9ca3af' }};
+        --flx-accent: {{ $theme['accent_color'] ?? '#e50914' }};
+        --flx-border: {{ $hexToRgba($theme['border_color'] ?? '#ffffff', $theme['border_opacity'] ?? 12) }};
+        --flx-nav-bg: {{ $hexToRgba($theme['nav_bg_color'] ?? '#0a0a0c', $theme['nav_opacity'] ?? 90) }};
+        --flx-nav-text: {{ $theme['nav_text_color'] ?? '#e5e7eb' }};
+        --flx-rail-bg: {{ $hexToRgba($theme['rail_bg_color'] ?? '#141821', $theme['rail_opacity'] ?? 0) }};
+        --flx-glass-bg: {{ $hexToRgba($theme['glass_color'] ?? '#141821', $theme['glass_opacity'] ?? 80) }};
+        --flx-glass-blur: {{ (int) ($theme['glass_blur'] ?? 12) }}px;
+        --flx-radius: {{ (int) ($theme['card_radius'] ?? 12) }}px;
+        --flx-card-shadow: {{ $cardShadow }};
     }
 
     body {
         background-color: var(--flx-bg) !important;
         color: var(--flx-text) !important;
+        @if($loadGoogleFont)
+        font-family: '{{ $fontFamily }}', ui-sans-serif, system-ui, sans-serif !important;
+        @endif
     }
 
     header.sticky {
         background-color: var(--flx-nav-bg) !important;
+        border-color: var(--flx-border) !important;
         backdrop-filter: blur(var(--flx-glass-blur)) !important;
     }
 
@@ -63,8 +89,9 @@
     @endif
 
     #home-default-content section {
-        @if((int) $theme['rail_opacity'] > 0)
+        @if((int) ($theme['rail_opacity'] ?? 0) > 0)
             background-color: var(--flx-rail-bg);
+            border: 1px solid var(--flx-border);
             backdrop-filter: blur(var(--flx-glass-blur));
             border-radius: var(--flx-radius);
             padding-top: 1rem;
@@ -78,13 +105,24 @@
         color: var(--flx-text) !important;
     }
 
+    .text-gray-400, .text-gray-500 {
+        color: var(--flx-muted);
+    }
+
     .video-card,
     #hover-card,
     #home-live-radios-rail > div {
         border-radius: var(--flx-radius) !important;
+        border-color: var(--flx-border) !important;
+        box-shadow: var(--flx-card-shadow) !important;
+        transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
-    #home-live-radios-rail > div,
+    .video-card:hover {
+        transform: scale({{ $hoverScale }});
+    }
+
+    #home-live-radios-rail > div:not(.flx-radio-card-art),
     #flx-audio-bar {
         background-color: var(--flx-glass-bg) !important;
         backdrop-filter: blur(var(--flx-glass-blur)) !important;
@@ -93,6 +131,7 @@
     .bg-red-600 {
         background-color: var(--flx-accent) !important;
     }
+
     .js-play-audio {
         background-color: {{ $theme['radio_btn_bg_color'] ?? '#e11d48' }} !important;
         color: {{ $theme['radio_btn_text_color'] ?? '#ffffff' }} !important;

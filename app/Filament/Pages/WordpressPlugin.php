@@ -11,13 +11,15 @@ use Illuminate\Support\UploadedFile;
 
 class WordpressPlugin extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowDownTray;
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Sistema & Ferramentas';
+protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowDownTray;
 
     protected static ?string $navigationLabel = 'Plugin WordPress';
 
     protected static ?string $title = 'Plugin WordPress — Upload e Download';
 
-    protected static ?int $navigationSort = 90;
+    protected static ?int $navigationSort = 1;
 
     protected string $view = 'filament.pages.wordpress-plugin';
 

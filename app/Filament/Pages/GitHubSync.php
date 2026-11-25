@@ -9,13 +9,15 @@ use Illuminate\Support\Facades\Process;
 
 class GitHubSync extends Page
 {
-    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cloud-arrow-up';
+    
+    protected static \UnitEnum|string|null $navigationGroup = 'Sistema & Ferramentas';
+protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cloud-arrow-up';
 
     protected static ?string $navigationLabel = 'Sincronizar GitHub';
 
     protected static ?string $title = 'Sincronizar Projeto com GitHub';
 
-    protected static ?int $navigationSort = 99;
+    protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.pages.github-sync';
 
