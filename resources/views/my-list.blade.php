@@ -19,7 +19,7 @@
 
   <header class="sticky top-0 z-40 h-14 px-4 md:px-10 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 backdrop-blur-md">
     <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">&larr; Catálogo</a>
-    <a href="{{ route('home') }}" class="text-lg font-black tracking-wider text-red-600">FLUXO</a>
+    @include('partials.brand-logo', ['size' => 'sm'])
     <div class="flex items-center gap-2">
       @if($isVip)
         <span class="hidden sm:inline text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-full">

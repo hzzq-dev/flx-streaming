@@ -139,3 +139,19 @@
     }
 </style>
 @endif
+<style id="flx-player-toggles">
+    @if(($theme['player_show_share'] ?? true) === false)
+        button[aria-label="Compartilhar"], button[title="Compartilhar"] { display: none !important; }
+    @endif
+    @if(($theme['player_show_embed'] ?? true) === false)
+        #btn-open-embed { display: none !important; }
+    @endif
+    @if(($theme['player_show_miniplayer'] ?? true) === false)
+        #flx-mini-close-btn { display: none !important; }
+        .flx-mini-player, .is-mini-player { position: static !important; width: 100% !important; height: auto !important; }
+    @endif
+</style>
+<script>
+    window.__flxPlayerShowEndsAt = {{ ($theme['player_show_ends_at'] ?? true) ? 'true' : 'false' }};
+    window.__flxPlayerShowMiniplayer = {{ ($theme['player_show_miniplayer'] ?? true) ? 'true' : 'false' }};
+</script>

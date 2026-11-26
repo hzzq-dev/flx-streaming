@@ -94,3 +94,24 @@ Route::middleware('auth')->group(function () {
         ]);
     })->name('admin.wordpress-plugin.download');
 });
+
+// Recuperação de senha e verificação de e-mail
+Route::middleware('guest')->group(function () {
+    Route::get('/esqueci-senha', [\App\Http\Controllers\PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
+    Route::post('/esqueci-senha', [\App\Http\Controllers\PasswordResetController::class, 'sendResetLinkEmail'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/redefinir-senha/{token}', [\App\Http\Controllers\PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/redefinir-senha', [\App\Http\Controllers\PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/verificar-email', [\App\Http\Controllers\EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/verificar-email/{id}/{hash}', [\App\Http\Controllers\EmailVerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/verificar-email/reenviar', [\App\Http\Controllers\EmailVerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
+});
+
+
+// Direitos do titular (LGPD)
+Route::middleware('auth')->group(function () {
+    Route::get('/minha-conta/exportar-dados', [\App\Http\Controllers\AccountController::class, 'exportData'])->name('account.lgpd.export');
+    Route::delete('/minha-conta/excluir', [\App\Http\Controllers\AccountController::class, 'destroyAccount'])->name('account.lgpd.destroy');
+});

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificar E-mail — Fluxo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0a0a0c] text-white min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-[#141821] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl text-center">
+    <a href="{{ route('home') }}" class="text-3xl font-black tracking-wider text-red-600">FLUXO</a>
+    <h1 class="text-lg font-bold mt-3">Confirme seu e-mail</h1>
+    <p class="text-xs text-gray-400 mt-2">
+      Enviamos um link de confirmação para <strong>{{ auth()->user()->email }}</strong>.
+      Clique no link recebido para validar sua conta.
+    </p>
+
+    @if(session('status'))
+      <div class="mt-4 text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 rounded-lg p-3">
+        {{ session('status') }}
+      </div>
+    @endif
+
+    <form method="POST" action="{{ route('verification.send') }}" class="mt-5">
+      @csrf
+      <button type="submit"
+              class="w-full bg-red-600 hover:bg-red-500 text-white font-bold text-sm py-2.5 rounded-lg transition cursor-pointer">
+        Reenviar e-mail de verificação
+      </button>
+    </form>
+
+    <div class="mt-4">
+      <a href="{{ route('account.index') }}" class="text-xs text-gray-400 hover:text-white transition">Voltar para Minha Conta</a>
+    </div>
+  </div>
+</body>
+</html>

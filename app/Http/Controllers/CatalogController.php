@@ -24,7 +24,7 @@ class CatalogController
         $settings = SiteSetting::current();
 
         $loadCatalog = function () use ($user) {
-            $liveVideos = Video::where('is_published', true)
+            $liveVideos = Video::published()
                 ->where('is_live', true)
                 ->visibleForUser($user)
                 ->with('category')
@@ -42,7 +42,7 @@ class CatalogController
                     return $banner;
                 });
 
-            $featuredVideos = Video::where('is_published', true)
+            $featuredVideos = Video::published()
                 ->where('is_featured', true)
                 ->visibleForUser($user)
                 ->with('category')
@@ -52,7 +52,7 @@ class CatalogController
                 ->get();
 
             if ($featuredVideos->isEmpty()) {
-                $fallback = Video::where('is_published', true)
+                $fallback = Video::published()
                     ->visibleForUser($user)
                     ->with('category')
                     ->latest()
@@ -72,7 +72,7 @@ class CatalogController
                 ->orderBy('sort_order')
                 ->get();
 
-            $spotlightVideos = Video::where('is_published', true)
+            $spotlightVideos = Video::published()
                 ->where('is_spotlight', true)
                 ->visibleForUser($user)
                 ->with('category')
@@ -160,7 +160,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
             ->orderBy('sort_order')
             ->get();
 
-        $videos = Video::where('is_published', true)
+        $videos = Video::published()
             ->visibleForUser($user)
             ->with('category')
             ->when($query !== '', function ($q) use ($query) {
@@ -183,7 +183,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
     public function watch(Request $request, Video $video)
     {
-        abort_unless($video->is_published, 404);
+        abort_unless($video->isAvailableNow(), 404);
 
         $user = $request->user();
 
@@ -204,7 +204,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
         $settings = SiteSetting::current();
 
-        $related = Video::where('is_published', true)
+        $related = Video::published()
             ->visibleForUser($user)
             ->where('category_id', $video->category_id)
             ->where('id', '!=', $video->id)
@@ -261,7 +261,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
         if ($video->series_id) {
             $video->load('series');
-            $seriesEpisodes = Video::where('is_published', true)
+            $seriesEpisodes = Video::published()
                 ->visibleForUser($user)
                 ->where('series_id', $video->series_id)
                 ->orderBy('season_number')
@@ -280,7 +280,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
     public function embed(Video $video)
     {
-        abort_unless($video->is_published, 404);
+        abort_unless($video->isAvailableNow(), 404);
 
         $settings = SiteSetting::current();
 
@@ -292,7 +292,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
     public function vmap(Request $request, Video $video)
     {
-        abort_unless($video->is_published, 404);
+        abort_unless($video->isAvailableNow(), 404);
 
         $settings = SiteSetting::current();
         $vastAdUnit = trim($settings->gam_vast_ad_unit ?: '/269222276/fluxo');
@@ -362,7 +362,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
     public function sitemap()
     {
-        $videos = Video::where('is_published', true)
+        $videos = Video::published()
             ->latest('updated_at')
             ->get(['slug', 'updated_at']);
 
@@ -416,7 +416,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         $user = $request->user();
         $settings = SiteSetting::current();
 
-        $episodes = Video::where('is_published', true)
+        $episodes = Video::published()
             ->visibleForUser($user)
             ->where('series_id', $series->id)
             ->orderBy('season_number')
@@ -435,7 +435,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         $user = $request->user();
         $settings = SiteSetting::current();
 
-        $favorites = Video::where('is_published', true)
+        $favorites = Video::published()
             ->visibleForUser($user)
             ->whereExists(function ($q) use ($user) {
                 $q->selectRaw(1)
@@ -447,7 +447,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
             ->latest()
             ->get();
 
-        $watchLater = Video::where('is_published', true)
+        $watchLater = Video::published()
             ->visibleForUser($user)
             ->whereExists(function ($q) use ($user) {
                 $q->selectRaw(1)

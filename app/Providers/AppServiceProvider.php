@@ -9,6 +9,9 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +28,31 @@ class AppServiceProvider extends ServiceProvider
      */
 public function boot(): void
     {
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            return (new MailMessage)
+                ->subject('Redefinição de senha — Fluxo')
+                ->greeting('Olá!')
+                ->line('Você está recebendo este e-mail porque solicitou a redefinição de senha da sua conta.')
+                ->action('Redefinir senha', $url)
+                ->line('Este link de redefinição expira em 60 minutos.')
+                ->line('Se você não solicitou a redefinição de senha, nenhuma ação é necessária.')
+                ->salutation("Atenciosamente,\nFluxo");
+        });
+
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
+            return (new MailMessage)
+                ->subject('Confirme seu e-mail — Fluxo')
+                ->greeting('Olá!')
+                ->line('Clique no botão abaixo para confirmar o seu endereço de e-mail na plataforma Fluxo.')
+                ->action('Confirmar e-mail', $url)
+                ->line('Se você não criou uma conta, nenhuma ação é necessária.')
+                ->salutation("Atenciosamente,\nFluxo");
+        });
         if (request()->isSecure() || request()->header('x-forwarded-proto') === 'https') {
             URL::forceScheme('https');
         }

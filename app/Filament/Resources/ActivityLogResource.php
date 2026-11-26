@@ -5,6 +5,9 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ActivityLogResource\Pages;
 use App\Models\ActivityLog;
 use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -13,9 +16,9 @@ use Filament\Tables\Table;
 
 class ActivityLogResource extends Resource
 {
-    
     protected static \UnitEnum|string|null $navigationGroup = 'Sistema & Ferramentas';
-protected static ?string $model = ActivityLog::class;
+
+    protected static ?string $model = ActivityLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
@@ -54,9 +57,9 @@ protected static ?string $model = ActivityLog::class;
                         'deleted' => 'danger',
                         'login', 'logout' => 'info',
                         'watched' => 'primary',
-                        default => 'gray',
                         'admin_visit' => 'gray',
                         'system' => 'danger',
+                        default => 'gray',
                     }),
 
                 TextColumn::make('description')
@@ -89,6 +92,14 @@ protected static ?string $model = ActivityLog::class;
                         'admin_visit' => 'Navegação no Admin',
                         'system' => 'Ação do Sistema',
                     ]),
+            ])
+            ->recordActions([
+                DeleteAction::make()->label('Excluir'),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()->label('Excluir selecionados'),
+                ]),
             ]);
     }
 

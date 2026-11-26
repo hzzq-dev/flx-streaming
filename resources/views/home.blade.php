@@ -237,7 +237,7 @@
   <header id="flx-main-header" class="{{ $hdrCollapseMobile ? 'flx-mobile-scroll-collapse' : '' }} sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
     <div class="px-4 md:px-14 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-6 md:gap-8 min-w-0">
-        <a href="{{ route('home') }}" class="text-2xl font-black tracking-wider text-red-600 shrink-0">FLUXO</a>
+        @include('partials.brand-logo', ['size' => 'lg'])
 
         <nav class="hidden md:flex items-center gap-2 text-sm text-[#5c574e] dark:text-gray-300">
           @if($hdrUseCustom && count($hdrItems) > 0)
@@ -547,8 +547,9 @@
                     $hasLogo = filled($station->logo_src);
                     $palette = $radioPalettes[abs(crc32($station->slug ?: $station->name)) % count($radioPalettes)];
                     $initials = mb_strtoupper(mb_substr(preg_replace("/[^[:alnum:]]/u", "", $station->name), 0, 2));
+                    $stationColor = filled($station->accent_color) ? trim($station->accent_color) : null;
                   @endphp
-                  <div class="flx-radio-card-art relative overflow-hidden flex-none w-72 sm:w-80 bg-[#141821] border border-white/15 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-lg group/card hover:border-red-500/60 transition">
+                  <div class="flx-radio-card-art relative overflow-hidden flex-none w-72 sm:w-80 bg-[#141821] border border-white/15 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-lg group/card hover:border-red-500/60 transition" @if($stationColor) style="border-color: {{ $stationColor }}66 !important;" @endif>
                     @if($hasCover)
                       <img src="{{ $station->cover_src }}" alt="" aria-hidden="true"
                            class="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none select-none transition duration-500 group-hover/card:scale-105">
@@ -557,6 +558,8 @@
                       <img src="{{ $station->logo_src }}" alt="" aria-hidden="true"
                            class="absolute inset-0 w-full h-full object-cover scale-150 blur-xl opacity-50 pointer-events-none select-none transition duration-500 group-hover/card:scale-[1.65]">
                       <div class="absolute inset-0 bg-gradient-to-br from-black/45 via-[#141821]/75 to-black/90 pointer-events-none"></div>
+                    @elseif($stationColor)
+                      <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(135deg, {{ $stationColor }}55 0%, {{ $stationColor }}22 45%, #11131a 100%);"></div>
                     @else
                       <div class="absolute inset-0 bg-gradient-to-br {{ $palette }} pointer-events-none"></div>
                     @endif
@@ -595,7 +598,7 @@
                     <div class="relative z-10 mt-auto flex items-center gap-2 pt-1">
                       <button
                         type="button"
-                        class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition cursor-pointer"
+                        class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition cursor-pointer" @if($stationColor) style="background-color: {{ $stationColor }} !important;" @endif
                         data-kind="station"
                         data-id="{{ $station->id }}"
                         data-station-id="{{ $station->id }}"

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\RadioStations\Schemas;
 
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -107,6 +108,11 @@ class RadioStationForm
                                     ->nullable(),
                             ])
                             ->columnSpanFull(),
+
+                        ColorPicker::make('accent_color')
+                            ->label('Cor de destaque da emissora (opcional)')
+                            ->helperText('Personaliza a borda, o fundo (sem capa) e o botão Ouvir Ao Vivo deste card na Home.')
+                            ->nullable(),
                     ])
                     ->columnSpanFull(),
             ]);

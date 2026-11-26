@@ -17,6 +17,7 @@ class RadioStation extends Model
         'description',
         'cover_path',
         'logo_path',
+        'accent_color',
         'stream_url',
         'live_format',
         'is_live_enabled',

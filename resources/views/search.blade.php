@@ -19,7 +19,7 @@
   <header class="sticky top-0 z-40 bg-[#0a0a0c]/95 backdrop-blur-md border-b border-white/10">
     <div class="max-w-[1600px] mx-auto px-4 md:px-10 py-3.5 flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        <a href="{{ route('home') }}" class="text-2xl font-black tracking-wider text-red-600 shrink-0">FLUXO</a>
+        @include('partials.brand-logo', ['size' => 'lg'])
         <a href="{{ route('home') }}" class="hidden sm:inline-flex text-xs font-semibold text-gray-300 hover:text-white transition">
           &larr; Início
         </a>

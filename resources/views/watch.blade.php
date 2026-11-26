@@ -69,7 +69,7 @@
     .video-js .vjs-play-progress,
     .video-js .vjs-volume-level { background-color: #e50914; }
     .video-js .vjs-big-play-button {
-      background-color: rgba(229, 9, 20, 0.9);
+      background-color: var(--flx-accent, rgba(229, 9, 20, 0.9));
       border-color: rgba(255, 255, 255, 0.25);
       border-radius: 9999px;
       width: 4.5rem;
@@ -121,6 +121,7 @@
     }
   }
 </style>
+  @include('partials.theme-styles')
 </head>
 <body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white">
 
@@ -132,7 +133,7 @@
       </svg>
       <span class="hidden sm:inline">Voltar ao catálogo</span>
     </a>
-    <a href="{{ route('home') }}" class="text-lg font-black tracking-wider text-red-600">FLUXO</a>
+    @include('partials.brand-logo', ['size' => 'sm'])
     <div class="flex items-center gap-2">
       <a href="{{ route('search') }}" title="Buscar" aria-label="Buscar"
          class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-gray-200 hover:text-white transition">
@@ -928,7 +929,7 @@
           minute: '2-digit',
         });
 
-        textEl.textContent = 'Termina às ' + formatted;
+        if (window.__flxPlayerShowEndsAt === false) { textEl.textContent = ''; } else { textEl.textContent = 'Termina às ' + formatted; }
         wrap.classList.remove('hidden');
         wrap.classList.add('inline-flex');
       };

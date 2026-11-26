@@ -47,7 +47,8 @@
                 class="w-full bg-red-600 hover:bg-red-500 text-white font-bold text-sm py-3 rounded-full transition cursor-pointer shadow-lg">
           Entrar
         </button>
-      </form>
+      <div class="text-right mt-1"><a href="{{ route('password.request') }}" class="text-xs text-gray-400 hover:text-white transition">Esqueci minha senha</a></div>
+    </form>
 
       <div class="pt-2 border-t border-white/10 text-center text-sm text-gray-400">
         Ainda não tem conta?

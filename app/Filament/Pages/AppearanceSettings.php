@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\SiteSetting;
 use BackedEnum;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -310,6 +311,55 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                             ->suffix('px'),
                     ])
                     ->columns(3)
+                    ->columnSpanFull(),
+
+                Section::make('Identidade e Logo (Cabeçalho)')
+                    ->description('Envie um logo em imagem (PNG/SVG/WebP) ou personalize o texto exibido no topo do site.')
+                    ->schema([
+                        FileUpload::make('brand_logo')
+                            ->label('Logo em imagem (opcional)')
+                            ->image()
+                            ->disk('public')
+                            ->directory('branding')
+                            ->helperText('Se preenchido, substitui o texto FLUXO no cabeçalho.')
+                            ->nullable(),
+
+                        TextInput::make('brand_text')
+                            ->label('Texto da marca (quando sem imagem)')
+                            ->default('FLUXO')
+                            ->maxLength(40),
+
+                        TextInput::make('brand_logo_height')
+                            ->label('Altura do logo (px)')
+                            ->numeric()
+                            ->minValue(20)
+                            ->maxValue(80)
+                            ->default(32)
+                            ->suffix('px'),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
+
+                Section::make('Controles do Player de Vídeo')
+                    ->description('Escolha quais recursos extras aparecem na página de reprodução de vídeo.')
+                    ->schema([
+                        Toggle::make('player_show_share')
+                            ->label('Mostrar botão Compartilhar')
+                            ->default(true),
+
+                        Toggle::make('player_show_embed')
+                            ->label('Mostrar botão Incorporar (Embed)')
+                            ->default(true),
+
+                        Toggle::make('player_show_ends_at')
+                            ->label('Mostrar aviso "Termina às..."')
+                            ->default(true),
+
+                        Toggle::make('player_show_miniplayer')
+                            ->label('Ativar mini-player flutuante')
+                            ->default(true),
+                    ])
+                    ->columns(2)
                     ->columnSpanFull(),
 
                 Section::make('Botão Player de Rádios')

@@ -7,7 +7,7 @@
     $hub = $themeData['hub_menu'] ?? [];
     $hubEnabled = (bool) ($hub['enabled'] ?? false);
     $hubShowInternal = (bool) ($hub['show_on_internal'] ?? true);
-    $hubPosition = in_array(($hub['position'] ?? 'top'), ['top', 'bottom'], true) ? $hub['position'] : 'top';
+    $hubPosition = in_array(($hub['position'] ?? 'top'), ['top', 'bottom'], true) ? ($hub['position'] ?? 'bottom-right') : 'top';
     $hubShowMobile = (bool) ($hub['show_on_mobile'] ?? true);
     $hubItems = is_array($hub['items'] ?? null) ? array_slice(array_values($hub['items']), 0, 5) : [];
 

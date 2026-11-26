@@ -298,4 +298,74 @@ class AccountController
 
         return back()->with('success', 'Lista atualizada com sucesso!');
     }
+
+    public function exportData(\Illuminate\Http\Request $request)
+    {
+        $user = $request->user();
+
+        $lists = \Illuminate\Support\Facades\DB::table('user_video_lists')
+            ->where('user_id', $user->id)
+            ->get(['video_id', 'type', 'created_at'])
+            ->all();
+
+        $payload = [
+            'exported_at' => now()->toIso8601String(),
+            'platform' => config('app.name', 'Fluxo'),
+            'profile' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'first_name' => $user->first_name ?? null,
+                'last_name' => $user->last_name ?? null,
+                'email' => $user->email,
+                'email_verified_at' => optional($user->email_verified_at)->toIso8601String(),
+                'birth_date' => $user->birth_date ?? null,
+                'phone' => $user->phone ?? null,
+                'cpf' => $user->cpf ?? null,
+                'country' => $user->country ?? null,
+                'state' => $user->state ?? null,
+                'city' => $user->city ?? null,
+                'address' => $user->address ?? null,
+                'created_at' => optional($user->created_at)->toIso8601String(),
+            ],
+            'video_lists' => $lists,
+        ];
+
+        $filename = 'meus-dados-fluxo-' . now()->format('Y-m-d') . '.json';
+
+        return response()->streamDownload(function () use ($payload) {
+            echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }, $filename, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+        ]);
+    }
+
+    public function destroyAccount(\Illuminate\Http\Request $request)
+    {
+        $request->validate([
+            'delete_password' => ['required', 'current_password'],
+            'confirm_delete' => ['accepted'],
+        ], [
+            'delete_password.required' => 'Informe sua senha atual para confirmar a exclusão.',
+            'delete_password.current_password' => 'Senha atual incorreta.',
+            'confirm_delete.accepted' => 'Marque a caixa de confirmação para excluir sua conta.',
+        ]);
+
+        $user = $request->user();
+
+        if ($user->is_admin && \App\Models\User::where('is_admin', true)->count() <= 1) {
+            return back()->withErrors([
+                'delete_password' => 'Não é possível excluir o único administrador ativo da plataforma.',
+            ]);
+        }
+
+        \Illuminate\Support\Facades\DB::table('user_video_lists')->where('user_id', $user->id)->delete();
+
+        \Illuminate\Support\Facades\Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $user->delete();
+
+        return redirect()->route('home')->with('status', 'Sua conta e seus dados pessoais foram excluídos com sucesso.');
+    }
 }

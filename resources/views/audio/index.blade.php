@@ -65,7 +65,7 @@
   <header id="flx-audio-header" class="{{ $hdrCollapseMobile ? 'flx-mobile-scroll-collapse' : '' }} sticky top-0 z-40 bg-[#faf8f3]/95 dark:bg-[#0a0a0c]/95 backdrop-blur-md border-b border-[#e4dfd4] dark:border-white/5 transition-colors">
     <div class="px-4 md:px-14 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-6 md:gap-8 min-w-0">
-        <a href="{{ route('home') }}" class="text-2xl font-black tracking-wider text-red-600 shrink-0">FLUXO</a>
+        @include('partials.brand-logo', ['size' => 'lg'])
 
         <nav class="hidden md:flex items-center gap-2 text-sm text-[#5c574e] dark:text-gray-300">
           @if($hdrUseCustom && count($hdrItems) > 0)
@@ -252,8 +252,9 @@
               ? ($currentProgram->program_name . ' — ' . $station->name)
               : ('Transmissão ao Vivo — ' . $station->name);
           $playerCover = $station->logo_src ?: ($station->cover_src ?? '');
+          $stationColor = filled($station->accent_color) ? trim($station->accent_color) : null;
         @endphp
-        <article class="bg-[#faf8f3] dark:bg-[#141821] border border-[#e4dfd4] dark:border-white/10 rounded-xl overflow-hidden flex flex-col shadow-sm dark:shadow-md">
+        <article class="bg-[#faf8f3] dark:bg-[#141821] border border-[#e4dfd4] dark:border-white/10 rounded-xl overflow-hidden flex flex-col shadow-sm dark:shadow-md" @if($stationColor) style="border-color: {{ $stationColor }}66 !important;" @endif>
           @if(!empty($station->cover_src))
             <div class="w-full aspect-video bg-[#e5dfd2] dark:bg-zinc-900 overflow-hidden">
               <img src="{{ $station->cover_src }}" alt="{{ $station->name }}" class="w-full h-full object-cover">
@@ -294,7 +295,7 @@
               @if($station->is_live_enabled && !empty($station->stream_url))
                 <button
                   type="button"
-                  class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer"
+                  class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer" @if($stationColor) style="background-color: {{ $stationColor }} !important;" @endif
                   data-kind="station"
                   data-id="{{ $station->id }}"
                   data-station-id="{{ $station->id }}"

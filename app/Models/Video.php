@@ -28,6 +28,7 @@ class Video extends Model
         'hero_autoplay',
         'hero_preview_seconds',
         'is_published',
+        'published_at',
         'sort_order',
         'age_rating',
         'is_kids',
@@ -45,6 +46,7 @@ class Video extends Model
         'is_featured' => 'boolean',
         'hero_autoplay' => 'boolean',
         'is_published' => 'boolean',
+        'published_at' => 'datetime',
         'is_kids' => 'boolean',
         'is_spotlight' => 'boolean',
         'is_live' => 'boolean',
@@ -182,5 +184,20 @@ class Video extends Model
     public function series(): BelongsTo
     {
         return $this->belongsTo(Series::class);
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('is_published', true)
+            ->where(function ($q) {
+                $q->whereNull('published_at')
+                  ->orWhere('published_at', '<=', now());
+            });
+    }
+
+    public function isAvailableNow(): bool
+    {
+        return (bool) $this->is_published
+            && (is_null($this->published_at) || $this->published_at->lessThanOrEqualTo(now()));
     }
 }

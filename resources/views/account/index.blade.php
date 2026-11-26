@@ -56,7 +56,7 @@
     <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition">
       &larr; Voltar ao catálogo
     </a>
-    <a href="{{ route('home') }}" class="text-lg font-black tracking-wider text-red-600">FLUXO</a>
+    @include('partials.brand-logo', ['size' => 'sm'])
     <form method="POST" action="{{ route('logout') }}">
       @csrf
       <button type="submit" class="text-xs font-semibold text-gray-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition cursor-pointer">
@@ -550,6 +550,70 @@
       </div>
     </section>
 
+  
+    {{-- Privacidade e Dados Pessoais (LGPD) --}}
+    <section class="mt-8 bg-[#141821] border border-white/10 rounded-2xl p-6 space-y-6">
+      <div>
+        <h2 class="text-lg font-bold text-white">Privacidade e Dados Pessoais (LGPD)</h2>
+        <p class="text-xs text-gray-400 mt-1">
+          Gerencie seus direitos de acesso, portabilidade e eliminação de dados conforme a Lei Geral de Proteção de Dados.
+        </p>
+      </div>
+
+      @if(! auth()->user()->hasVerifiedEmail())
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-xl p-4 text-xs">
+          <span>Seu e-mail ainda não foi verificado.</span>
+          <a href="{{ route('verification.notice') }}" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-3.5 py-1.5 rounded-lg transition">
+            Verificar e-mail
+          </a>
+        </div>
+      @endif
+
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Exportar meus dados</h3>
+          <p class="text-xs text-gray-400 mt-0.5">Baixe uma cópia em JSON com seus dados cadastrais e listas de vídeos.</p>
+        </div>
+        <a href="{{ route('account.lgpd.export') }}"
+           class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+          Baixar meus dados (JSON)
+        </a>
+      </div>
+
+      <div class="border-t border-white/10 pt-5">
+        <h3 class="text-sm font-semibold text-red-400">Excluir minha conta</h3>
+        <p class="text-xs text-gray-400 mt-0.5 mb-4">
+          Esta ação é permanente e remove seus dados pessoais e listas da plataforma.
+        </p>
+
+        @if($errors->has('delete_password') || $errors->has('confirm_delete'))
+          <div class="mb-4 text-xs bg-red-500/15 border border-red-500/30 text-red-300 rounded-lg p-3">
+            {{ $errors->first('delete_password') ?: $errors->first('confirm_delete') }}
+          </div>
+        @endif
+
+        <form method="POST" action="{{ route('account.lgpd.destroy') }}" class="space-y-3 max-w-md">
+          @csrf
+          @method('DELETE')
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Confirme sua senha atual</label>
+            <input type="password" name="delete_password" required
+                   class="w-full bg-[#0a0a0c] border border-white/15 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+          </div>
+
+          <label class="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
+            <input type="checkbox" name="confirm_delete" value="1" required class="mt-0.5 accent-red-600">
+            <span>Entendo que a exclusão da minha conta é permanente e não pode ser desfeita.</span>
+          </label>
+
+          <button type="submit"
+                  class="bg-red-600/90 hover:bg-red-600 text-white text-xs font-bold px-4 py-2.5 rounded-lg transition cursor-pointer">
+            Excluir minha conta permanentemente
+          </button>
+        </form>
+      </div>
+    </section>
   </main>
 
   <script>

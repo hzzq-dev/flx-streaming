@@ -78,6 +78,13 @@ class SiteSetting extends Model
             'radio_btn_bg_color' => '#e11d48',
             'radio_btn_text_color' => '#ffffff',
             'radio_btn_icon' => '▶',
+            'brand_text' => 'FLUXO',
+            'brand_logo' => null,
+            'brand_logo_height' => 32,
+            'player_show_share' => true,
+            'player_show_embed' => true,
+            'player_show_ends_at' => true,
+            'player_show_miniplayer' => true,
         ];
     }
 

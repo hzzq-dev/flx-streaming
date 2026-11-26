@@ -44,7 +44,7 @@
     <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">
       &larr; Voltar ao catálogo
     </a>
-    <a href="{{ route('home') }}" class="text-lg font-black tracking-wider text-red-600">FLUXO</a>
+    @include('partials.brand-logo', ['size' => 'sm'])
     <div class="flex items-center gap-2">
       <a href="{{ route('search') }}" title="Buscar" aria-label="Buscar"
          class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-gray-200 hover:text-white transition">
