@@ -136,6 +136,7 @@
     <nav class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
       @php
         $tabs = [
+          'rewind' => 'Meu Rewind',
           'ver-mais-tarde' => 'Ver mais tarde (' . $watchLater->count() . ')',
           'favoritos' => 'Favoritos (' . $favorites->count() . ')',
           'ocultos' => 'Não ver de novo (' . $hidden->count() . ')',
@@ -154,6 +155,104 @@
     </nav>
 
     <!-- ABA: VER MAIS TARDE -->
+        <!-- ABA: MEU REWIND -->
+    <section data-tab-panel="rewind" class="tab-panel {{ $activeTab === 'rewind' ? '' : 'hidden' }} space-y-6">
+      <div class="bg-gradient-to-br from-red-600/20 via-[#141418] to-amber-500/10 border border-white/10 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-bold uppercase tracking-wider text-red-400 mb-1">Retrospectiva FLUXO</span>
+          <h2 class="text-2xl font-bold text-white">Seu Rewind na plataforma</h2>
+          <p class="text-sm text-gray-400 mt-1">
+            Resumo do que você assistiu, ouviu e interagiu{{ !empty($rewind['member_since']) ? ' desde ' . $rewind['member_since'] : '' }}.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Tempo assistido</p>
+          <p class="text-3xl font-extrabold text-white mt-2">{{ $rewind['watch_time'] }}</p>
+          <p class="text-xs text-gray-400 mt-1">
+            {{ $rewind['videos_watched'] }} {{ $rewind['videos_watched'] === 1 ? 'vídeo iniciado' : 'vídeos iniciados' }}
+            • {{ $rewind['videos_completed'] }} {{ $rewind['videos_completed'] === 1 ? 'concluído' : 'concluídos' }}
+          </p>
+        </div>
+
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Tempo ouvindo rádio</p>
+          <p class="text-3xl font-extrabold text-white mt-2">{{ $rewind['radio_time'] }}</p>
+          <p class="text-xs text-gray-400 mt-1">
+            {{ $rewind['radios_listened'] }} {{ $rewind['radios_listened'] === 1 ? 'emissora sintonizada' : 'emissoras sintonizadas' }}
+          </p>
+        </div>
+
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Enquetes respondidas</p>
+          <p class="text-3xl font-extrabold text-white mt-2">{{ $rewind['polls_answered'] }}</p>
+          <p class="text-xs text-gray-400 mt-1">Participações em votações</p>
+        </div>
+
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Sua curadoria</p>
+          <p class="text-3xl font-extrabold text-white mt-2">{{ $favorites->count() }}</p>
+          <p class="text-xs text-gray-400 mt-1">
+            {{ $favorites->count() === 1 ? 'favorito' : 'favoritos' }} • {{ $watchLater->count() }} para ver depois
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-red-400">Vídeo mais assistido</p>
+            @if(!empty($rewind['top_video']))
+              @php $tv = $rewind['top_video']['model']; @endphp
+              <div class="mt-3 flex items-center gap-4">
+                @if(!empty($tv->backdrop_src ?? $tv->poster_src ?? $tv->thumbnail_path))
+                  <img src="{{ $tv->backdrop_src ?? $tv->poster_src ?? asset('storage/' . ltrim((string) $tv->thumbnail_path, '/')) }}"
+                       alt="{{ $tv->title }}"
+                       class="w-28 aspect-video object-cover rounded-xl border border-white/10 shrink-0">
+                @endif
+                <div class="min-w-0">
+                  <h3 class="text-base font-bold text-white truncate">{{ $tv->title }}</h3>
+                  <p class="text-xs text-gray-400 mt-1">Tempo assistido: <span class="text-white font-semibold">{{ $rewind['top_video_time'] }}</span></p>
+                  <a href="{{ route('watch', $tv->slug) }}" class="inline-block mt-2 text-xs font-semibold text-red-400 hover:text-red-300">
+                    Assistir novamente →
+                  </a>
+                </div>
+              </div>
+            @else
+              <p class="text-sm text-gray-400 mt-3">Você ainda não assistiu a nenhum vídeo logado na sua conta.</p>
+            @endif
+          </div>
+        </div>
+
+        <div class="bg-[#141418] border border-white/10 rounded-2xl p-5 relative overflow-hidden">
+          @if(!empty($rewind['top_radio']))
+            @php $tr = $rewind['top_radio']['model']; @endphp
+            @if($tr->cover_src)
+              <div class="absolute inset-0 bg-cover bg-center opacity-25" style="background-image: url('{{ $tr->cover_src }}');"></div>
+            @endif
+            <div class="relative z-10">
+              <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Rádio mais ouvida</p>
+              <div class="mt-3 flex items-center gap-4">
+                @if($tr->logo_src)
+                  <img src="{{ $tr->logo_src }}" alt="{{ $tr->name }}"
+                       class="w-16 h-16 rounded-xl object-contain bg-white/95 p-1.5 shrink-0">
+                @endif
+                <div class="min-w-0">
+                  <h3 class="text-lg font-bold text-white truncate">{{ $tr->name }}</h3>
+                  <p class="text-xs text-gray-300 mt-1">Tempo sintonizado: <span class="text-white font-semibold">{{ $rewind['top_radio_time'] }}</span></p>
+                </div>
+              </div>
+            </div>
+          @else
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Rádio mais ouvida</p>
+            <p class="text-sm text-gray-400 mt-3">Sintonize uma emissora logado na sua conta para começar a registrar seu tempo de rádio.</p>
+          @endif
+        </div>
+      </div>
+    </section>
+
     <section data-tab-panel="ver-mais-tarde" class="tab-panel {{ $activeTab === 'ver-mais-tarde' ? '' : 'hidden' }} space-y-4">
       @if($watchLater->isEmpty())
         <div class="bg-[#141418] border border-white/10 rounded-2xl p-10 text-center space-y-2">

@@ -27,6 +27,7 @@ class Video extends Model
         'is_featured',
         'hero_autoplay',
         'hero_preview_seconds',
+        'hero_shadow',
         'is_published',
         'published_at',
         'sort_order',

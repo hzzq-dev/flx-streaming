@@ -33,11 +33,21 @@ class TelemetryController
         if (! empty($data['video_id'])) {
             if (! empty($data['is_new_view'])) {
                 Video::where('id', $data['video_id'])->increment('views_count');
+                \Illuminate\Support\Facades\DB::table('video_daily_stats')->upsert(
+                    [['video_id' => $data['video_id'], 'date' => now()->toDateString(), 'views_count' => 1, 'watch_seconds' => 0, 'created_at' => now(), 'updated_at' => now()]],
+                    ['video_id', 'date'],
+                    ['views_count' => \Illuminate\Support\Facades\DB::raw('views_count + 1'), 'updated_at' => now()]
+                );
             }
 
             $delta = (int) ($data['delta_seconds'] ?? 0);
             if ($delta > 0) {
                 Video::where('id', $data['video_id'])->increment('watch_seconds', $delta);
+                \Illuminate\Support\Facades\DB::table('video_daily_stats')->upsert(
+                    [['video_id' => $data['video_id'], 'date' => now()->toDateString(), 'views_count' => 0, 'watch_seconds' => $delta, 'created_at' => now(), 'updated_at' => now()]],
+                    ['video_id', 'date'],
+                    ['watch_seconds' => \Illuminate\Support\Facades\DB::raw('watch_seconds + ' . (int) $delta), 'updated_at' => now()]
+                );
             }
         }
 

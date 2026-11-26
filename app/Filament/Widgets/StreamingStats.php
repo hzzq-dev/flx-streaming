@@ -4,16 +4,40 @@ namespace App\Filament\Widgets;
 
 use App\Models\User;
 use App\Models\Video;
+use Carbon\Carbon;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
 
 class StreamingStats extends StatsOverviewWidget
 {
-    // Atualiza os números automaticamente a cada 10 segundos
+    use InteractsWithPageFilters;
+
     protected ?string $pollingInterval = '10s';
 
     protected static ?int $sort = 1;
+
+    protected function resolveDateRange(): array
+    {
+        $period = $this->pageFilters['period'] ?? 'all';
+
+        return match ($period) {
+            'today' => [now()->startOfDay(), now()->endOfDay(), 'Hoje'],
+            '7d' => [now()->subDays(6)->startOfDay(), now()->endOfDay(), 'Últimos 7 dias'],
+            '30d' => [now()->subDays(29)->startOfDay(), now()->endOfDay(), 'Últimos 30 dias'],
+            'custom' => [
+                filled($this->pageFilters['start_date'] ?? null)
+                    ? Carbon::parse($this->pageFilters['start_date'])->startOfDay()
+                    : now()->subDays(6)->startOfDay(),
+                filled($this->pageFilters['end_date'] ?? null)
+                    ? Carbon::parse($this->pageFilters['end_date'])->endOfDay()
+                    : now()->endOfDay(),
+                'Período selecionado',
+            ],
+            default => [null, null, 'Total acumulado'],
+        };
+    }
 
     protected function getStats(): array
     {
@@ -28,10 +52,34 @@ class StreamingStats extends StatsOverviewWidget
             ->where('is_watching', true)
             ->count();
 
-        $totalViews = (int) Video::sum('views_count');
-        $totalSeconds = (int) Video::sum('watch_seconds');
+        [$start, $end, $periodLabel] = $this->resolveDateRange();
+
+        if ($start && $end) {
+            $stats = DB::table('video_daily_stats')
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->selectRaw('COALESCE(SUM(views_count), 0) as views, COALESCE(SUM(watch_seconds), 0) as seconds')
+                ->first();
+
+            $totalViews = (int) ($stats->views ?? 0);
+            $totalSeconds = (int) ($stats->seconds ?? 0);
+            $subscribersCount = User::where('is_admin', false)
+                ->whereBetween('created_at', [$start, $end])
+                ->count();
+            $viewsDesc = "Reproduções ({$periodLabel})";
+            $timeDesc = "Assistido ({$periodLabel})";
+            $subsLabel = 'Novos assinantes';
+            $subsDesc = "Cadastros ({$periodLabel})";
+        } else {
+            $totalViews = (int) Video::sum('views_count');
+            $totalSeconds = (int) Video::sum('watch_seconds');
+            $subscribersCount = User::where('is_admin', false)->count();
+            $viewsDesc = 'Reproduções iniciadas';
+            $timeDesc = 'Total acumulado no catálogo';
+            $subsLabel = 'Assinantes cadastrados';
+            $subsDesc = 'Total de contas gratuitas';
+        }
+
         $publishedVideos = Video::where('is_published', true)->count();
-        $subscribersCount = User::where('is_admin', false)->count();
 
         $hours = intdiv($totalSeconds, 3600);
         $minutes = intdiv($totalSeconds % 3600, 60);
@@ -45,13 +93,13 @@ class StreamingStats extends StatsOverviewWidget
                 ->descriptionIcon('heroicon-m-signal')
                 ->color($onlineTotal > 0 ? 'success' : 'gray'),
 
-            Stat::make('Visualizações totais', number_format($totalViews, 0, ',', '.'))
-                ->description('Reproduções iniciadas')
+            Stat::make('Visualizações', number_format($totalViews, 0, ',', '.'))
+                ->description($viewsDesc)
                 ->descriptionIcon('heroicon-m-eye')
                 ->color('info'),
 
             Stat::make('Tempo assistido', $formattedWatchTime)
-                ->description('Total acumulado no catálogo')
+                ->description($timeDesc)
                 ->descriptionIcon('heroicon-m-clock')
                 ->color('warning'),
 
@@ -60,8 +108,8 @@ class StreamingStats extends StatsOverviewWidget
                 ->descriptionIcon('heroicon-m-film')
                 ->color('primary'),
 
-            Stat::make('Assinantes cadastrados', number_format($subscribersCount, 0, ',', '.'))
-                ->description('Total de contas gratuitas')
+            Stat::make($subsLabel, number_format($subscribersCount, 0, ',', '.'))
+                ->description($subsDesc)
                 ->descriptionIcon('heroicon-m-users')
                 ->color('success'),
         ];

@@ -4,20 +4,18 @@ namespace App\Filament\Widgets;
 
 use App\Models\RadioListener;
 use App\Models\RadioStation;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Filament\Widgets\TableWidget;
+use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Builder;
 
-class LiveRadioListenersWidget extends TableWidget
+class LiveRadioListenersWidget extends Widget
 {
-    protected static ?string $pollingInterval = '10s';
+    protected string $view = 'filament.widgets.live-radio-listeners-widget';
 
     protected int | string | array $columnSpan = 'full';
 
     protected static ?int $sort = 10;
 
-    public function getHeading(): string
+    protected function getViewData(): array
     {
         $cutoff = now()->subSeconds(60);
 
@@ -25,39 +23,19 @@ class LiveRadioListenersWidget extends TableWidget
             ->distinct('listener_key')
             ->count('listener_key');
 
-        return 'Rádios Ao Vivo Agora — ' . $totalActive . ' ' . ($totalActive === 1 ? 'ouvinte' : 'ouvintes');
-    }
-
-    public function table(Table $table): Table
-    {
-        $cutoff = now()->subSeconds(60);
-
-        return $table
-            ->query(function () use ($cutoff): Builder {
-                return RadioStation::query()
-                    ->where('is_published', true)
-                    ->withCount([
-                        'listeners as live_listeners_count' => fn (Builder $query) => $query->where('last_seen_at', '>=', $cutoff),
-                    ])
-                    ->orderByDesc('live_listeners_count')
-                    ->orderBy('sort_order')
-                    ->orderBy('name');
-            })
-            ->columns([
-                Tables\Columns\TextColumn::make('name')
-                    ->label('Emissora')
-                    ->searchable()
-                    ->weight('semibold'),
-                Tables\Columns\TextColumn::make('live_listeners_count')
-                    ->label('Ouvindo agora')
-                    ->badge()
-                    ->color(fn ($state): string => (int) $state > 0 ? 'success' : 'gray')
-                    ->formatStateUsing(fn ($state): string => (int) $state . ' ' . ((int) $state === 1 ? 'ouvinte' : 'ouvintes')),
-                Tables\Columns\TextColumn::make('plays_count')
-                    ->label('Total de plays')
-                    ->numeric()
-                    ->sortable(),
+        $stations = RadioStation::query()
+            ->where('is_published', true)
+            ->withCount([
+                'listeners as live_listeners_count' => fn (Builder $query) => $query->where('last_seen_at', '>=', $cutoff),
             ])
-            ->paginated(false);
+            ->orderByDesc('live_listeners_count')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return [
+            'totalActive' => $totalActive,
+            'stations' => $stations,
+        ];
     }
 }

@@ -190,6 +190,17 @@ class VideoForm
                                     ->numeric()
                                     ->default(10)
                                     ->visible(fn (Get $get): bool => (bool) $get('hero_autoplay')),
+
+                                \Filament\Forms\Components\Select::make('hero_shadow')
+                                    ->label('Sombra no Destaque')
+                                    ->placeholder('Padrão do site (Personalização)')
+                                    ->options([
+                                        'none' => 'Sem sombra',
+                                        'soft' => 'Sombra suave',
+                                        'medium' => 'Sombra média',
+                                        'strong' => 'Sombra forte',
+                                    ])
+                                    ->native(false),
                             ])
                             ->columns(2),
 

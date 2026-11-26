@@ -22,6 +22,7 @@ class HeroBanner extends Model
         'video_ids',
         'is_active',
         'sort_order',
+        'hero_shadow',
     ];
 
     protected $casts = [

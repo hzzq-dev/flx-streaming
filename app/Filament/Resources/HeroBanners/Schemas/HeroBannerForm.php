@@ -100,6 +100,17 @@ class HeroBannerForm
                             ->numeric()
                             ->default(0),
 
+                        Select::make('hero_shadow')
+                            ->label('Sombra do destaque')
+                            ->placeholder('Padrão do site (Personalização)')
+                            ->options([
+                                'none' => 'Sem sombra',
+                                'soft' => 'Sombra suave',
+                                'medium' => 'Sombra média',
+                                'strong' => 'Sombra forte',
+                            ])
+                            ->native(false),
+
                         Toggle::make('is_active')
                             ->label('Banner ativo no carrossel')
                             ->default(true),

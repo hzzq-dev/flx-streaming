@@ -1,4 +1,21 @@
 @php
+  $heroShadowMode = (isset($settings) && method_exists($settings, 'theme'))
+      ? ($settings->theme()['hero_shadow'] ?? 'strong')
+      : 'strong';
+  $resolveShadowOpacity = fn (?string $mode) => match ($mode ?: $heroShadowMode) {
+      'none' => '0',
+      'soft' => '0.45',
+      'medium' => '0.75',
+      default => '1',
+  };
+  $heroShadowOpacity = match ($heroShadowMode) {
+      'none' => '0',
+      'soft' => '0.45',
+      'medium' => '0.75',
+      default => '1',
+  };
+@endphp
+@php
   $normalizeCollection = function ($items) use (&$normalizeCollection) {
     if ($items instanceof \__PHP_Incomplete_Class) {
       $items = json_decode(json_encode($items), true) ?? [];
@@ -89,6 +106,7 @@
           $bannerCtaLabel = ($bannerObj->cta_label ?? null) ?: 'Mais detalhes';
           $bannerFootnoteTop = $bannerObj->footnote_top ?? null;
           $bannerFootnoteBottom = $bannerObj->footnote_bottom ?? null;
+          $bannerShadowOpacity = $resolveShadowOpacity($bannerObj->hero_shadow ?? null);
         @endphp
 
         <div class="promo-slide w-full shrink-0 flex relative min-h-[340px] sm:min-h-[440px] lg:h-[64vh] lg:min-h-[500px] lg:max-h-[660px] items-center overflow-hidden"
@@ -98,7 +116,7 @@
           @if($bgSrc)
             <img src="{{ $bgSrc }}" alt="{{ $bannerTitle }}"
                  class="absolute inset-0 w-full h-full object-cover object-center">
-            <div class="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-r from-black/80 via-black/45 to-black/30"></div>
+            <div class="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-r from-black/80 via-black/45 to-black/30" style="opacity: {{ $bannerShadowOpacity }};"></div>
           @else
             <div class="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-30"
                  style="background: radial-gradient(circle at 70% 35%, rgba(255,215,120,0.55), transparent 65%); clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%);"></div>
@@ -212,14 +230,17 @@
             'duration' => ($fObj->duration ?? null) ?: '',
             'year' => $fYear,
           ];
-          $fAutoplay = !empty($fObj->hero_autoplay) && $previewSrc;
+          $fYoutubeId = $fObj->youtube_id ?? null;
+          $fAutoplay = !empty($fObj->hero_autoplay) && ($previewSrc || $fYoutubeId);
           $fMaxSec = (int) ($fObj->hero_preview_seconds ?? 10);
+          $videoShadowOpacity = $resolveShadowOpacity($fObj->hero_shadow ?? null);
         @endphp
 
         <div class="promo-slide w-full shrink-0 flex relative min-h-[340px] sm:min-h-[440px] lg:h-[64vh] lg:min-h-[500px] lg:max-h-[660px] items-end bg-zinc-900 overflow-hidden"
              data-slide-type="video"
              data-autoplay="{{ $fAutoplay ? '1' : '0' }}"
-             data-max-seconds="{{ $fMaxSec }}">
+             data-max-seconds="{{ $fMaxSec }}"
+             data-youtube-id="{{ (!$previewSrc && $fYoutubeId) ? $fYoutubeId : '' }}">
 
           @if($featuredThumb)
             <img src="{{ $featuredThumb }}" alt="{{ $fObj->title ?? '' }}"
@@ -227,16 +248,24 @@
           @endif
 
           @if($fAutoplay)
-            <video src="{{ $previewSrc }}"
-                   muted
-                   playsinline
-                   preload="metadata"
-                   class="hero-video absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-700 pointer-events-none">
-            </video>
+            @if($previewSrc)
+              <video src="{{ $previewSrc }}"
+                     muted
+                     playsinline
+                     preload="metadata"
+                     class="hero-video absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-700 pointer-events-none">
+              </video>
+            @elseif($fYoutubeId)
+              <iframe src=""
+                      title="Prévia {{ $fObj->title ?? '' }}"
+                      allow="autoplay; encrypted-media"
+                      class="hero-yt hidden absolute inset-0 w-full h-full border-0 pointer-events-none scale-[1.35]">
+              </iframe>
+            @endif
           @endif
 
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/20"></div>
-          <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/25 to-transparent"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/20" style="opacity: {{ $videoShadowOpacity }};"></div>
+          <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/25 to-transparent" style="opacity: {{ $videoShadowOpacity }};"></div>
 
           <!-- Logo do Programa no topo esquerdo -->
           <div class="absolute top-4 left-5 sm:top-6 sm:left-14 lg:left-16 z-10">
@@ -359,22 +388,37 @@
     let carouselTimer = null;
     let previewTimer = null;
 
-    const updateAudioIcon = (slide, video) => {
+    const updateAudioIcon = (slide, isMuted) => {
       const mutedIcon = slide.querySelector('.icon-muted');
       const soundIcon = slide.querySelector('.icon-sound');
       if (!mutedIcon || !soundIcon) return;
-      mutedIcon.classList.toggle('hidden', !video.muted);
-      soundIcon.classList.toggle('hidden', video.muted);
+      mutedIcon.classList.toggle('hidden', !isMuted);
+      soundIcon.classList.toggle('hidden', isMuted);
     };
 
     const stopSlidePreview = (slide) => {
       const video = slide.querySelector('.hero-video');
+      const ytFrame = slide.querySelector('.hero-yt');
       const audioBtn = slide.querySelector('.slide-audio-btn');
-      if (!video) return;
-      video.pause();
-      video.currentTime = 0;
-      video.classList.remove('opacity-100');
-      video.classList.add('opacity-0');
+
+      if (slide._ytStopTimer) {
+        clearTimeout(slide._ytStopTimer);
+        slide._ytStopTimer = null;
+      }
+
+      if (video) {
+        video.pause();
+        video.currentTime = 0;
+        video.classList.remove('opacity-100');
+        video.classList.add('opacity-0');
+      }
+
+      if (ytFrame) {
+        ytFrame.src = '';
+        ytFrame.classList.add('hidden');
+        slide.dataset.ytMuted = '1';
+      }
+
       if (audioBtn) {
         audioBtn.classList.add('hidden');
         audioBtn.classList.remove('inline-flex');
@@ -384,28 +428,53 @@
     const startSlidePreview = (slide, slideIndex) => {
       if (!slide || slide.dataset.slideType !== 'video' || slide.dataset.autoplay !== '1') return;
       const video = slide.querySelector('.hero-video');
+      const ytFrame = slide.querySelector('.hero-yt');
+      const ytId = slide.dataset.youtubeId || '';
       const audioBtn = slide.querySelector('.slide-audio-btn');
-      if (!video) return;
+      const maxSeconds = parseInt(slide.dataset.maxSeconds || '10', 10);
+
+      if (!video && (!ytFrame || !ytId)) return;
 
       clearTimeout(previewTimer);
       previewTimer = setTimeout(() => {
         if (current !== slideIndex) return;
-        video.volume = 0.15;
-        video.muted = true;
-        video.play().then(() => {
-          video.classList.remove('opacity-0');
-          video.classList.add('opacity-100');
+
+        if (video) {
+          video.volume = 0.15;
+          video.muted = true;
+          video.play().then(() => {
+            video.classList.remove('opacity-0');
+            video.classList.add('opacity-100');
+            if (audioBtn) {
+              audioBtn.classList.remove('hidden');
+              audioBtn.classList.add('inline-flex');
+            }
+            updateAudioIcon(slide, true);
+          }).catch(() => {});
+        } else if (ytFrame && ytId) {
+          const id = encodeURIComponent(ytId);
+          ytFrame.src =
+            `https://www.youtube.com/embed/${id}` +
+            `?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1` +
+            `&loop=1&playlist=${id}&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
+          ytFrame.classList.remove('hidden');
+          slide.dataset.ytMuted = '1';
           if (audioBtn) {
             audioBtn.classList.remove('hidden');
             audioBtn.classList.add('inline-flex');
           }
-          updateAudioIcon(slide, video);
-        }).catch(() => {});
+          updateAudioIcon(slide, true);
+
+          if (maxSeconds > 0) {
+            slide._ytStopTimer = setTimeout(() => stopSlidePreview(slide), maxSeconds * 1000);
+          }
+        }
       }, 1000);
     };
 
     slides.forEach((slide) => {
       const video = slide.querySelector('.hero-video');
+      const ytFrame = slide.querySelector('.hero-yt');
       const audioBtn = slide.querySelector('.slide-audio-btn');
       const maxSeconds = parseInt(slide.dataset.maxSeconds || '10', 10);
 
@@ -416,11 +485,29 @@
         video.addEventListener('ended', () => stopSlidePreview(slide));
       }
 
-      if (audioBtn && video) {
+      if (audioBtn && (video || ytFrame)) {
         audioBtn.addEventListener('click', () => {
-          video.muted = !video.muted;
-          if (!video.muted) video.volume = 0.15;
-          updateAudioIcon(slide, video);
+          if (video) {
+            video.muted = !video.muted;
+            if (!video.muted) video.volume = 0.15;
+            updateAudioIcon(slide, video.muted);
+          } else if (ytFrame && ytFrame.contentWindow) {
+            const nextMuted = slide.dataset.ytMuted !== '1';
+            slide.dataset.ytMuted = nextMuted ? '1' : '0';
+            ytFrame.contentWindow.postMessage(JSON.stringify({
+              event: 'command',
+              func: nextMuted ? 'mute' : 'unMute',
+              args: ''
+            }), '*');
+            if (!nextMuted) {
+              ytFrame.contentWindow.postMessage(JSON.stringify({
+                event: 'command',
+                func: 'setVolume',
+                args: [15]
+              }), '*');
+            }
+            updateAudioIcon(slide, nextMuted);
+          }
         });
       }
     });

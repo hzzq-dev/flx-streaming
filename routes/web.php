@@ -39,17 +39,17 @@ Route::get('/integracao/looker/enquetes.csv', [LookerExportController::class, 'p
 Route::middleware('guest')->group(function () {
     Route::get('/entrar', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/entrar', [AuthController::class, 'login'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:20,1')
         ->name('login.store');
 
     Route::get('/autenticacao-2fa', [AuthController::class, 'showTwoFactorChallenge'])->name('two-factor.challenge');
     Route::post('/autenticacao-2fa', [AuthController::class, 'verifyTwoFactorChallenge'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:20,1')
         ->name('two-factor.verify');
 
     Route::get('/cadastro', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/cadastro', [AuthController::class, 'register'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:20,1')
         ->name('register.store');
 });
 

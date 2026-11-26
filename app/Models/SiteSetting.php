@@ -69,6 +69,7 @@ class SiteSetting extends Model
             'card_radius' => 12,
             'card_hover_scale' => 'subtle',
             'card_shadow' => 'soft',
+            'hero_shadow' => 'strong',
             'font_family' => 'system',
             'rail_bg_color' => '#141821',
             'rail_opacity' => 0,

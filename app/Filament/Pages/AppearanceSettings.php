@@ -237,6 +237,16 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                 'strong' => 'Sombra profunda',
                             ])
                             ->native(false),
+
+                        Select::make('hero_shadow')
+                            ->label('Sombra dos destaques')
+                            ->options([
+                                'none' => 'Sem sombra',
+                                'soft' => 'Sombra suave',
+                                'medium' => 'Sombra média',
+                                'strong' => 'Sombra forte (padrão)',
+                            ])
+                            ->native(false),
                     ])
                     ->columns(3)
                     ->columnSpanFull(),

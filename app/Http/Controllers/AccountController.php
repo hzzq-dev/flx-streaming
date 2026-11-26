@@ -53,7 +53,98 @@ class AccountController
 
         $recoveryCodes = session('two_factor_recovery_codes') ?? $user->getDecryptedRecoveryCodes();
 
+                $watchSeconds = (int) DB::table('video_progresses')
+            ->where('user_id', $user->id)
+            ->selectRaw('COALESCE(SUM(CASE WHEN completed = 1 AND duration > `current_time` THEN duration ELSE `current_time` END), 0) as total')
+            ->value('total');
+
+        $videosWatchedCount = (int) DB::table('video_progresses')
+            ->where('user_id', $user->id)
+            ->count();
+
+        $videosCompletedCount = (int) DB::table('video_progresses')
+            ->where('user_id', $user->id)
+            ->where('completed', true)
+            ->count();
+
+        $topVideoRow = DB::table('video_progresses')
+            ->where('user_id', $user->id)
+            ->selectRaw('video_id, (CASE WHEN completed = 1 AND duration > `current_time` THEN duration ELSE `current_time` END) as watched_seconds')
+            ->orderByDesc('watched_seconds')
+            ->first();
+
+        $topVideo = null;
+        if ($topVideoRow) {
+            $videoModel = Video::find($topVideoRow->video_id);
+            if ($videoModel) {
+                $topVideo = [
+                    'model' => $videoModel,
+                    'seconds' => (int) $topVideoRow->watched_seconds,
+                ];
+            }
+        }
+
+        $radioSeconds = 0;
+        $radiosListenedCount = 0;
+        $topRadio = null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('user_radio_stats')) {
+            $radioSeconds = (int) DB::table('user_radio_stats')
+                ->where('user_id', $user->id)
+                ->sum('listen_seconds');
+
+            $radiosListenedCount = (int) DB::table('user_radio_stats')
+                ->where('user_id', $user->id)
+                ->count();
+
+            $topRadioRow = DB::table('user_radio_stats')
+                ->where('user_id', $user->id)
+                ->orderByDesc('listen_seconds')
+                ->first();
+
+            if ($topRadioRow) {
+                $radioModel = \App\Models\RadioStation::find($topRadioRow->radio_station_id);
+                if ($radioModel) {
+                    $topRadio = [
+                        'model' => $radioModel,
+                        'seconds' => (int) $topRadioRow->listen_seconds,
+                    ];
+                }
+            }
+        }
+
+        $pollsAnswered = (int) DB::table('poll_votes')
+            ->where('user_id', $user->id)
+            ->count();
+
+        $formatDuration = static function (int $seconds): string {
+            if ($seconds < 60) {
+                return $seconds > 0 ? "{$seconds}s" : '0 min';
+            }
+            $hours = intdiv($seconds, 3600);
+            $minutes = intdiv($seconds % 3600, 60);
+            return $hours > 0
+                ? number_format($hours, 0, ',', '.') . "h {$minutes}min"
+                : "{$minutes} min";
+        };
+
+        $rewind = [
+            'watch_time' => $formatDuration($watchSeconds),
+            'watch_seconds' => $watchSeconds,
+            'videos_watched' => $videosWatchedCount,
+            'videos_completed' => $videosCompletedCount,
+            'top_video' => $topVideo,
+            'top_video_time' => $topVideo ? $formatDuration($topVideo['seconds']) : null,
+            'radio_time' => $formatDuration($radioSeconds),
+            'radio_seconds' => $radioSeconds,
+            'radios_listened' => $radiosListenedCount,
+            'top_radio' => $topRadio,
+            'top_radio_time' => $topRadio ? $formatDuration($topRadio['seconds']) : null,
+            'polls_answered' => $pollsAnswered,
+            'member_since' => $user->created_at?->format('d/m/Y'),
+        ];
+
         return view('account.index', [
+            'rewind' => $rewind,
             'user' => $user,
             'settings' => $settings,
             'watchLater' => $watchLater,
