@@ -38,6 +38,7 @@ class CatalogController
                 ->get()
                 ->map(function (HeroBanner $banner) use ($user) {
                     $banner->setRelation('resolvedVideos', $banner->resolveVideos($user));
+                    $banner->setRelation('resolvedRadios', $banner->resolveRadios());
 
                     return $banner;
                 });

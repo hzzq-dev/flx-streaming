@@ -27,6 +27,8 @@
 
       <div class="flex items-center gap-2 shrink-0">
         @auth
+          @include('partials.notification-bell')
+
           <a href="{{ route('account.index') }}"
              class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3.5 py-1.5 rounded-full transition">
             Minha Conta

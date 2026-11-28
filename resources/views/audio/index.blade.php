@@ -112,7 +112,7 @@
 
       <div class="flex items-center gap-2 sm:gap-2.5 text-[#5c574e] dark:text-gray-300 shrink-0">
         <button id="btn-toggle-theme" type="button" title="Alternar tema claro (off-white) / escuro" aria-label="Alternar tema claro (off-white) / escuro"
-                class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
+                class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 hidden sm:flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
           <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
@@ -127,6 +127,8 @@
             <span>&#9829;</span>
             <span class="hidden sm:inline">Minha Lista</span>
           </a>
+          @include('partials.notification-bell')
+
           <a href="{{ route('account.index') }}"
              class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
             <span class="hidden sm:inline">Minha Conta</span>
@@ -308,12 +310,12 @@
                 </button>
               @endif
 
-              @if(($station->episodes_count ?? 0) > 0)
-                <a href="{{ route('audio.show', $station->slug) }}"
-                   class="inline-flex items-center justify-center bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 text-[#24211c] dark:text-gray-200 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
-                  Episódios ({{ $station->episodes_count }})
-                </a>
-              @endif
+                            <a href="{{ route('audio.show', $station->slug) }}"
+                 title="Ver programação e detalhes da emissora"
+                 aria-label="Ver página da emissora {{ $station->name }}"
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/20 text-[#24211c] dark:text-white text-lg font-bold leading-none transition shrink-0">
+                +
+              </a>
             </div>
           </div>
         </article>

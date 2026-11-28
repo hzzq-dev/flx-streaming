@@ -68,14 +68,14 @@
                             ▶ Ouvir Ao Vivo
                         </button>
 
-                        @if (($station->episodes_count ?? 0) > 0)
-                            <a
-                                href="{{ route('audio.show', $station->slug) }}"
-                                style="display:inline-flex; align-items:center; justify-content:center; padding:8px 12px; border-radius:8px; background:rgba(255,255,255,0.08); color:#f3f4f6; text-decoration:none; font-weight:600; font-size:13px;"
-                            >
-                                Episódios ({{ $station->episodes_count }})
-                            </a>
-                        @endif
+                                                <a
+                            href="{{ route('audio.show', $station->slug) }}"
+                            title="Ver programação e detalhes da emissora"
+                            aria-label="Ver página da emissora {{ $station->name }}"
+                            style="display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:9999px; background:rgba(255,255,255,0.1); color:#f3f4f6; text-decoration:none; font-weight:700; font-size:18px; line-height:1; flex-shrink:0;"
+                        >
+                            +
+                        </a>
                     </div>
                 </div>
             @endforeach

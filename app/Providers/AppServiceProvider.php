@@ -28,6 +28,14 @@ class AppServiceProvider extends ServiceProvider
      */
 public function boot(): void
     {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('site_settings')) {
+                \App\Models\SiteSetting::current()->applyMailConfig();
+            }
+        } catch (\Throwable) {
+            // Fallback silencioso para o .env
+        }
+
         ResetPassword::toMailUsing(function (object $notifiable, string $token) {
             $url = url(route('password.reset', [
                 'token' => $token,

@@ -20,6 +20,7 @@ class HeroBanner extends Model
         'bg_color_from',
         'bg_color_to',
         'video_ids',
+        'radio_ids',
         'is_active',
         'sort_order',
         'hero_shadow',
@@ -27,6 +28,7 @@ class HeroBanner extends Model
 
     protected $casts = [
         'video_ids' => 'array',
+        'radio_ids' => 'array',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];
@@ -60,5 +62,21 @@ class HeroBanner extends Model
             ->keyBy('id');
 
         return $ids->map(fn ($id) => $videos->get($id))->filter()->values();
+    }
+
+    public function resolveRadios(): Collection
+    {
+        $ids = collect($this->radio_ids ?? [])->map(fn ($id) => (int) $id)->filter()->take(3);
+
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        $radios = RadioStation::whereIn('id', $ids)
+            ->where('is_published', true)
+            ->get()
+            ->keyBy('id');
+
+        return $ids->map(fn ($id) => $radios->get($id))->filter()->values();
     }
 }

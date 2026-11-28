@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\HeroBanners\Schemas;
 
+use App\Models\RadioStation;
 use App\Models\Video;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
@@ -53,7 +54,7 @@ class HeroBannerForm
                     ])
                     ->columnSpanFull(),
 
-                Section::make('Cards de Vídeos (Lado Direito — até 3 pôsteres)')
+                Section::make('Cards de Vídeos ou Rádios (Lado Direito — até 3 itens)')
                     ->schema([
                         Select::make('video_ids')
                             ->label('Vídeos em destaque no banner')
@@ -65,6 +66,17 @@ class HeroBannerForm
                                 ->orderBy('title')
                                 ->pluck('title', 'id'))
                             ->helperText('Escolha até 3 vídeos. O banner puxa automaticamente o pôster vertical e o logo de cada um.'),
+
+                        Select::make('radio_ids')
+                            ->label('Rádios em destaque no banner (Opcional)')
+                            ->multiple()
+                            ->maxItems(3)
+                            ->searchable()
+                            ->preload()
+                            ->options(fn () => RadioStation::where('is_published', true)
+                                ->orderBy('name')
+                                ->pluck('name', 'id'))
+                            ->helperText('Escolha de 1 a 3 rádios. O banner exibe os cards delas com capa, logo e acesso direto para ouvir.'),
                     ])
                     ->columnSpanFull(),
 
@@ -72,12 +84,12 @@ class HeroBannerForm
                     ->columns(2)
                     ->schema([
                         FileUpload::make('background_image')
-    ->label('Imagem de fundo (Opcional — 1920x600)')
-    ->image()
-    ->disk('public')
-    ->directory('banners')
-    ->visibility('public')
-    ->columnSpanFull(),
+                            ->label('Imagem de fundo (Opcional — 1920x600)')
+                            ->image()
+                            ->disk('public')
+                            ->directory('banners')
+                            ->visibility('public')
+                            ->columnSpanFull(),
 
                         ColorPicker::make('bg_color_from')
                             ->label('Cor principal do fundo (Esquerda)')

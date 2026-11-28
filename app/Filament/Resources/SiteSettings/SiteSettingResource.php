@@ -22,11 +22,11 @@ class SiteSettingResource extends Resource
     protected static ?int $navigationSort = 2;
 protected static ?string $model = SiteSetting::class;
 
-    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-presentation-chart-line';
+    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cog-6-tooth';
     
     protected static ?string $modelLabel = 'Configuração';
-protected static ?string $pluralModelLabel = 'Analytics e Ads';
-protected static ?string $navigationLabel = 'Analytics e Ads';
+protected static ?string $pluralModelLabel = 'Configurações do Site';
+protected static ?string $navigationLabel = 'Configurações do Site';
 
 public static function canCreate(): bool
 {

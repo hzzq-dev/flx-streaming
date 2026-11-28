@@ -3,11 +3,14 @@
 namespace App\Filament\Resources\SiteSettings\Schemas;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -19,145 +22,243 @@ class SiteSettingForm
     {
         return $schema
             ->components([
-                Section::make('Google Analytics e Scripts do Head')
-                    ->description('Configure a medição de audiência e códigos extras no <head> do site.')
-                    ->schema([
-                        TextInput::make('ga_measurement_id')
-                            ->label('ID de medição do Google Analytics (GA4)')
-                            ->placeholder('Ex: G-XXXXXXXXXX')
-                            ->helperText('Informe apenas o ID. A tag oficial gtag.js será inserida automaticamente.'),
+                Tabs::make('Configurações do Site')
+                    ->persistTabInQueryString()
+                    ->columnSpanFull()
+                    ->tabs([
+                        Tab::make('Analytics & Head')
+                            ->icon('heroicon-o-chart-bar')
+                            ->schema([
+                                TextInput::make('ga_measurement_id')
+                                    ->label('ID de medição do Google Analytics (GA4)')
+                                    ->placeholder('Ex: G-XXXXXXXXXX')
+                                    ->helperText('Informe apenas o ID. A tag oficial gtag.js será inserida automaticamente.'),
 
-                        Textarea::make('custom_head_scripts')
-                            ->label('Scripts extras no <head> (Opcional)')
-                            ->placeholder('Ex: Google Tag Manager, Meta Pixel, verificação de domínio...')
-                            ->rows(4)
-                            ->columnSpanFull(),
-                    ])
-                    ->columnSpanFull(),
+                                Textarea::make('custom_head_scripts')
+                                    ->label('Scripts extras no <head> (Opcional)')
+                                    ->placeholder('Ex: Google Tag Manager, Meta Pixel, verificação de domínio...')
+                                    ->rows(5)
+                                    ->columnSpanFull(),
+                            ]),
 
-                Section::make('Publicidade (Google Ad Manager / AdSense)')
-                    ->description('Gerencie a chave geral de anúncios, o VAST do player e os blocos de display.')
-                    ->schema([
-                        Toggle::make('ads_enabled')
-                            ->label('Ativar publicidade no site')
-                            ->helperText('Desative para desligar temporariamente todos os anúncios (VAST e banners).')
-                            ->default(true),
+                        Tab::make('Publicidade (GAM)')
+                            ->icon('heroicon-o-megaphone')
+                            ->schema([
+                                Toggle::make('ads_enabled')
+                                    ->label('Ativar publicidade no site')
+                                    ->helperText('Desative para desligar temporariamente todos os anúncios (VAST e banners).')
+                                    ->default(true),
 
-                        TextInput::make('gam_vast_ad_unit')
-                            ->label('Ad Unit do VAST (Player de Vídeo)')
-                            ->placeholder('/269222276/fluxo')
-                            ->default('/269222276/fluxo')
-                            ->helperText('Caminho usado no parâmetro iu= da tag VAST do Video.js.'),
+                                Section::make('Players (VAST Vídeo e Áudio)')
+                                    ->schema([
+                                        Textarea::make('gam_vast_ad_unit')
+                                            ->label('Ad Unit ou URL VAST Completa (Player de Vídeo)')
+                                            ->rows(3)
+                                            ->placeholder('/269222276/fluxo ou https://pubads.g.doubleclick.net/gampad/ads?...')
+                                            ->default('/269222276/fluxo')
+                                            ->helperText('Aceita o caminho curto do Ad Unit (ex: /269222276/fluxo) ou uma URL VAST completa (https://...). Em URLs completas, [placeholder] e correlator são atualizados automaticamente.'),
 
-                        Textarea::make('gam_audio_vast_url')
-                            ->label('URL VAST de Áudio (GAM)')
-                            ->rows(3)
-                            ->helperText('Cole a tag VAST de áudio gerada no Google Ad Manager (com tamanhos complementares 320x50 / 468x60). Oculto para VIPs.'),
+                                        Textarea::make('gam_audio_vast_url')
+                                            ->label('URL VAST de Áudio (GAM)')
+                                            ->rows(3)
+                                            ->helperText('Cole a tag VAST de áudio gerada no Google Ad Manager (com tamanhos complementares 320x50 / 468x60). Oculto para VIPs.'),
+                                    ])
+                                    ->collapsible(),
 
-                        Textarea::make('ads_head_code')
-                            ->label('Tag de Cabeçalho de Publicidade (<head>)')
-                            ->placeholder('Cole aqui o script gpt.js com defineSlot/sizeMapping do GAM ou o script do AdSense.')
-                            ->rows(6)
-                            ->columnSpanFull(),
+                                Section::make('Banners de Display (GPT / AdSense)')
+                                    ->schema([
+                                        Textarea::make('ads_head_code')
+                                            ->label('Tag de Cabeçalho de Publicidade (<head>)')
+                                            ->placeholder('Cole aqui o script gpt.js com defineSlot/sizeMapping do GAM ou o script do AdSense.')
+                                            ->rows(6)
+                                            ->columnSpanFull(),
 
-                        Textarea::make('ad_watch_sidebar_code')
-                            ->label('Tag do Banner Lateral do Player (400x600 Desktop / 400x200 Mobile)')
-                            ->placeholder('Cole aqui a <div> e o googletag.cmd.push(...) do slot da página de vídeo.')
-                            ->rows(5)
-                            ->columnSpanFull(),
+                                        Textarea::make('ad_watch_sidebar_code')
+                                            ->label('Tag do Banner Lateral do Player (400x600 Desktop / 400x200 Mobile)')
+                                            ->placeholder('Cole aqui a <div> e o googletag.cmd.push(...) do slot da página de vídeo.')
+                                            ->rows(5)
+                                            ->columnSpanFull(),
 
-                        Textarea::make('ad_home_banner_code')
-                            ->label('Tag de Banner na Home (Opcional)')
-                            ->placeholder('Se preenchido, exibe um espaço publicitário entre o destaque e os trilhos.')
-                            ->rows(4)
-                            ->columnSpanFull(),
+                                        Textarea::make('ad_radio_banner_code')
+                                            ->label('Billboard das Páginas de Rádio (Código HTML / GAM)')
+                                            ->rows(4)
+                                            ->helperText('Tag exclusiva exibida abaixo do cabeçalho nas páginas individuais das emissoras (/radios/{slug}).')
+                                            ->columnSpanFull(),
 
-                        Textarea::make('ad_audio_bar_code')
-                            ->label('Banner do Player de Áudio (320x50 / 468x60)')
-                            ->rows(4)
-                            ->helperText('Tag GAM/GPT, AdSense ou HTML exibido no centro da barra do player de rádio no desktop. Oculto para VIPs.'),
-                    ])
-                    ->columnSpanFull(),
+                                        Textarea::make('ad_home_banner_code')
+                                            ->label('Tag de Banner na Home (Opcional)')
+                                            ->placeholder('Se preenchido, exibe um espaço publicitário entre o destaque e os trilhos.')
+                                            ->rows(4)
+                                            ->columnSpanFull(),
 
-                Section::make('Integração Looker Studio (Data Studio)')
-                    ->description('Gere feeds CSV anonimizados para conectar no Google Sheets e montar relatórios no Looker Studio.')
-                    ->schema([
-                        Toggle::make('looker_enabled')
-                            ->label('Ativar feeds do Looker Studio')
-                            ->live()
-                            ->default(false),
+                                        Textarea::make('ad_audio_bar_code')
+                                            ->label('Banner do Player de Áudio (320x50 / 468x60)')
+                                            ->rows(4)
+                                            ->helperText('Tag GAM/GPT, AdSense ou HTML exibido no centro da barra do player de rádio no desktop. Oculto para VIPs.'),
+                                    ])
+                                    ->collapsible(),
+                            ]),
 
-                        TextInput::make('looker_api_token')
-                            ->label('Token secreto de acesso')
-                            ->placeholder('Clique no ícone ao lado para gerar um token seguro')
-                            ->live()
-                            ->visible(fn (Get $get): bool => (bool) $get('looker_enabled'))
-                            ->suffixAction(
-                                Action::make('generate_looker_token')
-                                    ->label('Gerar token')
-                                    ->icon('heroicon-m-arrow-path')
-                                    ->action(fn (Set $set) => $set('looker_api_token', Str::random(40)))
-                            )
-                            ->helperText('Após gerar ou alterar o token, clique em "Salvar alterações" antes de testar os links.'),
+                        Tab::make('Looker Studio')
+                            ->icon('heroicon-o-presentation-chart-line')
+                            ->schema([
+                                Toggle::make('looker_enabled')
+                                    ->label('Ativar feeds do Looker Studio')
+                                    ->live()
+                                    ->default(false),
 
-                        TextEntry::make('looker_videos_formula')
-                            ->label('Fórmula para aba "Videos" (clique para copiar)')
-                            ->visible(fn (Get $get): bool => (bool) $get('looker_enabled') && filled($get('looker_api_token')))
-                            ->state(function (Get $get): string {
-                                $scheme = request()->isSecure() || request()->header('x-forwarded-proto') === 'https'
-                                    ? 'https'
-                                    : request()->getScheme();
+                                TextInput::make('looker_api_token')
+                                    ->label('Token secreto de acesso')
+                                    ->placeholder('Clique no ícone ao lado para gerar um token seguro')
+                                    ->live()
+                                    ->visible(fn (Get $get): bool => (bool) $get('looker_enabled'))
+                                    ->suffixAction(
+                                        Action::make('generate_looker_token')
+                                            ->label('Gerar token')
+                                            ->icon('heroicon-m-arrow-path')
+                                            ->action(fn (Set $set) => $set('looker_api_token', Str::random(40)))
+                                    )
+                                    ->helperText('Após gerar ou alterar o token, clique em "Salvar alterações" antes de testar os links.'),
 
-                                return sprintf(
-                                    '=IMPORTDATA("%s://%s/integracao/looker/videos.csv?token=%s")',
-                                    $scheme,
-                                    request()->getHttpHost(),
-                                    trim((string) $get('looker_api_token'))
-                                );
-                            })
-                            ->copyable()
-                            ->copyMessage('Fórmula de Vídeos copiada!')
-                            ->columnSpanFull(),
+                                TextEntry::make('looker_videos_formula')
+                                    ->label('Fórmula para aba "Videos" (clique para copiar)')
+                                    ->visible(fn (Get $get): bool => (bool) $get('looker_enabled') && filled($get('looker_api_token')))
+                                    ->state(function (Get $get): string {
+                                        $scheme = request()->isSecure() || request()->header('x-forwarded-proto') === 'https'
+                                            ? 'https'
+                                            : request()->getScheme();
 
-                        TextEntry::make('looker_subscribers_formula')
-                            ->label('Fórmula para aba "Assinantes" (clique para copiar)')
-                            ->visible(fn (Get $get): bool => (bool) $get('looker_enabled') && filled($get('looker_api_token')))
-                            ->state(function (Get $get): string {
-                                $scheme = request()->isSecure() || request()->header('x-forwarded-proto') === 'https'
-                                    ? 'https'
-                                    : request()->getScheme();
+                                        return sprintf(
+                                            '=IMPORTDATA("%s://%s/integracao/looker/videos.csv?token=%s")',
+                                            $scheme,
+                                            request()->getHttpHost(),
+                                            trim((string) $get('looker_api_token'))
+                                        );
+                                    })
+                                    ->copyable()
+                                    ->copyMessage('Fórmula de Vídeos copiada!')
+                                    ->columnSpanFull(),
 
-                                return sprintf(
-                                    '=IMPORTDATA("%s://%s/integracao/looker/assinantes.csv?token=%s")',
-                                    $scheme,
-                                    request()->getHttpHost(),
-                                    trim((string) $get('looker_api_token'))
-                                );
-                            })
-                            ->copyable()
-                            ->copyMessage('Fórmula de Assinantes copiada!')
-                            ->columnSpanFull(),
+                                TextEntry::make('looker_subscribers_formula')
+                                    ->label('Fórmula para aba "Assinantes" (clique para copiar)')
+                                    ->visible(fn (Get $get): bool => (bool) $get('looker_enabled') && filled($get('looker_api_token')))
+                                    ->state(function (Get $get): string {
+                                        $scheme = request()->isSecure() || request()->header('x-forwarded-proto') === 'https'
+                                            ? 'https'
+                                            : request()->getScheme();
 
-                        TextEntry::make('looker_polls_formula')
-                            ->label('Fórmula para aba "Enquetes" (clique para copiar)')
-                            ->visible(fn (Get $get): bool => (bool) $get('looker_enabled') && filled($get('looker_api_token')))
-                            ->state(function (Get $get): string {
-                                $scheme = request()->isSecure() || request()->header('x-forwarded-proto') === 'https'
-                                    ? 'https'
-                                    : request()->getScheme();
+                                        return sprintf(
+                                            '=IMPORTDATA("%s://%s/integracao/looker/assinantes.csv?token=%s")',
+                                            $scheme,
+                                            request()->getHttpHost(),
+                                            trim((string) $get('looker_api_token'))
+                                        );
+                                    })
+                                    ->copyable()
+                                    ->copyMessage('Fórmula de Assinantes copiada!')
+                                    ->columnSpanFull(),
 
-                                return sprintf(
-                                    '=IMPORTDATA("%s://%s/integracao/looker/enquetes.csv?token=%s")',
-                                    $scheme,
-                                    request()->getHttpHost(),
-                                    trim((string) $get('looker_api_token'))
-                                );
-                            })
-                            ->copyable()
-                            ->copyMessage('Fórmula de Enquetes copiada!')
-                            ->columnSpanFull(),
-                    ])
-                    ->columnSpanFull(),
+                                TextEntry::make('looker_polls_formula')
+                                    ->label('Fórmula para aba "Enquetes" (clique para copiar)')
+                                    ->visible(fn (Get $get): bool => (bool) $get('looker_enabled') && filled($get('looker_api_token')))
+                                    ->state(function (Get $get): string {
+                                        $scheme = request()->isSecure() || request()->header('x-forwarded-proto') === 'https'
+                                            ? 'https'
+                                            : request()->getScheme();
+
+                                        return sprintf(
+                                            '=IMPORTDATA("%s://%s/integracao/looker/enquetes.csv?token=%s")',
+                                            $scheme,
+                                            request()->getHttpHost(),
+                                            trim((string) $get('looker_api_token'))
+                                        );
+                                    })
+                                    ->copyable()
+                                    ->copyMessage('Fórmula de Enquetes copiada!')
+                                    ->columnSpanFull(),
+                            ]),
+
+                        Tab::make('E-mail (SMTP)')
+                            ->icon('heroicon-o-envelope')
+                            ->columns(2)
+                            ->schema([
+                                Toggle::make('mail_enabled')
+                                    ->label('Usar configurações de SMTP do painel')
+                                    ->helperText('Quando ativado, substitui as configurações do .env. A senha é salva criptografada no banco.')
+                                    ->live()
+                                    ->default(false)
+                                    ->columnSpanFull(),
+
+                                TextInput::make('mail_host')
+                                    ->label('Servidor SMTP (Host)')
+                                    ->placeholder('Ex: smtp.hostinger.com')
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+
+                                TextInput::make('mail_port')
+                                    ->label('Porta')
+                                    ->numeric()
+                                    ->default(587)
+                                    ->placeholder('587 ou 465')
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+
+                                Select::make('mail_encryption')
+                                    ->label('Criptografia')
+                                    ->options([
+                                        'tls' => 'TLS (STARTTLS - porta 587)',
+                                        'ssl' => 'SSL (porta 465)',
+                                        '' => 'Nenhuma',
+                                    ])
+                                    ->default('tls')
+                                    ->native(false)
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+
+                                TextInput::make('mail_username')
+                                    ->label('Usuário SMTP')
+                                    ->placeholder('Ex: contato@flx.xyz.br')
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+
+                                TextInput::make('mail_password')
+                                    ->label('Senha SMTP')
+                                    ->password()
+                                    ->revealable()
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+
+                                TextInput::make('mail_from_address')
+                                    ->label('E-mail do remetente')
+                                    ->email()
+                                    ->placeholder('Ex: nao-responda@flx.xyz.br')
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+
+                                TextInput::make('mail_from_name')
+                                    ->label('Nome do remetente')
+                                    ->placeholder('Ex: FLUXO')
+                                    ->visible(fn (Get $get): bool => (bool) $get('mail_enabled')),
+                            ]),
+
+                        Tab::make('OneSignal (Push)')
+                            ->icon('heroicon-o-bell-alert')
+                            ->columns(2)
+                            ->schema([
+                                Toggle::make('onesignal_enabled')
+                                    ->label('Ativar OneSignal Web Push')
+                                    ->helperText('Integre o OneSignal (plano gratuito) para enviar notificações push no navegador e celular. A chave API é salva criptografada.')
+                                    ->live()
+                                    ->default(false)
+                                    ->columnSpanFull(),
+
+                                TextInput::make('onesignal_app_id')
+                                    ->label('OneSignal App ID')
+                                    ->placeholder('Ex: 12345678-abcd-ef01-2345-6789abcdef01')
+                                    ->visible(fn (Get $get): bool => (bool) $get('onesignal_enabled')),
+
+                                TextInput::make('onesignal_rest_api_key')
+                                    ->label('OneSignal REST API Key')
+                                    ->password()
+                                    ->revealable()
+                                    ->placeholder('Chave gerada em Settings > Keys & IDs no OneSignal')
+                                    ->visible(fn (Get $get): bool => (bool) $get('onesignal_enabled')),
+                            ]),
+                    ]),
             ]);
     }
 }

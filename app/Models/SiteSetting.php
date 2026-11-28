@@ -14,17 +14,34 @@ class SiteSetting extends Model
         'ads_head_code',
         'ad_watch_sidebar_code',
         'ad_home_banner_code',
+        'ad_radio_banner_code',
         'ad_audio_bar_code',
         'custom_head_scripts',
         'looker_enabled',
         'looker_api_token',
         'theme_settings',
+        'mail_enabled',
+        'mail_host',
+        'mail_port',
+        'mail_encryption',
+        'mail_username',
+        'mail_password',
+        'mail_from_address',
+        'mail_from_name',
+        'onesignal_enabled',
+        'onesignal_app_id',
+        'onesignal_rest_api_key',
     ];
 
     protected $casts = [
         'ads_enabled' => 'boolean',
         'looker_enabled' => 'boolean',
         'theme_settings' => 'array',
+        'mail_enabled' => 'boolean',
+        'mail_port' => 'integer',
+        'mail_password' => 'encrypted',
+        'onesignal_enabled' => 'boolean',
+        'onesignal_rest_api_key' => 'encrypted',
     ];
 
     protected static ?self $instance = null;
@@ -92,5 +109,30 @@ class SiteSetting extends Model
     public function theme(): array
     {
         return array_merge(static::defaultTheme(), is_array($this->theme_settings) ? $this->theme_settings : []);
+    }
+
+    public function applyMailConfig(): void
+    {
+        if (! $this->mail_enabled || blank($this->mail_host)) {
+            return;
+        }
+
+        $encryption = $this->mail_encryption ?: null;
+        $scheme = match ($encryption) {
+            'ssl' => 'smtps',
+            default => 'smtp',
+        };
+
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => $this->mail_host,
+            'mail.mailers.smtp.port' => $this->mail_port ?: 587,
+            'mail.mailers.smtp.encryption' => $encryption,
+            'mail.mailers.smtp.scheme' => $scheme,
+            'mail.mailers.smtp.username' => $this->mail_username,
+            'mail.mailers.smtp.password' => $this->mail_password,
+            'mail.from.address' => $this->mail_from_address ?: config('mail.from.address'),
+            'mail.from.name' => $this->mail_from_name ?: config('mail.from.name'),
+        ]);
     }
 }

@@ -39,6 +39,9 @@ class AudioController
         abort_unless($station->is_published, 404);
 
         $settings = SiteSetting::current();
+        $user = request()->user();
+        $showAds = (bool) ($settings->ads_enabled ?? false)
+            && ! ($user && method_exists($user, 'isVipActive') && $user->isVipActive());
 
         $episodes = $station->episodes()
             ->where('is_published', true)
@@ -46,12 +49,73 @@ class AudioController
             ->latest()
             ->get();
 
+        $schedules = $station->schedules()
+            ->where('is_active', true)
+            ->orderBy('day_of_week')
+            ->orderBy('start_time')
+            ->get();
+
+        $currentProgram = method_exists($station, 'currentProgram')
+            ? $station->currentProgram()
+            : null;
+
+        $manualHosts = collect($station->hosts ?? [])
+            ->filter(fn ($item) => is_array($item) && filled($item['name'] ?? null))
+            ->map(function (array $item) {
+                $photo = $item['photo'] ?? null;
+                if ($photo && ! str_starts_with($photo, 'http') && ! str_starts_with($photo, '/')) {
+                    $photo = '/storage/' . ltrim($photo, '/');
+                }
+
+                $ig = trim((string) ($item['instagram'] ?? ''));
+                $igUrl = null;
+                if ($ig !== '') {
+                    $igUrl = str_starts_with($ig, 'http')
+                        ? $ig
+                        : 'https://instagram.com/' . ltrim($ig, '@');
+                }
+
+                return (object) [
+                    'name' => trim((string) $item['name']),
+                    'photo' => $photo,
+                    'role' => trim((string) ($item['role'] ?? '')),
+                    'instagram_url' => $igUrl,
+                    'programs' => [],
+                ];
+            })
+            ->values();
+
+        $hosts = $manualHosts->isNotEmpty()
+            ? $manualHosts
+            : $schedules
+                ->filter(fn ($item) => filled($item->host_name))
+                ->groupBy(fn ($item) => trim($item->host_name))
+                ->map(function ($items, $hostName) {
+                    return (object) [
+                        'name' => $hostName,
+                        'photo' => null,
+                        'role' => '',
+                        'instagram_url' => null,
+                        'programs' => $items->pluck('program_name')->filter()->unique()->values()->all(),
+                    ];
+                })
+                ->values();
+
         $otherStations = RadioStation::where('is_published', true)
             ->where('id', '!=', $station->id)
             ->orderBy('sort_order')
             ->get();
 
-        return view('audio.show', compact('settings', 'station', 'episodes', 'otherStations'));
+        return view('audio.show', compact(
+            'settings',
+            'station',
+            'episodes',
+            'schedules',
+            'currentProgram',
+            'hosts',
+            'otherStations',
+            'showAds'
+        ));
     }
 
     /**

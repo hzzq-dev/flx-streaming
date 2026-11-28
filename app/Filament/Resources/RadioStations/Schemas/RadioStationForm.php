@@ -4,6 +4,7 @@ namespace App\Filament\Resources\RadioStations\Schemas;
 
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -109,10 +110,67 @@ class RadioStationForm
                             ])
                             ->columnSpanFull(),
 
+                        FileUpload::make('banner_path')
+                            ->label('Imagem de fundo da página (Opcional — 1920x500)')
+                            ->image()
+                            ->disk('public')
+                            ->directory('audio/stations/banners')
+                            ->visibility('public')
+                            ->imageEditor()
+                            ->helperText('Exibida em largura total no topo da página da emissora, atrás da capa e descrição.')
+                            ->nullable()
+                            ->columnSpanFull(),
+
                         ColorPicker::make('accent_color')
                             ->label('Cor de destaque da emissora (opcional)')
                             ->helperText('Personaliza a borda, o fundo (sem capa) e o botão Ouvir Ao Vivo deste card na Home.')
                             ->nullable(),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make('Comunicadores')
+                    ->description('Cadastre os comunicadores/apresentadores da emissora com nome e foto para exibição na página da rádio.')
+                    ->schema([
+                        Repeater::make('hosts')
+                            ->label('Equipe de comunicadores')
+                            ->addActionLabel('Adicionar comunicador')
+                            ->reorderable()
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? 'Novo comunicador')
+                            ->schema([
+                                Grid::make(2)
+                                    ->schema([
+                                        FileUpload::make('photo')
+                                            ->label('Foto do comunicador')
+                                            ->image()
+                                            ->avatar()
+                                            ->disk('public')
+                                            ->directory('audio/stations/hosts')
+                                            ->visibility('public')
+                                            ->imageEditor()
+                                            ->nullable(),
+
+                                        Grid::make(1)
+                                            ->schema([
+                                                TextInput::make('name')
+                                                    ->label('Nome')
+                                                    ->placeholder('Ex: João Silva')
+                                                    ->required()
+                                                    ->maxLength(120),
+
+                                                TextInput::make('role')
+                                                    ->label('Programa / Função (opcional)')
+                                                    ->placeholder('Ex: Manhã 104 • Apresentador')
+                                                    ->maxLength(150),
+
+                                                TextInput::make('instagram')
+                                                    ->label('Instagram (opcional)')
+                                                    ->placeholder('Ex: @joaosilva ou https://instagram.com/joaosilva')
+                                                    ->maxLength(180),
+                                            ]),
+                                    ]),
+                            ])
+                            ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
             ]);

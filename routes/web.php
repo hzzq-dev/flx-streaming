@@ -115,3 +115,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/minha-conta/exportar-dados', [\App\Http\Controllers\AccountController::class, 'exportData'])->name('account.lgpd.export');
     Route::delete('/minha-conta/excluir', [\App\Http\Controllers\AccountController::class, 'destroyAccount'])->name('account.lgpd.destroy');
 });
+
+// Notificações locais (Sininho)
+Route::middleware('auth')->group(function () {
+    Route::get('/notificacoes/{id}/abrir', [\App\Http\Controllers\NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notificacoes/marcar-todas', [\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+    Route::post('/notificacoes/limpar', [\App\Http\Controllers\NotificationController::class, 'clearAll'])->name('notifications.clearAll');
+});

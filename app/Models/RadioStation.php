@@ -17,7 +17,9 @@ class RadioStation extends Model
         'description',
         'cover_path',
         'logo_path',
+        'banner_path',
         'accent_color',
+        'hosts',
         'stream_url',
         'live_format',
         'is_live_enabled',
@@ -31,6 +33,7 @@ class RadioStation extends Model
         'is_published' => 'boolean',
         'sort_order' => 'integer',
         'plays_count' => 'integer',
+        'hosts' => 'array',
     ];
 
     protected static function booted(): void
@@ -110,5 +113,18 @@ class RadioStation extends Model
         }
 
         return asset('storage/' . ltrim((string) $this->logo_path, '/'));
+    }
+
+    public function getBannerSrcAttribute(): ?string
+    {
+        if (! $this->banner_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->banner_path, 'http') || str_starts_with($this->banner_path, '/')) {
+            return $this->banner_path;
+        }
+
+        return '/storage/' . ltrim($this->banner_path, '/');
     }
 }

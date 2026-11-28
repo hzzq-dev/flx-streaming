@@ -34,3 +34,18 @@
   <!-- Scripts Customizados -->
   {!! $settings->custom_head_scripts !!}
 @endif
+
+@if($settings->onesignal_enabled && filled($settings->onesignal_app_id))
+  <!-- OneSignal Web Push SDK v16 -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: @json(trim($settings->onesignal_app_id)),
+        notifyButton: { enable: true },
+        allowLocalhostAsSecureOrigin: false,
+      });
+    });
+  </script>
+@endif

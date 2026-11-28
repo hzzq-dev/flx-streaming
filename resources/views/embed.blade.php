@@ -83,15 +83,26 @@
       const custParamsObj = { FORMATOS: customFormato, VIDEO: videoSlug, EMBED: '1' };
       if (categorySlug) custParamsObj.categorias = categorySlug;
 
-      const adTagUrl =
-        'https://pubads.g.doubleclick.net/gampad/ads' +
-        '?iu=' + encodeURI(vastAdUnit) +
-        '&description_url=' + encodeURIComponent(document.referrer || location.href) +
-        '&url=' + encodeURIComponent(document.referrer || location.href) +
-        '&tfcd=0&npa=0&sz=640x480' +
-        '&cust_params=' + encodeURIComponent(new URLSearchParams(custParamsObj).toString()) +
-        '&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&nofb=1' +
-        '&correlator=' + Date.now();
+      const buildEmbedAdTagUrl = () => {
+        const now = Date.now();
+        const pageUrl = document.referrer || location.href;
+        if (/^https?:\/\//i.test(vastAdUnit)) {
+          let url = vastAdUnit.replace(/\[placeholder\]/gi, encodeURIComponent(pageUrl));
+          if (/([?&]correlator=)[^&]*/i.test(url)) {
+            return url.replace(/([?&]correlator=)[^&]*/i, '$1' + now);
+          }
+          return url + (url.includes('?') ? '&' : '?') + 'correlator=' + now;
+        }
+        return 'https://pubads.g.doubleclick.net/gampad/ads' +
+          '?iu=' + encodeURI(vastAdUnit) +
+          '&description_url=' + encodeURIComponent(pageUrl) +
+          '&url=' + encodeURIComponent(pageUrl) +
+          '&tfcd=0&npa=0&sz=640x480' +
+          '&cust_params=' + encodeURIComponent(new URLSearchParams(custParamsObj).toString()) +
+          '&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&nofb=1' +
+          '&correlator=' + now;
+      };
+      const adTagUrl = buildEmbedAdTagUrl();
 
       if (adsEnabled && typeof google !== 'undefined' && google.ima && typeof player.ima === 'function') {
         player.ima({

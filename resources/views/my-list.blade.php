@@ -32,7 +32,9 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
         </svg>
       </a>
-      <a href="{{ route('account.index') }}" class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
+      @include('partials.notification-bell')
+
+          <a href="{{ route('account.index') }}" class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
         Minha Conta
       </a>
     </div>

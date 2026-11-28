@@ -79,9 +79,49 @@
       @foreach($promoList as $pIndex => $banner)
         @php
           $bannerObj = is_array($banner) ? (object) $banner : $banner;
-          $rawResolved = $bannerObj->resolvedVideos ?? ($bannerObj->resolved_videos ?? []);
+                    $rawResolved = $bannerObj->resolvedVideos ?? ($bannerObj->resolved_videos ?? []);
           $videos = $normalizeCollection($rawResolved);
-          $videoCount = count($videos);
+
+          $rawRadios = $bannerObj->resolvedRadios ?? ($bannerObj->resolved_radios ?? []);
+          $radios = $normalizeCollection($rawRadios);
+
+          $resolveMediaPath = static function (?string $path): ?string {
+            if (! $path) return null;
+            if (str_starts_with($path, 'http') || str_starts_with($path, '/')) return $path;
+            return '/storage/' . ltrim($path, '/');
+          };
+
+          $bannerCards = [];
+          foreach ($radios as $r) {
+            $rObj = is_array($r) ? (object) $r : $r;
+            $bannerCards[] = (object) [
+              'type' => 'radio',
+              'title' => $rObj->name ?? '',
+              'url' => route('audio.show', $rObj->slug),
+              'thumb' => $resolveMediaPath($rObj->cover_path ?? null),
+              'logo' => $resolveMediaPath($rObj->logo_path ?? null),
+              'accent' => ($rObj->accent_color ?? null) ?: '#dc2626',
+              'is_live' => (bool) ($rObj->is_live_enabled ?? false),
+              'is_yt' => false,
+            ];
+          }
+          foreach ($videos as $v) {
+            if (count($bannerCards) >= 3) break;
+            $vObj = is_array($v) ? (object) $v : $v;
+            $thumbSrc = ($vObj->poster_src ?? null) ?: ($vObj->backdrop_src ?? null);
+            $bannerCards[] = (object) [
+              'type' => 'video',
+              'title' => $vObj->title ?? '',
+              'url' => route('watch', $vObj->slug),
+              'thumb' => $thumbSrc,
+              'logo' => $vObj->logo_src ?? null,
+              'accent' => '#18181b',
+              'is_live' => false,
+              'is_yt' => $thumbSrc && str_contains($thumbSrc, 'i.ytimg.com'),
+            ];
+          }
+
+          $videoCount = count($bannerCards);
 
           $mobileGridClass = match ($videoCount) {
             1 => 'grid-cols-1 max-w-[180px]',
@@ -161,29 +201,42 @@
             @if($videoCount > 0)
               <div class="w-full lg:w-auto lg:shrink-0 flex flex-col items-start lg:items-end gap-2.5 sm:gap-3.5">
                 <div class="grid {{ $mobileGridClass }} gap-2.5 sm:max-w-none sm:flex sm:flex-nowrap sm:justify-start lg:justify-end sm:gap-4 xl:gap-5 w-full lg:w-auto">
-                  @foreach($videos as $v)
-                    @php
-                      $vObj = is_array($v) ? (object) $v : $v;
-                      $thumbSrc = ($vObj->poster_src ?? null) ?: ($vObj->backdrop_src ?? null);
-                      $isYtThumb = $thumbSrc && str_contains($thumbSrc, 'i.ytimg.com');
-                    @endphp
-                    <a href="{{ route('watch', $vObj->slug) }}"
-                       class="group relative {{ $cardSizeClass }} shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300">
-                      @if($thumbSrc)
-                        <img src="{{ $thumbSrc }}" alt="{{ $vObj->title ?? '' }}"
-                             class="w-full h-full object-cover object-center {{ $isYtThumb ? 'scale-[1.35]' : '' }}">
+                                    @foreach($bannerCards as $card)
+                    <a href="{{ $card->url }}"
+                       class="group relative {{ $cardSizeClass }} shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
+                       @if($card->type === 'radio' && !$card->thumb) style="background: linear-gradient(145deg, {{ $card->accent }} 0%, #18181b 100%);" @endif>
+                      @if($card->thumb)
+                        <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
+                             class="w-full h-full object-cover object-center {{ $card->is_yt ? 'scale-[1.35]' : '' }}">
+                      @endif
+
+                      @if($card->type === 'radio')
+                        <div class="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
+                          @if($card->is_live)
+                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse"></span>
+                            Ao Vivo
+                          @else
+                            Rádio
+                          @endif
+                        </div>
                       @endif
 
                       <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent"></div>
 
                       <div class="absolute inset-x-0 bottom-0 p-2 sm:p-4 flex flex-col items-center text-center gap-1 sm:gap-1.5">
-                        @if(!empty($vObj->logo_src))
-                          <img src="{{ $vObj->logo_src }}" alt="{{ $vObj->title ?? '' }}"
+                        @if(!empty($card->logo))
+                          <img src="{{ $card->logo }}" alt="{{ $card->title }}"
                                class="max-h-7 sm:max-h-12 max-w-[85%] object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                         @endif
                         <span class="text-[11px] sm:text-sm font-bold text-white line-clamp-1 drop-shadow">
-                          {{ $vObj->title ?? '' }}
+                          {{ $card->title }}
                         </span>
+                        @if($card->type === 'radio')
+                          <span class="inline-flex items-center gap-1 mt-0.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/15 group-hover:bg-red-600 text-white text-[10px] sm:text-xs font-semibold backdrop-blur-sm transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            Ouvir
+                          </span>
+                        @endif
                       </div>
                     </a>
                   @endforeach

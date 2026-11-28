@@ -280,7 +280,7 @@
         <!-- Busca Instantânea (Lupa Expansível) -->
         <div id="search-box" class="relative flex items-center">
           <button id="btn-toggle-search" type="button" title="Buscar vídeos" aria-label="Buscar vídeos"
-                  class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
+                  class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
             </svg>
@@ -299,7 +299,7 @@
 
         <!-- Botão Alternar Tema Off-White / Escuro -->
         <button id="btn-toggle-theme" type="button" title="Alternar tema claro (off-white) / escuro" aria-label="Alternar tema claro (off-white) / escuro"
-                class="w-9 h-9 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
+                class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10 hidden sm:flex items-center justify-center text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white transition cursor-pointer">
           <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
@@ -331,13 +331,15 @@
           </span>
 
           <a href="{{ route('my-list') }}"
-             class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
+             class="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 shrink-0 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 rounded-full transition">
             <span>&#9829;</span>
             <span class="hidden sm:inline">Minha Lista</span>
           </a>
 
+          @include('partials.notification-bell')
+
           <a href="{{ route('account.index') }}"
-             class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition">
+             class="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 shrink-0 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 rounded-full transition">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
@@ -345,7 +347,7 @@
           </a>
 
           @if(auth()->user()->is_admin)
-            <a href="/admin" title="Painel Admin" class="hover:text-[#24211c] dark:hover:text-white transition p-2 rounded-full hover:bg-[#eae4d8] dark:hover:bg-white/10">
+            <a href="/admin" title="Painel Admin" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 inline-flex items-center justify-center hover:text-[#24211c] dark:hover:text-white transition rounded-full bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -355,8 +357,11 @@
 
           <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="text-xs font-semibold text-[#36322b] dark:text-gray-300 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 px-3 py-1.5 rounded-full transition cursor-pointer">
-              Sair
+            <button type="submit" title="Sair" aria-label="Sair" class="inline-flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 shrink-0 text-xs font-semibold text-[#36322b] dark:text-gray-300 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 rounded-full transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              <span class="hidden sm:inline">Sair</span>
             </button>
           </form>
         @else
