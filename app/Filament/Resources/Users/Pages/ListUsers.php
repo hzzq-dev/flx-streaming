@@ -34,7 +34,7 @@ class ListUsers extends ListRecords
             }
 
             $str = (string) $value;
-            if ($str !== '' && preg_match('/^[\t\r]|^\s*[=+\-@]/', $str)) {
+            if ($str !== '' && ! preg_match('/^\+[0-9\s().-]+$/', $str) && preg_match('/^[\t\r]|^\s*[=+\-@]/', $str)) {
                 return "'" . $str;
             }
 

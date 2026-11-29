@@ -42,7 +42,14 @@ class PollController
             ], 422);
         }
 
-        $userId = $request->user()?->id;
+        $user = $request->user();
+        if ($user && ! $user->hasVerifiedEmail()) {
+            return response()->json([
+                'message' => 'Confirme seu e-mail antes de votar nas enquetes.',
+            ], 403);
+        }
+
+        $userId = $user?->id;
         $cookieVisitorId = null;
 
         if ($userId) {
@@ -57,18 +64,7 @@ class PollController
 
             $visitorId = 'ck_' . substr(sha1($cookieVisitorId), 0, 32);
 
-            // Trava adicional por IP + enquete para impedir votos em massa limpando cookies
-            $ipKey = 'poll_ip_vote:' . $poll->id . ':' . sha1((string) $request->ip());
-            if (Cache::has($ipKey)) {
-                $poll->load('options');
-
-                return response()->json([
-                    'message' => 'Já recebemos um voto recente desta rede para esta enquete.',
-                    'already_voted' => true,
-                    'results' => $poll->resultsPayload((int) Cache::get($ipKey)),
-                ], 200);
             }
-        }
 
         $existingOptionId = $poll->userVotedOptionId($userId, $visitorId);
         if ($existingOptionId !== null) {
@@ -109,14 +105,6 @@ class PollController
             return response()->json([
                 'message' => 'Não foi possível gravar o voto no banco de dados.',
             ], 500);
-        }
-
-        if (! $userId) {
-            Cache::put(
-                'poll_ip_vote:' . $poll->id . ':' . sha1((string) $request->ip()),
-                (int) $option->id,
-                now()->addHours(12)
-            );
         }
 
         $poll->load('options');

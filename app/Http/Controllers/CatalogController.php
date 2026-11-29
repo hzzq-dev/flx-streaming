@@ -344,21 +344,10 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
         $xml .= '</vmap:VMAP>';
 
-        $origin = $request->header('Origin');
-
-        $response = response($xml, 200)
+        return response($xml, 200)
             ->header('Content-Type', 'application/xml; charset=UTF-8')
-            ->header('Access-Control-Allow-Methods', 'GET, OPTIONS')
-            ->header('Vary', 'Origin');
-
-        if ($origin) {
-            $response->header('Access-Control-Allow-Origin', $origin)
-                ->header('Access-Control-Allow-Credentials', 'true');
-        } else {
-            $response->header('Access-Control-Allow-Origin', '*');
-        }
-
-        return $response;
+            ->header('Access-Control-Allow-Origin', '*')
+            ->header('Access-Control-Allow-Methods', 'GET, OPTIONS');
     }
 
     public function sitemap()

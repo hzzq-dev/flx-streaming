@@ -39,4 +39,13 @@ return [
         'token' => env('LOOKER_API_TOKEN'),
     ],
 
+
+    'github' => [
+        'repo' => env('GITHUB_REPO', 'hzzq-dev/flx-streaming'),
+        'token' => env('GITHUB_TOKEN'),
+        'branch' => env('GITHUB_BRANCH', 'main'),
+        'author_name' => env('GITHUB_AUTHOR_NAME', 'Gustavo Visentini'),
+        'author_email' => env('GITHUB_AUTHOR_EMAIL', 'fluxo@hzzq.com.br'),
+    ],
+
 ];

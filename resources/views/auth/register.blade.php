@@ -182,13 +182,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="password" class="block text-xs font-semibold text-gray-300 mb-1.5">Senha *</label>
-            <input id="password" name="password" type="password" required minlength="6"
+            <input id="password" name="password" type="password" required minlength="10"
                    class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
           </div>
 
           <div>
             <label for="password_confirmation" class="block text-xs font-semibold text-gray-300 mb-1.5">Confirmar senha *</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="6"
+            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="10"
                    class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
           </div>
         </div>

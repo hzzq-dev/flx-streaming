@@ -43,7 +43,11 @@ public function boot(): void
         });
 
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by((string) $request->session()->get('2fa:user_id') . '|' . $request->ip());
+            $userId = (string) $request->session()->get('2fa:user_id');
+            return [
+                Limit::perMinute(5)->by($userId . '|' . $request->ip()),
+                Limit::perMinute(10)->by('2fa_user:' . $userId),
+            ];
         });
 
         RateLimiter::for('telemetry', function (Request $request) {
