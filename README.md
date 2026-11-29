@@ -1,23 +1,28 @@
+cd /home/u652610646/domains/flx.xyz.br/public_html
+
+cat << 'EOF' > README.md
 # Fluxo Streaming (`flx.xyz.br`)
 
 Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construída em **Laravel** com painel administrativo em **Filament**.
 
 ## Principais Recursos
 
-* **Catálogo e Streaming:** vídeos sob demanda (MP4, HLS `.m3u8` e YouTube), player incorporável (`/embed`), prévia no hover, listas de favoritos / ver mais tarde e busca instantânea.
-* **Ao Vivo e Rádios:** trilhos de transmissões ao vivo, player de áudio persistente, grade de programação no ar e episódios.
-* **Layout Dinâmico da Home:** gerenciamento de blocos (`HomeSection`) com reordenação arrastando linhas (*drag-and-drop*), trilhos por categoria específica, ícones personalizados e slots de publicidade.
-* **Personalização Visual:** painel de aparência no Filament (`SiteSetting`) com variáveis CSS dinâmicas para cores, tema claro/escuro, arredondamento de cantos, transparência/desfoque e botões do player de rádios.
-* **Monetização e Dados:** suporte a Google Ad Manager (VAST/IMA e banners), Google AdSense, telemetria e integração com Looker Studio.
-* **PWA e Engajamento:** suporte a instalação como Progressive Web App, enquetes e controle de acesso VIP / Kids.
-* **Sincronização GitHub:** envio de alterações diretamente pelo painel administrativo.
+- **Catálogo e Streaming:** vídeos sob demanda (MP4, HLS `.m3u8` e YouTube), player incorporável (`/embed`), prévia no hover, listas de favoritos / ver mais tarde e busca instantânea.
+- **Ao Vivo e Rádios:** trilhos de transmissões ao vivo, player de áudio persistente, grade de programação no ar e episódios.
+- **Layout Dinâmico da Home:** gerenciamento de blocos (`HomeSection`) com reordenação arrastando linhas (*drag-and-drop*), trilhos por categoria específica, ícones personalizados e slots de publicidade.
+- **Personalização Visual:** painel de aparência no Filament (`SiteSetting`) com variáveis CSS dinâmicas para cores, tema claro/escuro, arredondamento de cantos, transparência/desfoque e botões do player de rádios.
+- **Monetização e Dados:** suporte a Google Ad Manager (VAST/VMAP/IMA e banners), Google AdSense, telemetria com validação de tempo real no servidor e integração com Looker Studio via `Authorization: Bearer` (com exportação de assinantes anonimizada para LGPD e proteção contra CSV Injection).
+- **Segurança e Acesso:** autenticação em dois fatores (2FA) com geração local de QR Code (obrigatória para administradores), códigos de recuperação salvos como hash e exibidos uma única vez, política de senhas fortes (10+ caracteres, letras, números e verificação contra vazamentos), encerramento de outras sessões ao trocar a senha, proteção de troca de e-mail e *rate limiting* dedicado para login, 2FA e telemetria.
+- **PWA e Engajamento:** suporte a instalação como Progressive Web App, enquetes com controle de integridade no servidor (e-mail verificado para logados e cookie `HttpOnly` para visitantes) e controle de acesso VIP / Kids.
+- **Painel e Manutenção:** Central de Ajuda organizada em abas no Filament e sincronização com o GitHub diretamente pelo painel administrativo (com lista explícita de diretórios e credenciais via `config/services.php`).
 
 ## Ambiente
 
-* **PHP:** 8.5.13
-* **Laravel:** 13.43.0
-* **Última sincronização:** 25/11/2026 13:45
+- **PHP:** 8.5.13
+- **Laravel:** 13.43.0
+- **Última sincronização:** 29/11/2026 17:33
 
 ## Contato
 
 `fluxo@hzzq.com.br`
+EOF
