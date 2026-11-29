@@ -58,7 +58,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return (bool) $this->is_admin;
+        return (bool) $this->is_admin && filled($this->two_factor_confirmed_at);
     }
 
     public function isMinor(): bool

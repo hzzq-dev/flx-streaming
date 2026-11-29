@@ -48,7 +48,7 @@ class AccountController
 
         if ($pendingSecret) {
             $otpAuthUrl = TwoFactorAuth::getOtpAuthUrl('Fluxo Streaming', $user->email, $pendingSecret);
-            $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' . rawurlencode($otpAuthUrl);
+            $qrCodeUrl = (new \chillerlan\QRCode\QRCode())->render($otpAuthUrl);
         }
 
         $recoveryCodes = session('two_factor_recovery_codes') ?? $user->getDecryptedRecoveryCodes();
@@ -162,6 +162,20 @@ class AccountController
     public function enableTwoFactor(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if (filled($user->two_factor_confirmed_at)) {
+            return redirect()
+                ->route('account.index', ['aba' => 'seguranca'])
+                ->withErrors(['current_password' => 'O 2FA já está ativo. Para trocar a chave, desative o 2FA primeiro informando sua senha.']);
+        }
+
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ], [
+            'current_password.required' => 'Informe sua senha atual para ativar o 2FA.',
+            'current_password.current_password' => 'Senha atual incorreta.',
+        ]);
+
         $secret = TwoFactorAuth::generateSecret();
         $codes = TwoFactorAuth::generateRecoveryCodes();
 

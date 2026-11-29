@@ -557,7 +557,12 @@
           @if(! $pendingSecret)
             <form method="POST" action="{{ route('two-factor.enable') }}">
               @csrf
-              <button type="submit"
+              
+<div style="margin-bottom:10px;">
+    <input type="password" name="current_password" required placeholder="Confirme sua senha atual"
+           style="width:100%; max-width:320px; padding:9px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.15); background:#0f131b; color:#fff; font-size:13px;">
+</div>
+<button type="submit"
                       class="bg-red-600 hover:bg-red-500 text-white font-bold text-sm px-6 py-3 rounded-full transition cursor-pointer">
                 Ativar autenticação em dois fatores
               </button>
