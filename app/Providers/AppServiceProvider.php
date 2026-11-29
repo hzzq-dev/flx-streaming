@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+
+
+
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Http\Request;
+use Illuminate\Cache\RateLimiting\Limit;
 use App\Models\ActivityLog;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Auth\Events\Login;
@@ -28,6 +34,25 @@ class AppServiceProvider extends ServiceProvider
      */
 public function boot(): void
     {
+
+        RateLimiter::for('login', function (Request $request) {
+            return [
+                Limit::perMinute(5)->by(strtolower(trim((string) $request->input('email'))) . '|' . $request->ip()),
+                Limit::perMinute(30)->by((string) $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('two-factor', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->session()->get('2fa:user_id') . '|' . $request->ip());
+        });
+
+        RateLimiter::for('telemetry', function (Request $request) {
+            $viewerKey = $request->user()
+                ? 'u_' . $request->user()->id
+                : 's_' . substr(sha1(($request->session()->getId() ?: (string) $request->ip()) . '|' . substr((string) $request->userAgent(), 0, 120)), 0, 32);
+
+            return Limit::perMinute(12)->by($viewerKey);
+        });
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('site_settings')) {
                 \App\Models\SiteSetting::current()->applyMailConfig();

@@ -115,7 +115,7 @@ class AuthController
             $matchedIndex = null;
 
             foreach ($recoveryCodes as $idx => $storedCode) {
-                $isHashed = is_string($storedCode) && (str_starts_with($storedCode, 'y$') || str_starts_with($storedCode, '$argon2'));
+                $isHashed = is_string($storedCode) && password_get_info($storedCode)['algo'] !== null;
                 if ($isHashed ? \Illuminate\Support\Facades\Hash::check($normalizedRecovery, $storedCode) : hash_equals((string) $storedCode, $normalizedRecovery)) {
                     $matchedIndex = $idx;
                     break;

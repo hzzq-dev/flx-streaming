@@ -15,7 +15,7 @@ use App\Http\Controllers\AudioController;
 Route::get('/', [CatalogController::class, 'index'])->name('home');
 Route::get('/assistir/{video:slug}', [CatalogController::class, 'watch'])->name('watch');
 Route::get('/embed/{video:slug}', [CatalogController::class, 'embed'])->name('embed');
-Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->middleware('throttle:12,1')->name('telemetry.ping');
+Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->middleware('throttle:telemetry')->name('telemetry.ping');
 Route::get('/buscar', [CatalogController::class, 'search'])->name('search');
 Route::get('/vmap/{video:slug}.xml', [CatalogController::class, 'vmap'])->name('vmap');
 Route::get('/sitemap.xml', [CatalogController::class, 'sitemap'])->name('sitemap');
