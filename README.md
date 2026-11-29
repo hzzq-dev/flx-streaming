@@ -22,4 +22,3 @@ Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construí
 ## Contato
 
 `fluxo@hzzq.com.br`
-EOF

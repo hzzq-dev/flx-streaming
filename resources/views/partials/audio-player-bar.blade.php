@@ -11,6 +11,9 @@
 @endif
 
 <style>
+    body.flx-has-audio-bar {
+        padding-bottom: var(--audio-bar-height, 0px) !important;
+    }
     #flx-audio-ad-slot {
         display: none;
         align-items: center;
@@ -743,6 +746,26 @@
         resetAdSlot();
         bar.style.display = 'none';
     });
+    const syncAudioBarHeight = () => {
+        if (!bar) return;
+        const visible = window.getComputedStyle(bar).display !== 'none' && bar.offsetHeight > 0;
+        const h = visible ? Math.ceil(bar.offsetHeight) : 0;
+        document.documentElement.style.setProperty('--audio-bar-height', h + 'px');
+        document.body.classList.toggle('flx-has-audio-bar', h > 0);
+    };
+
+    if (typeof ResizeObserver !== 'undefined' && bar) {
+        new ResizeObserver(syncAudioBarHeight).observe(bar);
+    }
+    if (typeof MutationObserver !== 'undefined' && bar) {
+        new MutationObserver(syncAudioBarHeight).observe(bar, {
+            attributes: true,
+            attributeFilter: ['style', 'class']
+        });
+    }
+    window.addEventListener('resize', syncAudioBarHeight, { passive: true });
+    syncAudioBarHeight();
+
     restoreAudioSession();
     setInterval(() => { if (!audio.paused) saveAudioSession(); }, 5000);
 })();

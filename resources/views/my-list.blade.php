@@ -29,12 +29,12 @@
       @if($favorites->isEmpty())
         <p class="text-sm text-gray-400">Você ainda não adicionou nenhum vídeo aos favoritos.</p>
       @else
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           @foreach($favorites as $video)
             <a href="{{ route('watch', $video->slug) }}" class="group rounded-xl overflow-hidden bg-white/[0.03] border border-white/10 hover:border-white/30 transition flex flex-col">
-              <div class="aspect-[2/3] bg-zinc-900 overflow-hidden">
+              <div class="aspect-video bg-zinc-900 overflow-hidden">
                 @if($video->poster_src || $video->backdrop_src)
-                  <img src="{{ $video->poster_src ?: $video->backdrop_src }}" alt="{{ $video->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                  <img src="{{ $video->backdrop_src ?: $video->poster_src }}" alt="{{ $video->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                 @endif
               </div>
               <div class="p-2.5 space-y-0.5">
@@ -60,12 +60,12 @@
       @if($watchLater->isEmpty())
         <p class="text-sm text-gray-400">Nenhum vídeo salvo em Assistir Mais Tarde.</p>
       @else
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           @foreach($watchLater as $video)
             <a href="{{ route('watch', $video->slug) }}" class="group rounded-xl overflow-hidden bg-white/[0.03] border border-white/10 hover:border-white/30 transition flex flex-col">
-              <div class="aspect-[2/3] bg-zinc-900 overflow-hidden">
+              <div class="aspect-video bg-zinc-900 overflow-hidden">
                 @if($video->poster_src || $video->backdrop_src)
-                  <img src="{{ $video->poster_src ?: $video->backdrop_src }}" alt="{{ $video->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                  <img src="{{ $video->backdrop_src ?: $video->poster_src }}" alt="{{ $video->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                 @endif
               </div>
               <div class="p-2.5 space-y-0.5">
