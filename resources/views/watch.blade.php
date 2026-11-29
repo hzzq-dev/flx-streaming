@@ -295,6 +295,7 @@
     <script>
       (function () {
         const youtubeId = @json($youtubeId);
+        const shouldAutoplay = new URLSearchParams(window.location.search).get('autoplay') === '1';
         const isLive = @json($isLive);
         const resumeSeconds = isLive ? 0 : {{ (int) ($resumeSeconds ?? 0) }};
         const telemetryEndpoint = @json(route('telemetry.ping', [], false));
@@ -373,6 +374,7 @@
               rel: 0,
               modestbranding: 1,
               playsinline: 1,
+              autoplay: shouldAutoplay ? 1 : 0,
               origin: window.location.origin,
               start: resumeSeconds >= 5 ? resumeSeconds : 0,
             },

@@ -23,7 +23,7 @@
     </div>
 
     <div class="p-3 flex items-center gap-2">
-      <a href="{{ route('watch', $nextVideo->slug) }}"
+      <a href="{{ route('watch', ['video' => $nextVideo->slug, 'autoplay' => 1]) }}"
          class="flex-1 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-gray-200 text-black font-bold text-xs py-2 px-3 rounded-lg transition">
         &#9654; Assistir agora
       </a>
@@ -39,7 +39,7 @@
       const card = document.getElementById('up-next-card');
       const countdownEl = document.getElementById('up-next-countdown');
       const cancelBtn = document.getElementById('btn-cancel-up-next');
-      const nextUrl = @json(route('watch', $nextVideo->slug));
+      const nextUrl = @json(route('watch', ['video' => $nextVideo->slug, 'autoplay' => 1]));
 
       if (!card || !countdownEl) return;
 
