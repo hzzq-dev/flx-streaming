@@ -26,6 +26,22 @@ class ListUsers extends ListRecords
         ];
     }
 
+    private function sanitizeCsvRow(array $row): array
+    {
+        return array_map(static function ($value) {
+            if ($value === null || is_int($value) || is_float($value)) {
+                return $value;
+            }
+
+            $str = (string) $value;
+            if ($str !== '' && preg_match('/^[\t\r]|^\s*[=+\-@]/', $str)) {
+                return "'" . $str;
+            }
+
+            return $str;
+        }, $row);
+    }
+
     protected function exportCsv(): StreamedResponse
     {
         $query = $this->getFilteredTableQuery() ?? User::query();
@@ -37,7 +53,7 @@ class ListUsers extends ListRecords
             // BOM UTF-8 para o Excel reconhecer acentuação corretamente
             fwrite($handle, "\xEF\xBB\xBF");
 
-            fputcsv($handle, [
+            fputcsv($handle, $this->sanitizeCsvRow([
                 'ID',
                 'Nome',
                 'Sobrenome',
@@ -55,7 +71,7 @@ class ListUsers extends ListRecords
                 'Orientação Sexual',
                 'Tipo',
                 'Data de Cadastro',
-            ], ';');
+            ]), ';');
 
             $query->orderByDesc('created_at')->chunk(500, function ($users) use ($handle) {
                 foreach ($users as $user) {
@@ -63,7 +79,7 @@ class ListUsers extends ListRecords
                         ? preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', preg_replace('/\D/', '', $user->cpf))
                         : '';
 
-                    fputcsv($handle, [
+                    fputcsv($handle, $this->sanitizeCsvRow([
                         $user->id,
                         $user->first_name ?: $user->name,
                         $user->last_name ?: '',
@@ -81,7 +97,7 @@ class ListUsers extends ListRecords
                         $user->sexual_orientation ?: '',
                         $user->is_admin ? 'Administrador' : 'Assinante',
                         $user->created_at?->format('d/m/Y H:i') ?? '',
-                    ], ';');
+                    ]), ';');
                 }
             });
 

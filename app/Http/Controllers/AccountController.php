@@ -51,7 +51,7 @@ class AccountController
             $qrCodeUrl = (new \chillerlan\QRCode\QRCode())->render($otpAuthUrl);
         }
 
-        $recoveryCodes = session('two_factor_recovery_codes') ?? $user->getDecryptedRecoveryCodes();
+        $recoveryCodes = session('two_factor_recovery_codes') ?? [];
 
                 $watchSeconds = (int) DB::table('video_progresses')
             ->where('user_id', $user->id)
@@ -181,7 +181,7 @@ class AccountController
 
         $user->update([
             'two_factor_secret' => Crypt::encryptString($secret),
-            'two_factor_recovery_codes' => Crypt::encryptString(json_encode($codes)),
+            'two_factor_recovery_codes' => Crypt::encryptString(json_encode(array_map(static fn (string $c): string => \Illuminate\Support\Facades\Hash::make($c), $codes))),
             'two_factor_confirmed_at' => null,
         ]);
 
@@ -232,7 +232,7 @@ class AccountController
         $codes = TwoFactorAuth::generateRecoveryCodes();
 
         $user->update([
-            'two_factor_recovery_codes' => Crypt::encryptString(json_encode($codes)),
+            'two_factor_recovery_codes' => Crypt::encryptString(json_encode(array_map(static fn (string $c): string => \Illuminate\Support\Facades\Hash::make($c), $codes))),
         ]);
 
         ActivityLog::record('system', 'Gerou novos códigos de recuperação 2FA', $user);
@@ -319,7 +319,7 @@ class AccountController
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', Password::min(6)],
+            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()->uncompromised()],
         ], [
             'current_password.required' => 'Informe sua senha atual.',
             'current_password.current_password' => 'A senha atual está incorreta.',

@@ -45,8 +45,9 @@
 
       <div class="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-white/5">
         @forelse($recentNotifications as $notif)
-          <a href="{{ route('notifications.open', $notif->id) }}"
-             class="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-white/5 transition {{ is_null($notif->read_at) ? 'bg-amber-50/60 dark:bg-amber-500/10' : '' }}">
+          <form method="POST" action="{{ route('notifications.open', $notif->id) }}">
+            @csrf
+            <button type="submit" class="w-full text-left block px-4 py-3 hover:bg-gray-50 dark:hover:bg-white/5 transition {{ is_null($notif->read_at) ? 'bg-amber-50/60 dark:bg-amber-500/10' : '' }}">
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-semibold text-gray-900 dark:text-white leading-snug">
                 {{ $notif->data['title'] ?? 'Notificação' }}
@@ -63,7 +64,8 @@
             <p class="text-[10px] text-gray-400 mt-1">
               {{ $notif->created_at->diffForHumans() }}
             </p>
-          </a>
+          </button>
+          </form>
         @empty
           <div class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
             Nenhuma notificação por enquanto.

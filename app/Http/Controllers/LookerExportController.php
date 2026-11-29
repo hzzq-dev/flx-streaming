@@ -15,13 +15,29 @@ class LookerExportController
     {
         $settings = SiteSetting::current();
         $expected = (string) ($settings->looker_api_token ?? '');
-        $provided = (string) ($request->query('token') ?: $request->bearerToken());
+        $provided = (string) ($request->bearerToken() ?? '');
 
         abort_if(
-            ! $settings->looker_enabled || $expected === '' || ! hash_equals($expected, $provided),
+            ! $settings->looker_enabled || $expected === '' || $provided === '' || ! hash_equals($expected, $provided),
             403,
             'Integração desativada ou token inválido.'
         );
+    }
+
+    private function sanitizeCsvRow(array $row): array
+    {
+        return array_map(static function ($value) {
+            if ($value === null || is_int($value) || is_float($value)) {
+                return $value;
+            }
+
+            $str = (string) $value;
+            if ($str !== '' && preg_match('/^[\t\r]|^\s*[=+\-@]/', $str)) {
+                return "'" . $str;
+            }
+
+            return $str;
+        }, $row);
     }
 
     public function videos(Request $request): StreamedResponse
@@ -31,7 +47,7 @@ class LookerExportController
         return response()->stream(function () {
             $out = fopen('php://output', 'w');
 
-            fputcsv($out, [
+            fputcsv($out, $this->sanitizeCsvRow([
                 'video_id',
                 'titulo',
                 'categoria',
@@ -42,7 +58,7 @@ class LookerExportController
                 'segundos_assistidos',
                 'horas_assistidas',
                 'data_criacao',
-            ]);
+            ]));
 
             Video::with('category')
                 ->orderBy('id')
@@ -50,7 +66,7 @@ class LookerExportController
                     foreach ($videos as $video) {
                         $seconds = (int) ($video->watch_seconds ?? 0);
 
-                        fputcsv($out, [
+                        fputcsv($out, $this->sanitizeCsvRow([
                             $video->id,
                             $video->title,
                             $video->category?->name ?? 'Sem categoria',
@@ -61,7 +77,7 @@ class LookerExportController
                             $seconds,
                             round($seconds / 3600, 4),
                             $video->created_at?->format('Y-m-d') ?? '',
-                        ]);
+                        ]));
                     }
                 });
 
@@ -80,18 +96,13 @@ class LookerExportController
             $out = fopen('php://output', 'w');
 
             // Dados estritamente anonimizados para BI (LGPD)
-            fputcsv($out, [
-                'assinante_id',
-                'idade',
+            fputcsv($out, $this->sanitizeCsvRow([
                 'faixa_etaria',
                 'menor_de_18',
                 'pais',
                 'estado',
-                'cidade',
-                'genero',
-                'orientacao_sexual',
                 'data_cadastro',
-            ]);
+            ]));
 
             User::where('is_admin', false)
                 ->orderBy('id')
@@ -109,18 +120,13 @@ class LookerExportController
                             default => '55+',
                         };
 
-                        fputcsv($out, [
-                            $user->id,
-                            $age ?? '',
+                        fputcsv($out, $this->sanitizeCsvRow([
                             $ageBracket,
                             $user->isMinor() ? 'Sim' : 'Não',
                             $user->country ?: 'Não informado',
                             $user->state ?: 'Exterior / N/A',
-                            $user->city ?: 'Não informada',
-                            $user->gender ?: 'Não informado',
-                            $user->sexual_orientation ?: 'Prefiro não responder',
                             $user->created_at?->format('Y-m-d') ?? '',
-                        ]);
+                        ]));
                     }
                 });
 
@@ -138,7 +144,7 @@ class LookerExportController
         return response()->stream(function () {
             $out = fopen('php://output', 'w');
 
-            fputcsv($out, [
+            fputcsv($out, $this->sanitizeCsvRow([
                 'enquete_id',
                 'pergunta',
                 'contexto',
@@ -151,7 +157,7 @@ class LookerExportController
                 'votos',
                 'total_votos_enquete',
                 'percentual',
-            ]);
+            ]));
 
             Poll::with(['video:id,title', 'options'])
                 ->orderBy('id')
@@ -168,7 +174,7 @@ class LookerExportController
                             $votes = (int) ($opt->votes_count ?? 0);
                             $percent = $totalVotes > 0 ? round(($votes / $totalVotes) * 100, 2) : 0;
 
-                            fputcsv($out, [
+                            fputcsv($out, $this->sanitizeCsvRow([
                                 $poll->id,
                                 $poll->title,
                                 $contextLabel,
@@ -181,7 +187,7 @@ class LookerExportController
                                 $votes,
                                 $totalVotes,
                                 $percent,
-                            ]);
+                            ]));
                         }
                     }
                 });

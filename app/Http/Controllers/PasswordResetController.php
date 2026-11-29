@@ -21,11 +21,9 @@ class PasswordResetController
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        Password::sendResetLink($request->only('email'));
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', 'Enviamos um link de recuperação para o seu e-mail.')
-            : back()->withErrors(['email' => 'Não encontramos uma conta com esse e-mail ou houve erro no envio.']);
+        return back()->with('status', 'Se o e-mail informado estiver cadastrado, enviaremos um link de recuperação em instantes.');
     }
 
     public function showResetForm(Request $request, string $token): View
@@ -41,7 +39,7 @@ class PasswordResetController
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'min:8', 'confirmed'],
+            'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::min(10)->letters()->numbers()->uncompromised()],
         ]);
 
         $status = Password::reset(

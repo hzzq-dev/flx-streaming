@@ -118,7 +118,7 @@ Route::middleware('auth')->group(function () {
 
 // Notificações locais (Sininho)
 Route::middleware('auth')->group(function () {
-    Route::get('/notificacoes/{id}/abrir', [\App\Http\Controllers\NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notificacoes/{id}/abrir', [\App\Http\Controllers\NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notificacoes/marcar-todas', [\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
     Route::post('/notificacoes/limpar', [\App\Http\Controllers\NotificationController::class, 'clearAll'])->name('notifications.clearAll');
 });

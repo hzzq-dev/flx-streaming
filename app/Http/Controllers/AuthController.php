@@ -103,11 +103,22 @@ class AuthController
 
         if ($secret && TwoFactorAuth::verifyCode($secret, $inputCode)) {$valid = true;
         } else {
-            $normalizedRecovery = strtoupper(preg_replace('/\s+/', '',$inputCode));
-            $recoveryCodes =$user->getDecryptedRecoveryCodes();
+            $normalizedRecovery = strtoupper(preg_replace('/\s+/', '', $inputCode));
+            $recoveryCodes = $user->getDecryptedRecoveryCodes();
+            $matchedIndex = null;
 
-            if (in_array($normalizedRecovery,$recoveryCodes, true)) {
-                $remaining = array_values(array_diff($recoveryCodes, [$normalizedRecovery]));$user->update([
+            foreach ($recoveryCodes as $idx => $storedCode) {
+                $isHashed = is_string($storedCode) && (str_starts_with($storedCode, 'y$') || str_starts_with($storedCode, '$argon2'));
+                if ($isHashed ? \Illuminate\Support\Facades\Hash::check($normalizedRecovery, $storedCode) : hash_equals((string) $storedCode, $normalizedRecovery)) {
+                    $matchedIndex = $idx;
+                    break;
+                }
+            }
+
+            if ($matchedIndex !== null) {
+                unset($recoveryCodes[$matchedIndex]);
+                $remaining = array_values($recoveryCodes);
+                $user->update([
                     'two_factor_recovery_codes' => Crypt::encryptString(json_encode($remaining)),
                 ]);
                 $valid = true;
@@ -172,7 +183,7 @@ class AuthController
             'address' => ['nullable', 'string', 'max:255'],
             'gender' => ['required', Rule::in(self::GENDERS)],
             'sexual_orientation' => ['nullable', Rule::in(self::SEXUAL_ORIENTATIONS)],
-            'password' => ['required', 'confirmed', Password::min(6)],
+            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()->uncompromised()],
             'accept_terms' => ['accepted'],
         ], [
             'first_name.required' => 'Informe seu nome.',
@@ -186,7 +197,7 @@ class AuthController
             'city.required' => 'Selecione a sua cidade.',
             'gender.required' => 'Selecione o seu gênero.',
             'password.confirmed' => 'A confirmação de senha não confere.',
-            'password.min' => 'A senha deve ter no mínimo 6 caracteres.',
+            'password.min' => 'A senha deve ter no mínimo 10 caracteres, com letras e números.',
             'accept_terms.accepted' => 'Você precisa aceitar os termos de privacidade para concluir o cadastro.',
         ]);
 
