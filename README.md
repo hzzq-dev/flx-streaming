@@ -1,6 +1,3 @@
-cd /home/u652610646/domains/flx.xyz.br/public_html
-
-cat << 'EOF' > README.md
 # Fluxo Streaming (`flx.xyz.br`)
 
 Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construída em **Laravel** com painel administrativo em **Filament**.
