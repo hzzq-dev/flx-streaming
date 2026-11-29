@@ -139,6 +139,12 @@
     }
 </style>
 @endif
+<style id="flx-a11y-focus">
+    :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid var(--flx-accent, #e11d48) !important;
+        outline-offset: 2px !important;
+    }
+</style>
 <style id="flx-player-toggles">
     @if(($theme['player_show_share'] ?? true) === false)
         button[aria-label="Compartilhar"], button[title="Compartilhar"] { display: none !important; }

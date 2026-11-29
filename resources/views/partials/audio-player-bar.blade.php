@@ -97,26 +97,26 @@
 
         {{-- Controles principais --}}
         <div style="display:flex; align-items:center; gap:12px; flex:1; justify-content:center; min-width:260px;">
-            <button id="flx-audio-playpause" type="button" style="width:40px; height:40px; border-radius:999px; border:none; background:#fff; color:#0f1117; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+            <button id="flx-audio-playpause" type="button" aria-label="Reproduzir ou pausar" title="Reproduzir ou pausar" style="width:40px; height:40px; border-radius:999px; border:none; background:#fff; color:#0f1117; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">
                 ❚❚
             </button>
 
             <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:360px;">
                 <span id="flx-audio-current" style="font-size:11px; color:#9ca3af; min-width:36px; text-align:right;">0:00</span>
-                <input id="flx-audio-seek" type="range" min="0" max="100" value="0" style="flex:1; accent-color:#e11d48; cursor:pointer;">
+                <input id="flx-audio-seek" type="range" aria-label="Progresso do áudio" min="0" max="100" value="0" style="flex:1; accent-color:#e11d48; cursor:pointer;">
                 <span id="flx-audio-duration" style="font-size:11px; color:#9ca3af; min-width:36px;">AO VIVO</span>
             </div>
 
-            <button id="flx-audio-skip" type="button" style="display:none; padding:6px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.1); color:#fff; font-size:12px; font-weight:600; cursor:pointer;">
+            <button id="flx-audio-skip" type="button" aria-label="Pular anúncio" style="display:none; padding:6px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.1); color:#fff; font-size:12px; font-weight:600; cursor:pointer;">
                 Pular anúncio
             </button>
         </div>
 
         {{-- Volume e Fechar --}}
         <div style="display:flex; align-items:center; gap:10px; justify-content:flex-end;">
-            <span style="font-size:13px; color:#9ca3af;">🔊</span>
-            <input id="flx-audio-volume" type="range" min="0" max="1" step="0.05" value="1" style="width:80px; accent-color:#fff; cursor:pointer;">
-            <button id="flx-audio-close" type="button" title="Fechar player" style="background:transparent; border:none; color:#9ca3af; font-size:18px; cursor:pointer; padding:4px 8px;">✕</button>
+            <span aria-hidden="true" style="font-size:13px; color:#9ca3af;">🔊</span>
+            <input id="flx-audio-volume" type="range" aria-label="Volume do áudio" min="0" max="1" step="0.05" value="1" style="width:80px; accent-color:#fff; cursor:pointer;">
+            <button id="flx-audio-close" type="button" aria-label="Fechar player" title="Fechar player" style="background:transparent; border:none; color:#9ca3af; font-size:18px; cursor:pointer; padding:4px 8px;">✕</button>
         </div>
     </div>
 
@@ -352,10 +352,10 @@
                 artwork: track.cover ? [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }] : []
             });
             navigator.mediaSession.setActionHandler("play", () => {
-                if (audio.paused) syncMediaSession(track);
-        syncMediaSession(track);
-        saveAudioSession({ paused: false });
-        audio.play().catch(() => {});
+                if (audio.paused) {
+                    saveAudioSession({ paused: false });
+                    audio.play().catch(() => {});
+                }
             });
             navigator.mediaSession.setActionHandler("pause", () => {
                 if (!audio.paused) audio.pause();
@@ -392,7 +392,6 @@
 
         audio.src = track.audioUrl;
         audio.volume = Number(volumeEl.value);
-        syncMediaSession(track);
         syncMediaSession(track);
         saveAudioSession({ paused: false });
         audio.play().catch(() => {});
@@ -636,11 +635,48 @@
         }
     });
 
+    const hideAudioError = () => {
+        const el = document.getElementById('flx-audio-error-banner');
+        if (el) el.style.display = 'none';
+    };
+
+    const showAudioError = (msg) => {
+        const host = audio.parentElement;
+        if (!host) return;
+        let el = document.getElementById('flx-audio-error-banner');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'flx-audio-error-banner';
+            el.setAttribute('role', 'alert');
+            el.style.cssText = 'display:flex; align-items:center; justify-content:center; gap:10px; background:#7f1d1d; color:#fff; font-size:12px; padding:6px 12px; border-bottom:1px solid rgba(255,255,255,0.15);';
+            el.innerHTML = '<span id="flx-audio-error-text"></span><button id="flx-audio-retry-btn" type="button" style="padding:3px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.35); background:rgba(255,255,255,0.15); color:#fff; font-size:11px; font-weight:600; cursor:pointer;">Tentar novamente</button>';
+            host.insertBefore(el, host.firstChild);
+            el.querySelector('#flx-audio-retry-btn')?.addEventListener('click', () => {
+                hideAudioError();
+                if (window.__flxCurrentTrack) {
+                    startMainTrack(window.__flxCurrentTrack);
+                } else {
+                    audio.load();
+                    audio.play().catch(() => {});
+                }
+            });
+        }
+        const txt = el.querySelector('#flx-audio-error-text');
+        if (txt) txt.textContent = msg || 'Não foi possível reproduzir o áudio no momento.';
+        el.style.display = 'flex';
+    };
+
+    audio.addEventListener('playing', hideAudioError);
+
     audio.addEventListener('error', () => {
         stopHeartbeatLoop();
         if (isPlayingPreroll && pendingMainTrack) {
             startMainTrack(pendingMainTrack);
+            return;
         }
+        if (!audio.src) return;
+        playPauseBtn.textContent = '▶';
+        showAudioError('Não foi possível reproduzir o áudio. Verifique sua conexão ou tente novamente.');
     });
 
     skipBtn.addEventListener('click', () => {
@@ -673,11 +709,12 @@
         }
 
         if (audio.paused) {
-            syncMediaSession(track);
-        syncMediaSession(track);
-        saveAudioSession({ paused: false });
-        audio.play().catch(() => {});
-        } else {
+             if (window.__flxCurrentTrack) {
+                 syncMediaSession(window.__flxCurrentTrack);
+             }
+             saveAudioSession({ paused: false });
+             audio.play().catch(() => {});
+         } else {
             audio.pause();
         }
     });

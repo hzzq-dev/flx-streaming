@@ -194,7 +194,7 @@
         </div>
 
         <!-- Centro: Velocidade -->
-        <button id="nf-speed" type="button"
+        <button id="nf-speed" type="button" aria-label="Alterar velocidade de reprodução" title="Velocidade de reprodução"
                 class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-white/15 transition cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -203,7 +203,7 @@
         </button>
 
         <!-- Direita: Entrar / Sair da Tela Cheia -->
-        <button id="nf-fs-toggle" type="button" title="Tela cheia"
+        <button id="nf-fs-toggle" type="button" aria-label="Tela cheia" title="Tela cheia"
                 class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-white/15 transition cursor-pointer">
           <svg id="nf-icon-enter-fs" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
