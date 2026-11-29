@@ -8,7 +8,9 @@ use App\Models\PollVote;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PollController
 {
@@ -16,7 +18,6 @@ class PollController
     {
         $validated = $request->validate([
             'option_id' => ['required', 'integer'],
-            'visitor_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         $now = now();
@@ -42,15 +43,31 @@ class PollController
         }
 
         $userId = $request->user()?->id;
-        $rawVisitor = trim((string) ($validated['visitor_id'] ?? ''));
+        $cookieVisitorId = null;
 
         if ($userId) {
             $visitorId = null;
-        } elseif ($rawVisitor !== '') {
-            $visitorId = substr($rawVisitor, 0, 100);
         } else {
-            $sessionSeed = (string) ($request->session()->getId() ?: $request->ip() ?: 'anon');
-            $visitorId = 'sess_' . substr(sha1($sessionSeed . '|' . $poll->id), 0, 32);
+            $existingCookie = trim((string) $request->cookie('flx_poll_vid', ''));
+            if ($existingCookie !== '' && preg_match('/^[a-f0-9\-]{36}$/i', $existingCookie)) {
+                $cookieVisitorId = $existingCookie;
+            } else {
+                $cookieVisitorId = (string) Str::uuid();
+            }
+
+            $visitorId = 'ck_' . substr(sha1($cookieVisitorId), 0, 32);
+
+            // Trava adicional por IP + enquete para impedir votos em massa limpando cookies
+            $ipKey = 'poll_ip_vote:' . $poll->id . ':' . sha1((string) $request->ip());
+            if (Cache::has($ipKey)) {
+                $poll->load('options');
+
+                return response()->json([
+                    'message' => 'Já recebemos um voto recente desta rede para esta enquete.',
+                    'already_voted' => true,
+                    'results' => $poll->resultsPayload((int) Cache::get($ipKey)),
+                ], 200);
+            }
         }
 
         $existingOptionId = $poll->userVotedOptionId($userId, $visitorId);
@@ -94,12 +111,26 @@ class PollController
             ], 500);
         }
 
+        if (! $userId) {
+            Cache::put(
+                'poll_ip_vote:' . $poll->id . ':' . sha1((string) $request->ip()),
+                (int) $option->id,
+                now()->addHours(12)
+            );
+        }
+
         $poll->load('options');
 
-        return response()->json([
+        $response = response()->json([
             'message' => 'Voto computado com sucesso!',
             'already_voted' => false,
             'results' => $poll->resultsPayload((int) $option->id),
         ], 200);
+
+        if ($cookieVisitorId !== null) {
+            $response->cookie('flx_poll_vid', $cookieVisitorId, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'Lax');
+        }
+
+        return $response;
     }
 }

@@ -296,7 +296,19 @@ class AccountController
             $data['city'] = null;
         }
 
-        $user->update([
+        $oldEmail = $user->email;
+        $emailChanged = strcasecmp($data['email'], $oldEmail) !== 0;
+
+        if ($emailChanged) {
+            $request->validate([
+                'current_password' => ['required', 'current_password'],
+            ], [
+                'current_password.required' => 'Informe sua senha atual para alterar o e-mail.',
+                'current_password.current_password' => 'Senha atual incorreta.',
+            ]);
+        }
+
+        $payload = [
             'name' => trim($data['first_name'] . ' ' . $data['last_name']),
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
@@ -308,11 +320,38 @@ class AccountController
             'address' => $data['address'] ?? null,
             'gender' => $data['gender'],
             'sexual_orientation' => $data['sexual_orientation'] ?: null,
-        ]);
+        ];
+
+        if ($emailChanged) {
+            $payload['email_verified_at'] = null;
+        }
+
+        $user->update($payload);
+
+        if ($emailChanged) {
+            try {
+                \Illuminate\Support\Facades\Mail::raw(
+                    "Olá {$user->first_name},\n\nO endereço de e-mail da sua conta no Fluxo foi alterado para {$data['email']}.\n\nSe não foi você quem realizou esta alteração, entre em contato com o suporte imediatamente.",
+                    static function ($message) use ($oldEmail) {
+                        $message->to($oldEmail)->subject('Aviso de segurança: e-mail da sua conta foi alterado');
+                    }
+                );
+            } catch (\Throwable) {
+            }
+
+            try {
+                if (method_exists($user, 'sendEmailVerificationNotification')) {
+                    $user->sendEmailVerificationNotification();
+                }
+            } catch (\Throwable) {
+            }
+        }
 
         return redirect()
             ->route('account.index', ['aba' => 'dados'])
-            ->with('success', 'Seus dados foram atualizados com sucesso!');
+            ->with('success', $emailChanged
+                ? 'Dados atualizados! Enviamos um novo link de confirmação para o seu e-mail.'
+                : 'Seus dados foram atualizados com sucesso!');
     }
 
     public function updatePassword(Request $request): RedirectResponse
@@ -324,12 +363,14 @@ class AccountController
             'current_password.required' => 'Informe sua senha atual.',
             'current_password.current_password' => 'A senha atual está incorreta.',
             'password.confirmed' => 'A confirmação da nova senha não confere.',
-            'password.min' => 'A nova senha deve ter no mínimo 6 caracteres.',
+            'password.min' => 'A nova senha deve ter no mínimo 10 caracteres, com letras e números.',
         ]);
 
         $request->user()->update([
             'password' => $request->input('password'),
         ]);
+
+        \Illuminate\Support\Facades\Auth::logoutOtherDevices((string) $request->input('password'));
 
         return redirect()
             ->route('account.index', ['aba' => 'senha'])

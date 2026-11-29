@@ -87,6 +87,12 @@ class AuthController
             return redirect()->route('login');
         }
 
+        $twoFaKey = '2fa:' . $userId . '|' . $request->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($twoFaKey, 5)) {
+            $minutes = (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($twoFaKey) / 60);
+            return back()->withErrors(['code' => "Muitas tentativas inválidas. Aguarde {$minutes} minuto(s) e tente novamente."]);
+        }
+
         $request->validate([
             'code' => ['required', 'string', 'max:25'],
         ], [
@@ -95,7 +101,8 @@ class AuthController
 
         /** @var User|null $user */
         $user = User::find($userId);
-        if (! $user || ! $user->hasTwoFactorEnabled()) {$request->session()->forget(['2fa:user_id', '2fa:remember', '2fa:intended']);
+        if (! $user || ! $user->hasTwoFactorEnabled()) {\Illuminate\Support\Facades\RateLimiter::clear($twoFaKey);
+        $request->session()->forget(['2fa:user_id', '2fa:remember', '2fa:intended']);
             return redirect()->route('login');
         }
 
@@ -134,6 +141,8 @@ class AuthController
         }
 
         if (! $valid) {
+            \Illuminate\Support\Facades\RateLimiter::hit($twoFaKey, 900);
+
             return back()->withErrors([
                 'code' => 'Código inválido ou expirado. Tente novamente.',
             ]);
