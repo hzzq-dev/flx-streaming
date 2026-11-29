@@ -162,7 +162,7 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cloud-arro
         }
 
         $remoteUrl = "https://x-access-token:{$token}@github.com/{$repo}.git";
-        $push = Process::path($base)->timeout(120)->run(['/usr/bin/git', 'push', $remoteUrl, "HEAD:{$branch}"]);
+        $push = Process::path($base)->timeout(120)->run(['/usr/bin/git', 'push', '--force', $remoteUrl, "HEAD:{$branch}"]);
 
         if ($push->failed()) {
             $this->lastSyncLog = $sanitize($push->errorOutput() ?: $push->output());
