@@ -17,28 +17,7 @@
     $isVip = auth()->check() && auth()->user()->isVipActive();
   @endphp
 
-  <header class="sticky top-0 z-40 h-14 px-4 md:px-10 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 backdrop-blur-md">
-    <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">&larr; Catálogo</a>
-    @include('partials.brand-logo', ['size' => 'sm'])
-    <div class="flex items-center gap-2">
-      @if($isVip)
-        <span class="hidden sm:inline text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-full">
-          VIP
-        </span>
-      @endif
-      <a href="{{ route('search') }}" title="Buscar" aria-label="Buscar"
-         class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-gray-200 hover:text-white transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-      </a>
-      @include('partials.notification-bell')
-
-          <a href="{{ route('account.index') }}" class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-        Minha Conta
-      </a>
-    </div>
-  </header>
+  @include('partials.navbar', ['darkOnly' => true])
 
   <main class="max-w-[1400px] mx-auto px-4 md:px-10 py-8 space-y-12">
     <section>

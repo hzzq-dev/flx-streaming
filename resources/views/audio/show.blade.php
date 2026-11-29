@@ -9,7 +9,9 @@
     @if ($showAds && filled($settings->ads_head_code))
         {!! $settings->ads_head_code !!}
     @endif
-    <style>
+        <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class', corePlugins: { preflight: false } };</script>
+<style>
         * { box-sizing: border-box; }
         body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#0b0d12; color:#f3f4f6; padding-bottom:110px; }
         .flx-nav { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; background:#0f1117; border-bottom:1px solid rgba(255,255,255,0.08); position:sticky; top:0; z-index:40; }
@@ -74,15 +76,7 @@
         ];
     @endphp
 
-    <header class="flx-nav">
-        <a href="{{ route('home') }}" style="margin-left:0; font-size:18px; font-weight:800; color:#fff;">
-            {{ $settings->site_name ?? 'FLUXO' }}
-        </a>
-        <nav>
-            <a href="{{ route('home') }}">TV e Vídeos</a>
-            <a href="{{ route('audio.index') }}" style="color:#fb7185;">← Todas as Emissoras</a>
-        </nav>
-    </header>
+    @include('partials.navbar', ['darkOnly' => true])
 
     {{-- CABEÇALHO DA EMISSORA (LARGURA TOTAL) --}}
     <section class="flx-hero-full">

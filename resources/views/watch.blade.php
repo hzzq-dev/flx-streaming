@@ -126,45 +126,7 @@
 <body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white">
 
   <!-- Barra Superior Compacta (56px) -->
-  <header class="h-14 px-4 lg:px-6 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 sticky top-0 z-40">
-    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition">
-      <svg xmlns="http://www.w3.org/2000/svg" class="sm:hidden w-6 h-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-      </svg>
-      <span class="hidden sm:inline">Voltar ao catálogo</span>
-    </a>
-    @include('partials.brand-logo', ['size' => 'sm'])
-    <div class="flex items-center gap-2">
-      <a href="{{ route('search') }}" title="Buscar" aria-label="Buscar"
-         class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-gray-200 hover:text-white transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-      </a>
-
-      @auth
-        <a href="{{ route('my-list') }}"
-           class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-          Minha Lista
-        </a>
-        @include('partials.notification-bell')
-
-          <a href="{{ route('account.index') }}"
-           class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-          Minha Conta
-        </a>
-      @else
-        <a href="{{ route('login') }}"
-           class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-          Entrar
-        </a>
-        <a href="{{ route('register') }}"
-           class="text-xs font-bold text-white bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded-full transition">
-          Criar conta
-        </a>
-      @endauth
-    </div>
-  </header>
+  @include('partials.navbar', ['darkOnly' => true])
 
   <!-- Palco Principal: Ajustado à Área Visível do Monitor + Espaço Publicitário Responsivo -->
   <section class="flx-watch-main w-full max-w-[1600px] mx-auto px-4 lg:px-6 py-4 flex flex-col gap-5">
@@ -226,19 +188,19 @@
           <button type="button" data-list-type="favorite"
                   title="Favorito" aria-label="Favorito"
                   class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['favorite']) ? 'bg-red-600/20 border-red-500 text-red-400' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
-            <span class="text-sm leading-none">&#9829;</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
           </button>
 
           <button type="button" data-list-type="watch_later"
                   title="Ver mais tarde" aria-label="Ver mais tarde"
                   class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['watch_later']) ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
-            <span class="text-sm leading-none">&#9200;</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
           </button>
 
           <button type="button" data-list-type="hidden"
                   title="Não ver de novo" aria-label="Não ver de novo"
                   class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['hidden']) ? 'bg-zinc-700 border-zinc-400 text-white' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
-            <span class="text-sm leading-none">&#128683;</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M5.64 5.64l12.72 12.72"/></svg>
           </button>
 
           <button id="btn-share-video" type="button"

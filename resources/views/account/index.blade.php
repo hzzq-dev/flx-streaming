@@ -52,18 +52,7 @@
   @endphp
 
   <!-- Barra Superior -->
-  <header class="h-14 px-4 lg:px-8 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 sticky top-0 z-40">
-    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition">
-      &larr; Voltar ao catálogo
-    </a>
-    @include('partials.brand-logo', ['size' => 'sm'])
-    <form method="POST" action="{{ route('logout') }}">
-      @csrf
-      <button type="submit" class="text-xs font-semibold text-gray-300 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition cursor-pointer">
-        Sair
-      </button>
-    </form>
-  </header>
+  @include('partials.navbar', ['darkOnly' => true])
 
   <main class="max-w-6xl mx-auto px-4 lg:px-8 py-8 space-y-6">
 

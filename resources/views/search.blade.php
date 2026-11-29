@@ -16,36 +16,7 @@
 <body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen flex flex-col">
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 bg-[#0a0a0c]/95 backdrop-blur-md border-b border-white/10">
-    <div class="max-w-[1600px] mx-auto px-4 md:px-10 py-3.5 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        @include('partials.brand-logo', ['size' => 'lg'])
-        <a href="{{ route('home') }}" class="hidden sm:inline-flex text-xs font-semibold text-gray-300 hover:text-white transition">
-          &larr; Início
-        </a>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        @auth
-          @include('partials.notification-bell')
-
-          <a href="{{ route('account.index') }}"
-             class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3.5 py-1.5 rounded-full transition">
-            Minha Conta
-          </a>
-        @else
-          <a href="{{ route('login') }}"
-             class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3.5 py-1.5 rounded-full transition">
-            Entrar
-          </a>
-          <a href="{{ route('register') }}"
-             class="text-xs font-bold text-white bg-red-600 hover:bg-red-500 px-3.5 py-1.5 rounded-full transition">
-            Criar conta
-          </a>
-        @endauth
-      </div>
-    </div>
-  </header>
+  @include('partials.navbar', ['darkOnly' => true])
 @include('partials.hub-menu')
 
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-10 py-8 space-y-6">

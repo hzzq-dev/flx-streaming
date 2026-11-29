@@ -40,32 +40,7 @@
 <body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen">
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 h-14 px-4 md:px-10 flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/95 backdrop-blur-md">
-    <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">
-      &larr; Voltar ao catálogo
-    </a>
-    @include('partials.brand-logo', ['size' => 'sm'])
-    <div class="flex items-center gap-2">
-      <a href="{{ route('search') }}" title="Buscar" aria-label="Buscar"
-         class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-gray-200 hover:text-white transition">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-        </svg>
-      </a>
-      @auth
-        <a href="{{ route('my-list') }}" class="hidden sm:inline text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-          Minha Lista
-        </a>
-        <a href="{{ route('account.index') }}" class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-          Minha Conta
-        </a>
-      @else
-        <a href="{{ route('login') }}" class="text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition">
-          Entrar
-        </a>
-      @endauth
-    </div>
-  </header>
+  @include('partials.navbar', ['darkOnly' => true])
 
   <!-- Hero da Série -->
   <section class="relative w-full min-h-[340px] md:min-h-[420px] flex items-end overflow-hidden border-b border-white/10">
