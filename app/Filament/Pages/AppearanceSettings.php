@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -13,6 +14,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 class AppearanceSettings extends Page
 {
@@ -150,27 +152,36 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
 
                         Select::make('preset')
                             ->label('Aplicar tema pronto (Preset)')
-                            ->options([
-                                'custom' => 'Personalizado (manual)',
-                                'cinema_dark' => 'Cinema Dark (Preto + Vermelho)',
-                                'glass_modern' => 'Glass Moderno (Azul + Vidro)',
-                                'emerald_night' => 'Noite Esmeralda (Verde + Escuro)',
-                                'editorial_light' => 'Editorial Claro (Papel + Vermelho)',
-                            ])
+                            ->options(fn (): array => self::presetOptions())
                             ->default('custom')
                             ->live()
                             ->afterStateUpdated(function (?string $state, callable $set): void {
-                                $presets = self::presets();
-                                if (! $state || ! isset($presets[$state])) {
+                                if (! $state) {
                                     return;
                                 }
-                                $set('enabled', true);
-                                foreach ($presets[$state] as $key => $value) {
-                                    $set($key, $value);
+
+                                $presets = self::presets();
+                                if (isset($presets[$state])) {
+                                    $set('enabled', true);
+                                    foreach ($presets[$state] as $key => $value) {
+                                        $set($key, $value);
+                                    }
+
+                                    return;
+                                }
+
+                                $saved = self::savedPresets();
+                                if (isset($saved[$state]['values']) && is_array($saved[$state]['values'])) {
+                                    $restored = array_merge(
+                                        SiteSetting::defaultTheme(),
+                                        $saved[$state]['values'],
+                                        ['preset' => $state],
+                                    );
+                                    $this->form->fill($restored);
                                 }
                             })
                             ->native(false)
-                            ->helperText('Ao escolher um preset, os campos abaixo são preenchidos automaticamente. Clique em Salvar para aplicar.'),
+                            ->helperText('Escolha um preset pronto ou um dos seus presets salvos para preencher os campos abaixo. Clique em Salvar Personalização para aplicar no site.'),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -421,11 +432,183 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
             ]);
     }
 
+    public static function savedPresets(): array
+    {
+        $raw = SiteSetting::current()->theme_settings;
+        if (! is_array($raw) || ! is_array($raw['saved_presets'] ?? null)) {
+            return [];
+        }
+
+        return $raw['saved_presets'];
+    }
+
+    public static function presetOptions(): array
+    {
+        $builtIn = [
+            'custom' => 'Personalizado (manual)',
+            'cinema_dark' => 'Cinema Dark (Preto + Vermelho)',
+            'glass_modern' => 'Glass Moderno (Azul + Vidro)',
+            'emerald_night' => 'Noite Esmeralda (Verde + Escuro)',
+            'editorial_light' => 'Editorial Claro (Papel + Vermelho)',
+        ];
+
+        $saved = self::savedPresets();
+        $savedGroup = [];
+
+        foreach ($saved as $key => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $label = trim((string) ($item['label'] ?? $key));
+            if ($label !== '') {
+                $savedGroup[(string) $key] = $label;
+            }
+        }
+
+        if ($savedGroup === []) {
+            return $builtIn;
+        }
+
+        return [
+            'Meus Presets Salvos' => $savedGroup,
+            'Presets Prontos' => $builtIn,
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('save_preset')
+                ->label('Salvar como Preset')
+                ->icon('heroicon-o-bookmark')
+                ->color('primary')
+                ->modalHeading('Salvar configuração atual como Preset')
+                ->modalDescription('Guarde um nome para esta configuração e volte para ela quando quiser após fazer testes.')
+                ->modalSubmitActionLabel('Salvar Preset')
+                ->schema([
+                    TextInput::make('preset_name')
+                        ->label('Nome do preset')
+                        ->placeholder('Ex.: Visual Oficial, Natal 2026, Teste Escuro')
+                        ->helperText('Se usar um nome que já existe, o preset anterior será atualizado.')
+                        ->required()
+                        ->maxLength(60),
+
+                    Toggle::make('apply_now')
+                        ->label('Também aplicar no site agora')
+                        ->helperText('Se desmarcado, apenas guarda a cópia na lista de presets sem alterar o que está no ar.')
+                        ->default(false),
+                ])
+                ->action(function (array $data): void {
+                    $name = trim((string) ($data['preset_name'] ?? ''));
+                    if ($name === '') {
+                        return;
+                    }
+
+                    $slug = Str::slug($name);
+                    $key = 'saved_' . ($slug !== '' ? $slug : substr(md5($name), 0, 8));
+
+                    $state = $this->form->getState();
+                    $values = $state;
+                    unset($values['preset'], $values['saved_presets'], $values['header_menu']);
+
+                    $settings = SiteSetting::current();
+                    $existing = is_array($settings->theme_settings) ? $settings->theme_settings : [];
+                    $savedPresets = is_array($existing['saved_presets'] ?? null) ? $existing['saved_presets'] : [];
+
+                    $savedPresets[$key] = [
+                        'label' => $name,
+                        'updated_at' => now()->format('d/m/Y H:i'),
+                        'values' => $values,
+                    ];
+
+                    if (! empty($data['apply_now'])) {
+                        $cleanState = $state;
+                        unset($cleanState['saved_presets'], $cleanState['header_menu']);
+                        $existing = array_merge($existing, $cleanState, ['preset' => $key]);
+                    }
+
+                    $existing['saved_presets'] = $savedPresets;
+                    $settings->update(['theme_settings' => $existing]);
+
+                    $this->data['preset'] = $key;
+
+                    Notification::make()
+                        ->title("Preset \"{$name}\" salvo!")
+                        ->body('Você já pode selecioná-lo em "Aplicar tema pronto (Preset)".')
+                        ->success()
+                        ->send();
+                }),
+
+            Action::make('delete_preset')
+                ->label('Excluir Preset')
+                ->icon('heroicon-o-trash')
+                ->color('danger')
+                ->outlined()
+                ->visible(fn (): bool => self::savedPresets() !== [])
+                ->modalHeading('Excluir preset salvo')
+                ->modalSubmitActionLabel('Excluir')
+                ->schema([
+                    Select::make('preset_key')
+                        ->label('Escolha o preset para remover')
+                        ->options(function (): array {
+                            $opts = [];
+                            foreach (self::savedPresets() as $k => $item) {
+                                if (is_array($item)) {
+                                    $opts[(string) $k] = trim((string) ($item['label'] ?? $k));
+                                }
+                            }
+
+                            return $opts;
+                        })
+                        ->required()
+                        ->native(false),
+                ])
+                ->action(function (array $data): void {
+                    $key = (string) ($data['preset_key'] ?? '');
+                    if ($key === '') {
+                        return;
+                    }
+
+                    $settings = SiteSetting::current();
+                    $existing = is_array($settings->theme_settings) ? $settings->theme_settings : [];
+                    $savedPresets = is_array($existing['saved_presets'] ?? null) ? $existing['saved_presets'] : [];
+
+                    if (! isset($savedPresets[$key])) {
+                        return;
+                    }
+
+                    $removedLabel = (string) ($savedPresets[$key]['label'] ?? $key);
+                    unset($savedPresets[$key]);
+
+                    $existing['saved_presets'] = $savedPresets;
+                    if (($existing['preset'] ?? null) === $key) {
+                        $existing['preset'] = 'custom';
+                    }
+
+                    $settings->update(['theme_settings' => $existing]);
+
+                    if (($this->data['preset'] ?? null) === $key) {
+                        $this->data['preset'] = 'custom';
+                    }
+
+                    Notification::make()
+                        ->title("Preset \"{$removedLabel}\" excluído.")
+                        ->success()
+                        ->send();
+                }),
+        ];
+    }
+
     public function save(): void
     {
         $state = $this->form->getState();
+        unset($state['saved_presets'], $state['header_menu']);
+
         $settings = SiteSetting::current();
-        $settings->update(['theme_settings' => $state]);
+        $existing = is_array($settings->theme_settings) ? $settings->theme_settings : [];
+        $merged = array_merge($existing, $state);
+
+        $settings->update(['theme_settings' => $merged]);
 
         Notification::make()
             ->title('Personalização salva com sucesso!')
@@ -435,8 +618,18 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
 
     public function resetDefaults(): void
     {
+        $settings = SiteSetting::current();
+        $existing = is_array($settings->theme_settings) ? $settings->theme_settings : [];
         $defaults = SiteSetting::defaultTheme();
-        SiteSetting::current()->update(['theme_settings' => $defaults]);
+
+        if (isset($existing['saved_presets'])) {
+            $defaults['saved_presets'] = $existing['saved_presets'];
+        }
+        if (isset($existing['header_menu'])) {
+            $defaults['header_menu'] = $existing['header_menu'];
+        }
+
+        $settings->update(['theme_settings' => $defaults]);
         $this->form->fill($defaults);
 
         Notification::make()

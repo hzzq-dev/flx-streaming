@@ -10,6 +10,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 class HeroBannerForm
@@ -25,32 +26,38 @@ class HeroBannerForm
                             ->label('Título superior')
                             ->placeholder('Ex: Especial do Mês no Fluxo')
                             ->required()
-                            ->maxLength(120),
+                            ->maxLength(120)
+                            ->live(debounce: 350),
 
                         TextInput::make('headline')
                             ->label('Chamada principal (Grande)')
                             ->placeholder('Ex: Maratona 100% Gratuita')
-                            ->maxLength(120),
+                            ->maxLength(120)
+                            ->live(debounce: 350),
 
                         TextInput::make('subtitle')
                             ->label('Subtítulo')
                             ->placeholder('Ex: em títulos selecionados')
-                            ->maxLength(150),
+                            ->maxLength(150)
+                            ->live(debounce: 350),
 
                         TextInput::make('highlight_label')
                             ->label('Texto de destaque colorido (Opcional)')
                             ->placeholder('Ex: Seleção especial da semana')
-                            ->maxLength(100),
+                            ->maxLength(100)
+                            ->live(debounce: 350),
 
                         TextInput::make('cta_label')
                             ->label('Texto do botão')
                             ->default('Mais detalhes')
-                            ->maxLength(40),
+                            ->maxLength(40)
+                            ->live(debounce: 350),
 
                         TextInput::make('cta_url')
                             ->label('Link do botão')
                             ->placeholder('Ex: #cat-filmes ou https://...')
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->live(debounce: 350),
                     ])
                     ->columnSpanFull(),
 
@@ -62,6 +69,7 @@ class HeroBannerForm
                             ->maxItems(3)
                             ->searchable()
                             ->preload()
+                            ->live()
                             ->options(fn () => Video::where('is_published', true)
                                 ->orderBy('title')
                                 ->pluck('title', 'id'))
@@ -73,6 +81,7 @@ class HeroBannerForm
                             ->maxItems(3)
                             ->searchable()
                             ->preload()
+                            ->live()
                             ->options(fn () => RadioStation::where('is_published', true)
                                 ->orderBy('name')
                                 ->pluck('name', 'id'))
@@ -89,23 +98,28 @@ class HeroBannerForm
                             ->disk('public')
                             ->directory('banners')
                             ->visibility('public')
+                            ->live()
                             ->columnSpanFull(),
 
                         ColorPicker::make('bg_color_from')
                             ->label('Cor principal do fundo (Esquerda)')
-                            ->default('#c2410c'),
+                            ->default('#c2410c')
+                            ->live(debounce: 250),
 
                         ColorPicker::make('bg_color_to')
                             ->label('Cor secundária do fundo (Direita)')
-                            ->default('#18181b'),
+                            ->default('#18181b')
+                            ->live(debounce: 250),
 
                         TextInput::make('footnote_top')
                             ->label('Nota discreta superior (Canto inferior direito)')
-                            ->placeholder('Ex: Disponível por tempo limitado'),
+                            ->placeholder('Ex: Disponível por tempo limitado')
+                            ->live(debounce: 350),
 
                         TextInput::make('footnote_bottom')
                             ->label('Nota discreta inferior (Canto inferior direito)')
-                            ->placeholder('Ex: Verifique a classificação etária'),
+                            ->placeholder('Ex: Verifique a classificação etária')
+                            ->live(debounce: 350),
 
                         TextInput::make('sort_order')
                             ->label('Ordem de exibição')
@@ -121,11 +135,19 @@ class HeroBannerForm
                                 'medium' => 'Sombra média',
                                 'strong' => 'Sombra forte',
                             ])
-                            ->native(false),
+                            ->native(false)
+                            ->live(),
 
                         Toggle::make('is_active')
                             ->label('Banner ativo no carrossel')
                             ->default(true),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make('Pré-visualização do Banner')
+                    ->description('Atualiza automaticamente conforme você preenche os campos acima (aproximação fiel da exibição na Home).')
+                    ->schema([
+                        View::make('filament.components.hero-banner-preview')->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
             ]);
