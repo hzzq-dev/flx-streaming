@@ -452,16 +452,25 @@
                     </div>
 
                     @if($currentProgram)
-                      <div class="relative z-10 text-xs bg-black/55 border border-amber-400/30 text-amber-200 rounded-lg px-2.5 py-1.5 backdrop-blur-sm flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                        <span class="truncate">
-                          No ar: <strong>{{ $currentProgram->program_name }}</strong>
-                          @if($currentProgram->host_name)
-                            <span class="text-gray-200 font-normal">— {{ $currentProgram->host_name }}</span>
-                          @endif
-                        </span>
-                        <span class="text-[11px] text-gray-300 font-normal whitespace-nowrap">
-                          {{ $currentProgram->start_time }}–{{ $currentProgram->end_time }}
-                        </span>
+                      @php $progPct = $currentProgram->progressPercent(); @endphp
+                      <div class="relative z-10 text-xs bg-black/55 border border-amber-400/30 text-amber-200 rounded-lg px-2.5 py-1.5 backdrop-blur-sm">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                          <span class="truncate">
+                            <strong>{{ $currentProgram->program_name }}</strong>
+                            @if($currentProgram->host_name)
+                              <span class="text-gray-200 font-normal">— {{ $currentProgram->host_name }}</span>
+                            @endif
+                          </span>
+                          <span class="text-[11px] text-gray-300 font-normal whitespace-nowrap">
+                            {{ substr((string) $currentProgram->start_time, 0, 5) }}–{{ substr((string) $currentProgram->end_time, 0, 5) }}
+                          </span>
+                        </div>
+                        <div style="width: 100%; height: 4px; border-radius: 9999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; margin-top: 6px;" aria-hidden="true">
+                          <div class="js-program-progress"
+                               data-start="{{ substr((string) $currentProgram->start_time, 0, 5) }}"
+                               data-end="{{ substr((string) $currentProgram->end_time, 0, 5) }}"
+                               style="width: {{ $progPct }}%; height: 100%; border-radius: 9999px; background: #fbbf24; transition: width 0.5s ease;"></div>
+                        </div>
                       </div>
                     @endif
 

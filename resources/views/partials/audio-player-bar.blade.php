@@ -770,3 +770,46 @@
     setInterval(() => { if (!audio.paused) saveAudioSession(); }, 5000);
 })();
 </script>
+
+<script>
+(function () {
+    if (window.__flxProgressInit) return;
+    window.__flxProgressInit = true;
+    const updateProgramProgressBars = () => {
+        const bars = document.querySelectorAll('.js-program-progress');
+        if (!bars.length) return;
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'America/Sao_Paulo',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).formatToParts(new Date());
+        const map = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+        const nowMin = ((map.hour % 24) * 60) + map.minute + (map.second / 60);
+        const toMin = (hm) => {
+            const [h, m] = String(hm || '').split(':').map(Number);
+            if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+            return (h === 24 && m === 0) ? 1440 : (h * 60) + m;
+        };
+        bars.forEach((el) => {
+            const s = toMin(el.dataset.start);
+            const e = toMin(el.dataset.end);
+            if (s === null || e === null) return;
+            let dur, elapsed;
+            if (s <= e) {
+                dur = e - s;
+                elapsed = nowMin - s;
+            } else {
+                dur = (1440 - s) + e;
+                elapsed = nowMin >= s ? (nowMin - s) : ((1440 - s) + nowMin);
+            }
+            if (dur <= 0) return;
+            const pct = Math.max(0, Math.min(100, Math.round((elapsed / dur) * 100)));
+            el.style.width = pct + '%';
+        });
+    };
+    updateProgramProgressBars();
+    setInterval(updateProgramProgressBars, 30000);
+})();
+</script>

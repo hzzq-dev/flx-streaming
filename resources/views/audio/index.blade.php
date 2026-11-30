@@ -151,16 +151,25 @@
             </div>
 
             @if($currentProgram)
-              <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 rounded-lg px-3 py-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <span>
-                  No ar agora: <strong>{{ $currentProgram->program_name }}</strong>
-                  @if(!empty($currentProgram->host_name))
-                    <span class="text-[#5c574e] dark:text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
-                  @endif
-                </span>
-                <span class="text-[11px] text-[#756f64] dark:text-gray-400 font-normal whitespace-nowrap">
-                  {{ $currentProgram->start_time }}–{{ $currentProgram->end_time }}
-                </span>
+              @php $progPct = $currentProgram->progressPercent(); @endphp
+              <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 rounded-lg px-3 py-2">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <span>
+                    <strong>{{ $currentProgram->program_name }}</strong>
+                    @if(!empty($currentProgram->host_name))
+                      <span class="text-[#5c574e] dark:text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
+                    @endif
+                  </span>
+                  <span class="text-[11px] text-[#756f64] dark:text-gray-400 font-normal whitespace-nowrap">
+                    {{ substr((string) $currentProgram->start_time, 0, 5) }}–{{ substr((string) $currentProgram->end_time, 0, 5) }}
+                  </span>
+                </div>
+                <div style="width: 100%; height: 4px; border-radius: 9999px; background: rgba(245, 158, 11, 0.22); overflow: hidden; margin-top: 6px;" aria-hidden="true">
+                  <div class="js-program-progress"
+                       data-start="{{ substr((string) $currentProgram->start_time, 0, 5) }}"
+                       data-end="{{ substr((string) $currentProgram->end_time, 0, 5) }}"
+                       style="width: {{ $progPct }}%; height: 100%; border-radius: 9999px; background: #f59e0b; transition: width 0.5s ease;"></div>
+                </div>
               </div>
             @endif
 

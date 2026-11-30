@@ -39,16 +39,25 @@
                     </div>
 
                     @if ($currentProgram)
-                        <div style="font-size:12px; color:#fbbf24; font-weight:600; background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.2); padding:6px 10px; border-radius:8px; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px;">
-                            <span>
-                                No ar: <strong>{{ $currentProgram->program_name }}</strong>
-                                @if ($currentProgram->host_name)
-                                    <span style="color:#d1d5db; font-weight:400;">— {{ $currentProgram->host_name }}</span>
-                                @endif
-                            </span>
-                            <span style="color:#9ca3af; font-weight:400; white-space:nowrap;">
-                                {{ $currentProgram->start_time }}–{{ $currentProgram->end_time }}
-                            </span>
+                        @php $progPct = $currentProgram->progressPercent(); @endphp
+                        <div style="font-size:12px; color:#fbbf24; font-weight:600; background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.2); padding:6px 10px; border-radius:8px;">
+                            <div style="display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px;">
+                                <span>
+                                    <strong>{{ $currentProgram->program_name }}</strong>
+                                    @if ($currentProgram->host_name)
+                                        <span style="color:#d1d5db; font-weight:400;">— {{ $currentProgram->host_name }}</span>
+                                    @endif
+                                </span>
+                                <span style="color:#9ca3af; font-weight:400; white-space:nowrap;">
+                                    {{ substr((string) $currentProgram->start_time, 0, 5) }}–{{ substr((string) $currentProgram->end_time, 0, 5) }}
+                                </span>
+                            </div>
+                            <div style="width:100%; height:4px; border-radius:9999px; background:rgba(255,255,255,0.12); overflow:hidden; margin-top:6px;" aria-hidden="true">
+                                <div class="js-program-progress"
+                                     data-start="{{ substr((string) $currentProgram->start_time, 0, 5) }}"
+                                     data-end="{{ substr((string) $currentProgram->end_time, 0, 5) }}"
+                                     style="width:{{ $progPct }}%; height:100%; border-radius:9999px; background:#fbbf24; transition:width 0.5s ease;"></div>
+                            </div>
                         </div>
                     @endif
 

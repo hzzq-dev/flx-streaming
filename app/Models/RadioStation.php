@@ -67,7 +67,7 @@ class RadioStation extends Model
 
     public function currentProgram(): ?RadioSchedule
     {
-        $now = now();
+        $now = now(config('app.timezone') ?: 'America/Sao_Paulo');
         $dayOfWeek = (int) $now->dayOfWeek;
         $currentHm = $now->format('H:i');
 

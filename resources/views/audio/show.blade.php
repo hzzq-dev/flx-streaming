@@ -102,15 +102,23 @@
                 @endif
 
                 @if ($currentProgram)
+                    @php $progPct = $currentProgram->progressPercent(); @endphp
                     <div class="flx-now-box">
-                        <span style="color:#fda4af; font-weight:700;">Tocando agora:</span>
-                        <strong style="color:#fff;">{{ $currentProgram->program_name }}</strong>
-                        @if (filled($currentProgram->host_name))
-                            <span style="color:#9ca3af;">com {{ $currentProgram->host_name }}</span>
-                        @endif
-                        <span style="color:#6b7280; font-size:12px;">
-                            ({{ substr((string) $currentProgram->start_time, 0, 5) }} – {{ substr((string) $currentProgram->end_time, 0, 5) }})
-                        </span>
+                        <div>
+                            <strong style="color:#fff;">{{ $currentProgram->program_name }}</strong>
+                            @if (filled($currentProgram->host_name))
+                                <span style="color:#9ca3af;">— {{ $currentProgram->host_name }}</span>
+                            @endif
+                            <span style="color:#6b7280; font-size:12px;">
+                                ({{ substr((string) $currentProgram->start_time, 0, 5) }} – {{ substr((string) $currentProgram->end_time, 0, 5) }})
+                            </span>
+                        </div>
+                        <div style="width:100%; height:4px; border-radius:9999px; background:rgba(255,255,255,0.12); overflow:hidden; margin-top:6px;" aria-hidden="true">
+                            <div class="js-program-progress"
+                                 data-start="{{ substr((string) $currentProgram->start_time, 0, 5) }}"
+                                 data-end="{{ substr((string) $currentProgram->end_time, 0, 5) }}"
+                                 style="width:{{ $progPct }}%; height:100%; border-radius:9999px; background:#fbbf24; transition:width 0.5s ease;"></div>
+                        </div>
                     </div>
                 @endif
 

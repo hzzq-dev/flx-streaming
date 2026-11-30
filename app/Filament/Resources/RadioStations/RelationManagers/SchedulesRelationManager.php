@@ -5,6 +5,7 @@ namespace App\Filament\Resources\RadioStations\RelationManagers;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -14,7 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use App\Filament\Resources\RadioStations\RelationManagers\SchedulesRelationManager;
+use Illuminate\Database\Eloquent\Model;
 
 class SchedulesRelationManager extends RelationManager
 {
@@ -43,7 +44,30 @@ class SchedulesRelationManager extends RelationManager
                     ])
                     ->columnSpanFull(),
 
-                Grid::make(4)
+                CheckboxList::make('days_of_week')
+                    ->label('Dias da semana')
+                    ->options([
+                        '1' => 'Segunda-feira',
+                        '2' => 'Terça-feira',
+                        '3' => 'Quarta-feira',
+                        '4' => 'Quinta-feira',
+                        '5' => 'Sexta-feira',
+                        '6' => 'Sábado',
+                        '0' => 'Domingo',
+                    ])
+                    ->columns([
+                        'default' => 2,
+                        'sm' => 4,
+                    ])
+                    ->bulkToggleable()
+                    ->required(fn (string $operation): bool => $operation === 'create')
+                    ->visible(fn (string $operation): bool => $operation === 'create')
+                    ->columnSpanFull(),
+
+                Grid::make([
+                    'default' => 1,
+                    'sm' => 4,
+                ])
                     ->schema([
                         Select::make('day_of_week')
                             ->label('Dia da semana')
@@ -57,7 +81,8 @@ class SchedulesRelationManager extends RelationManager
                                 6 => 'Sábado',
                                 0 => 'Domingo',
                             ])
-                            ->default(''),
+                            ->default('')
+                            ->visible(fn (string $operation): bool => $operation !== 'create'),
 
                         TextInput::make('start_time')
                             ->label('Início (HH:MM)')
@@ -117,7 +142,23 @@ class SchedulesRelationManager extends RelationManager
             ])
             ->defaultSort('start_time')
             ->headerActions([
-                CreateAction::make()->label('Novo Programa'),
+                CreateAction::make()
+                    ->label('Novo Programa')
+                    ->using(function (array $data): Model {
+                        $days = array_values(array_unique($data['days_of_week'] ?? []));
+                        unset($data['days_of_week']);
+
+                        $firstRecord = null;
+                        foreach ($days as $day) {
+                            $record = $this->getOwnerRecord()->schedules()->create([
+                                ...$data,
+                                'day_of_week' => (int) $day,
+                            ]);
+                            $firstRecord ??= $record;
+                        }
+
+                        return $firstRecord ?? $this->getOwnerRecord()->schedules()->create($data);
+                    }),
             ])
             ->recordActions([
                 EditAction::make()->label('Editar'),
