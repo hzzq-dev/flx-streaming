@@ -1,15 +1,13 @@
 @php
-  $supportsLightTheme = (bool) ($supportsLightTheme ?? false);
   $includeThemeStyles = (bool) ($includeThemeStyles ?? false);
   $showNavbar = (bool) ($showNavbar ?? true);
-  $navbarDarkOnly = (bool) ($navbarDarkOnly ?? ! $supportsLightTheme);
   $showHubMenu = (bool) ($showHubMenu ?? false);
   $showAudioBar = (bool) ($showAudioBar ?? true);
   $showAuthModal = (bool) ($showAuthModal ?? false);
   $registerSw = (bool) ($registerSw ?? true);
 @endphp
 <!DOCTYPE html>
-<html lang="pt-BR"@if($supportsLightTheme) class="dark"@endif>
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,28 +23,11 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   @stack('meta')
 
-  @if($supportsLightTheme)
-    <script>
-      (function () {
-        try {
-          var savedTheme = localStorage.getItem('fluxo_theme');
-          var isLight = savedTheme === 'light';
-          document.documentElement.classList.toggle('dark', !isLight);
-          document.documentElement.classList.toggle('light', isLight);
-        } catch (e) {}
-      })();
-    </script>
-  @endif
 
   @if (file_exists(public_path('build/manifest.json')))
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   @else
     <script src="https://cdn.tailwindcss.com"></script>
-    @if($supportsLightTheme)
-      <script>
-        tailwind.config = { darkMode: 'class' };
-      </script>
-    @endif
   @endif
 
   <style>
@@ -64,7 +45,7 @@
 </head>
 <body class="@yield('body_class', 'bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen')">
   @if($showNavbar)
-    @include('partials.navbar', ['darkOnly' => $navbarDarkOnly])
+    @include('partials.navbar', ['darkOnly' => true])
   @endif
 
   @if($showHubMenu)

@@ -1,7 +1,7 @@
-@extends('layouts.app', ['supportsLightTheme' => true, 'includeThemeStyles' => true, 'showAuthModal' => true])
+@extends('layouts.app', ['includeThemeStyles' => true, 'showAuthModal' => true])
 
 @section('title', 'Fluxo Streaming')
-@section('body_class', 'relative bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200')
+@section('body_class', 'relative bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden')
 
 @push('meta')
 <!-- Open Graph -->
@@ -778,37 +778,8 @@
     </div>
   </div>
 
-  <!-- Scripts: Tema Off-White/Escuro + Modal + Busca Instantânea + Hover Card Sincronizado -->
+  <!-- Scripts: Modal + Busca Instantânea + Hover Card Sincronizado -->
   <script>
-    // 0. Alternador de Tema Off-White / Escuro
-    (function () {
-      const btn = document.getElementById('btn-toggle-theme');
-      const iconSun = document.getElementById('theme-icon-sun');
-      const iconMoon = document.getElementById('theme-icon-moon');
-      const metaTheme = document.getElementById('meta-theme-color');
-
-      const syncThemeUI = () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        if (iconSun) iconSun.classList.toggle('hidden', !isDark);
-        if (iconMoon) iconMoon.classList.toggle('hidden', isDark);
-        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0a0a0c' : '#f4f1ea');
-      };
-
-      syncThemeUI();
-
-      if (btn) {
-        btn.addEventListener('click', () => {
-          const isCurrentlyDark = document.documentElement.classList.contains('dark');
-          const nextDark = !isCurrentlyDark;
-          document.documentElement.classList.toggle('dark', nextDark);
-          document.documentElement.classList.toggle('light', !nextDark);
-          try {
-            localStorage.setItem('fluxo_theme', nextDark ? 'dark' : 'light');
-          } catch (e) {}
-          syncThemeUI();
-        });
-      }
-    })();
 
     function formatEndsAtFromDuration(durationStr) {
       if (!durationStr || String(durationStr).toUpperCase() === 'AO VIVO') return '';

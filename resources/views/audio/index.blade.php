@@ -1,7 +1,7 @@
-@extends('layouts.app', ['supportsLightTheme' => true, 'includeThemeStyles' => true])
+@extends('layouts.app', ['includeThemeStyles' => true])
 
 @section('title', 'Rádios e Áudio — Fluxo Streaming')
-@section('body_class', 'min-h-screen bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200 pb-28')
+@section('body_class', 'min-h-screen bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden pb-28')
 
 @section('content')
 @php
@@ -87,7 +87,7 @@
   <main class="px-4 md:px-14 py-8 space-y-8">
     <div>
       <h1 class="text-2xl md:text-3xl font-black tracking-tight">Emissoras de Rádio</h1>
-      <p class="text-sm text-[#5c574e] dark:text-gray-400 mt-1">
+      <p class="text-sm text-gray-400 mt-1">
         Ouça nossas rádios ao vivo ou explore os programas e podcasts sob demanda.
       </p>
     </div>
@@ -103,9 +103,9 @@
           $playerCover = $station->logo_src ?: ($station->cover_src ?? '');
           $stationColor = filled($station->accent_color) ? trim($station->accent_color) : null;
         @endphp
-        <article class="bg-[#faf8f3] dark:bg-[#141821] border border-[#e4dfd4] dark:border-white/10 rounded-xl overflow-hidden flex flex-col shadow-sm dark:shadow-md" @if($stationColor) style="border-color: {{ $stationColor }}66 !important;" @endif>
+        <article class="bg-[#141821] border border-white/10 rounded-xl overflow-hidden flex flex-col shadow-md" @if($stationColor) style="border-color: {{ $stationColor }}66 !important;" @endif>
           @if(!empty($station->cover_src))
-            <div class="w-full aspect-video bg-[#e5dfd2] dark:bg-zinc-900 overflow-hidden">
+            <div class="w-full aspect-video bg-zinc-900 overflow-hidden">
               <img src="{{ $station->cover_src }}" alt="{{ $station->name }}" class="w-full h-full object-cover">
             </div>
           @endif
@@ -115,12 +115,12 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 @if(!empty($station->logo_src))
                   <img src="{{ $station->logo_src }}" alt="Logo {{ $station->name }}"
-                       class="w-9 h-9 rounded-lg object-contain bg-[#efeae0] dark:bg-[#0f1117] border border-[#dfd9cc] dark:border-white/10 p-1 shrink-0">
+                       class="w-9 h-9 rounded-lg object-contain bg-[#0f1117] border border-white/10 p-1 shrink-0">
                 @endif
                 <h2 class="text-base font-bold truncate">{{ $station->name }}</h2>
               </div>
               @if($station->is_live_enabled && !empty($station->stream_url))
-                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/15 text-red-700 dark:text-red-400 shrink-0">
+                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/15 text-red-400 shrink-0">
                   AO VIVO
                 </span>
               @endif
@@ -128,15 +128,15 @@
 
             @if($currentProgram)
               @php $progPct = $currentProgram->progressPercent(); @endphp
-              <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 rounded-lg px-3 py-2">
+              <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-300 rounded-lg px-3 py-2">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <span>
                     <strong>{{ $currentProgram->program_name }}</strong>
                     @if(!empty($currentProgram->host_name))
-                      <span class="text-[#5c574e] dark:text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
+                      <span class="text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
                     @endif
                   </span>
-                  <span class="text-[11px] text-[#756f64] dark:text-gray-400 font-normal whitespace-nowrap">
+                  <span class="text-[11px] text-gray-400 font-normal whitespace-nowrap">
                     {{ substr((string) $currentProgram->start_time, 0, 5) }}–{{ substr((string) $currentProgram->end_time, 0, 5) }}
                   </span>
                 </div>
@@ -160,9 +160,9 @@
             @endif
 
             @if($nextProgram)
-              <div class="text-[11px] text-[#5c574e] dark:text-gray-400 flex items-baseline justify-between gap-2 px-2">
+              <div class="text-[11px] text-gray-400 flex items-baseline justify-between gap-2 px-2">
                 <span class="truncate">
-                  <strong class="text-[#756f64] dark:text-gray-300">A seguir:</strong>
+                  <strong class="text-gray-300">A seguir:</strong>
                   {{ $nextProgram->program_name }}
                 </span>
               </div>
@@ -188,7 +188,7 @@
                             <a href="{{ route('audio.show', $station->slug) }}"
                  title="Ver programação e detalhes da emissora"
                  aria-label="Ver página da emissora {{ $station->name }}"
-                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/20 text-[#24211c] dark:text-white text-lg font-bold leading-none transition shrink-0">
+                 class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white text-lg font-bold leading-none transition shrink-0">
                 +
               </a>
             </div>
@@ -197,27 +197,6 @@
       @endforeach
     </div>
   </main>
-
-  <script>
-    (function () {
-      const btn = document.getElementById('btn-toggle-theme');
-      const iconSun = document.getElementById('theme-icon-sun');
-      const iconMoon = document.getElementById('theme-icon-moon');
-      const sync = () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        iconSun?.classList.toggle('hidden', !isDark);
-        iconMoon?.classList.toggle('hidden', isDark);
-      };
-      sync();
-      btn?.addEventListener('click', () => {
-        const nextDark = !document.documentElement.classList.contains('dark');
-        document.documentElement.classList.toggle('dark', nextDark);
-        document.documentElement.classList.toggle('light', !nextDark);
-        try { localStorage.setItem('fluxo_theme', nextDark ? 'dark' : 'light'); } catch (e) {}
-        sync();
-      });
-    })();
-  </script>
 
   <script>
     document.querySelectorAll('.js-play-audio').forEach(function (btn) {
