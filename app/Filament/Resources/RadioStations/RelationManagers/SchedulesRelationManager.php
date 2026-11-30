@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\RadioStations\RelationManagers;
 
 use Filament\Actions\CreateAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
@@ -163,6 +165,12 @@ class SchedulesRelationManager extends RelationManager
             ->recordActions([
                 EditAction::make()->label('Editar'),
                 DeleteAction::make()->label('Excluir'),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->label('Excluir selecionados'),
+                ]),
             ]);
     }
 }

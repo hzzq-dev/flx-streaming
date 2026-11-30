@@ -47,6 +47,8 @@ class RadioStationsTable
                     ->sortable(),
             ])
             ->defaultSort('sort_order')
+            ->reorderable('sort_order')
+            ->defaultPaginationPageOption(50)
             ->recordActions([
                 EditAction::make()->label('Editar'),
             ]);

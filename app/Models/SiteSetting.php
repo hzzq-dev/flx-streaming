@@ -103,6 +103,10 @@ class SiteSetting extends Model
             'player_show_embed' => true,
             'player_show_ends_at' => true,
             'player_show_miniplayer' => true,
+            'radio_progress_enabled' => true,
+            'radio_progress_use_station_color' => false,
+            'radio_progress_color' => '#f59e0b',
+            'radio_progress_height' => '4',
         ];
     }
 

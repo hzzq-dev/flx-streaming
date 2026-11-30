@@ -121,6 +121,7 @@
       @foreach($stations as $station)
         @php
           $currentProgram = method_exists($station, 'currentProgram') ? $station->currentProgram() : null;
+          $nextProgram = method_exists($station, 'nextProgram') ? $station->nextProgram() : null;
           $liveTitle = $currentProgram
               ? ($currentProgram->program_name . ' — ' . $station->name)
               : ('Transmissão ao Vivo — ' . $station->name);
@@ -164,12 +165,31 @@
                     {{ substr((string) $currentProgram->start_time, 0, 5) }}–{{ substr((string) $currentProgram->end_time, 0, 5) }}
                   </span>
                 </div>
-                <div style="width: 100%; height: 4px; border-radius: 9999px; background: rgba(245, 158, 11, 0.22); overflow: hidden; margin-top: 6px;" aria-hidden="true">
-                  <div class="js-program-progress"
-                       data-start="{{ substr((string) $currentProgram->start_time, 0, 5) }}"
-                       data-end="{{ substr((string) $currentProgram->end_time, 0, 5) }}"
-                       style="width: {{ $progPct }}%; height: 100%; border-radius: 9999px; background: #f59e0b; transition: width 0.5s ease;"></div>
-                </div>
+                @php
+  $rpTheme = \App\Models\SiteSetting::current()->theme();
+  $rpEnabled = (bool) ($rpTheme['radio_progress_enabled'] ?? true);
+  $rpHeight = max(2, min(10, (int) ($rpTheme['radio_progress_height'] ?? 4)));
+  $rpColor = (!empty($rpTheme['radio_progress_use_station_color']) && !empty($station->accent_color))
+      ? trim((string) $station->accent_color)
+      : (filled($rpTheme['radio_progress_color'] ?? null) ? trim((string) $rpTheme['radio_progress_color']) : '#f59e0b');
+@endphp
+@if($rpEnabled)
+  <div style="width:100%; height:{{ $rpHeight }}px; border-radius:9999px; background:rgba(148,163,184,0.28); overflow:hidden; margin-top:6px;" aria-hidden="true">
+    <div class="js-program-progress"
+         data-start="{{ substr((string) $currentProgram->start_time, 0, 5) }}"
+         data-end="{{ substr((string) $currentProgram->end_time, 0, 5) }}"
+         style="width:{{ $progPct }}%; height:100%; border-radius:9999px; background:{{ $rpColor }}; transition:width 0.5s ease;"></div>
+  </div>
+@endif
+              </div>
+            @endif
+
+            @if($nextProgram)
+              <div class="text-[11px] text-[#5c574e] dark:text-gray-400 flex items-baseline justify-between gap-2 px-2">
+                <span class="truncate">
+                  <strong class="text-[#756f64] dark:text-gray-300">A seguir:</strong>
+                  {{ $nextProgram->program_name }}
+                </span>
               </div>
             @endif
 

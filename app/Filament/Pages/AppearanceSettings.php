@@ -388,6 +388,36 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                     ])
                     ->columns(3)
                     ->columnSpanFull(),
+
+                Section::make('Barra de Progresso das Rádios')
+                    ->description('Personalize a linha que indica o andamento do programa no ar nos cards e na página da emissora.')
+                    ->schema([
+                        Toggle::make('radio_progress_enabled')
+                            ->label('Exibir barra de progresso')
+                            ->default(true),
+
+                        Toggle::make('radio_progress_use_station_color')
+                            ->label('Usar a cor de destaque de cada rádio')
+                            ->helperText('Se a emissora não tiver cor definida, usa a cor padrão ao lado.')
+                            ->default(false),
+
+                        ColorPicker::make('radio_progress_color')
+                            ->label('Cor padrão da barra')
+                            ->default('#f59e0b'),
+
+                        Select::make('radio_progress_height')
+                            ->label('Espessura da barra')
+                            ->options([
+                                '2' => 'Ultra fina (2px)',
+                                '3' => 'Fina (3px)',
+                                '4' => 'Padrão (4px)',
+                                '6' => 'Grossa (6px)',
+                            ])
+                            ->default('4')
+                            ->native(false),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
             ]);
     }
 
