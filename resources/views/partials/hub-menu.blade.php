@@ -1,8 +1,8 @@
 @php
-    $hubSettings = $settings ?? \App\Models\SiteSetting::current();
-    $themeData = is_array($hubSettings->theme_settings ?? null)
-        ? $hubSettings->theme_settings
-        : (json_decode((string) ($hubSettings->theme_settings ?? '{}'), true) ?: []);
+    $hubSettings = ($settings ?? null) instanceof \App\Models\SiteSetting
+        ? $settings
+        : \App\Models\SiteSetting::current();
+    $themeData = $hubSettings->theme();
 
     $hub = $themeData['hub_menu'] ?? [];
     $hubEnabled = (bool) ($hub['enabled'] ?? false);

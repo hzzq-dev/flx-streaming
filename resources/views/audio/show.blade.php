@@ -1,16 +1,20 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+@extends('layouts.app', ['includeThemeStyles' => true])
+
+@section('title', $station->name . ' — ' . ($settings->site_name ?? 'Fluxo'))
+@section('body_class', '')
+
+@push('meta')
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $station->name }} — {{ $settings->site_name ?? 'Fluxo' }}</title>
-    @include('partials.tracking-head')
-    @if ($showAds && filled($settings->ads_head_code))
+@if ($showAds && filled($settings->ads_head_code))
         {!! $settings->ads_head_code !!}
     @endif
-        <script src="https://cdn.tailwindcss.com"></script>
+@endpush
+
+@push('head_scripts')
     <script>tailwind.config = { darkMode: 'class', corePlugins: { preflight: false } };</script>
+@endpush
+
+@push('styles')
 <style>
         * { box-sizing: border-box; }
         body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#0b0d12; color:#f3f4f6; padding-bottom:110px; }
@@ -58,10 +62,10 @@
         .flx-station-mini:hover { border-color:rgba(255,255,255,0.25); }
         .flx-station-mini img { width:48px; height:48px; border-radius:10px; object-fit:cover; background:#1f2430; flex-shrink:0; }
     </style>
-    @include('partials.theme-styles')
-</head>
-<body>
-    @php
+@endpush
+
+@section('content')
+@php
         $now = now();
         $todayDow = (int) $now->dayOfWeek;
         $currentHm = $now->format('H:i');
@@ -75,8 +79,6 @@
             6 => 'Sáb',
         ];
     @endphp
-
-    @include('partials.navbar', ['darkOnly' => true])
 
     {{-- CABEÇALHO DA EMISSORA (LARGURA TOTAL) --}}
     <section class="flx-hero-full">
@@ -339,8 +341,6 @@
         </div>
     </main>
 
-    @include('partials.audio-player-bar')
-
     <script>
         document.querySelectorAll('.js-play-audio').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -392,5 +392,4 @@
             }
         })();
     </script>
-</body>
-</html>
+@endsection

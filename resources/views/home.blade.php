@@ -1,37 +1,20 @@
-<!DOCTYPE html>
-<html lang="pt-BR" class="dark">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fluxo Streaming</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
+@extends('layouts.app', ['supportsLightTheme' => true, 'includeThemeStyles' => true, 'showAuthModal' => true])
 
-  <!-- Open Graph -->
+@section('title', 'Fluxo Streaming')
+@section('body_class', 'relative bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200')
+
+@push('meta')
+<!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Fluxo Streaming">
   <meta property="og:title" content="Fluxo Streaming">
   <meta property="og:description" content="Assista a filmes, séries e vídeos selecionados no Fluxo Streaming.">
   <meta property="og:url" content="{{ route('home') }}">
   <meta property="og:image" content="{{ asset('icons/icon-512.png') }}">
+@endpush
 
-  <script>
-    (function () {
-      try {
-        var savedTheme = localStorage.getItem('fluxo_theme');
-        var isLight = savedTheme === 'light';
-        document.documentElement.classList.toggle('dark', !isLight);
-        document.documentElement.classList.toggle('light', isLight);
-      } catch (e) {}
-    })();
-  </script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-    };
-  </script>
-  <style>
+@push('styles')
+<style>
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -72,21 +55,10 @@
       color: #36322b;
     }
   </style>
+@endpush
 
-  <!-- PWA -->
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta id="meta-theme-color" name="theme-color" content="#0a0a0c">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Fluxo">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  @include('partials.tracking-head')
-  @include('partials.theme-styles')
-</head>
-<body class="relative bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200">
-
-  @php
+@section('content')
+@php
     $userFavorites = [];
     $userWatchLater = [];
     $isVip = auth()->check() && auth()->user()->isVipActive();
@@ -206,9 +178,7 @@
 
   <!-- Navbar Superior -->
   @php
-    $hdrTheme = is_array($settings->theme_settings ?? null)
-        ? $settings->theme_settings
-        : (json_decode((string) ($settings->theme_settings ?? "{}"), true) ?: []);
+    $hdrTheme = $settings->theme();
     $hdrCfg = is_array($hdrTheme["header_menu"] ?? null) ? $hdrTheme["header_menu"] : [];
     $hdrUseCustom = (bool) ($hdrCfg["use_custom_items"] ?? false);
     $hdrCollapseMobile = (bool) ($hdrCfg["collapse_nav_on_mobile_scroll"] ?? true);
@@ -255,8 +225,6 @@
       }
     }
   </style>
-
-  @include('partials.navbar')
 
   <script>
     (function () {
@@ -1258,45 +1226,6 @@
   </script>
 
   <!-- Registro do PWA -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
-    }
-
-    (function () {
-      let deferredPrompt = null;
-      const installBtn = document.getElementById('btn-install-pwa');
-
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-        if (installBtn) {
-          installBtn.classList.remove('hidden');
-          installBtn.classList.add('inline-flex');
-        }
-      });
-
-      if (installBtn) {
-        installBtn.addEventListener('click', async () => {
-          if (!deferredPrompt) return;
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
-          deferredPrompt = null;
-          installBtn.classList.add('hidden');
-          installBtn.classList.remove('inline-flex');
-        });
-      }
-
-      window.addEventListener('appinstalled', () => {
-        if (installBtn) {
-          installBtn.classList.add('hidden');
-          installBtn.classList.remove('inline-flex');
-        }
-      });
-    })();
-  </script>
 
   <!-- Telemetria da Home -->
   <script>
@@ -1329,25 +1258,7 @@
     })();
   </script>
 
-  @include('partials.audio-player-bar')
-  <script>
-    document.querySelectorAll('.js-play-audio').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (typeof window.flxPlayAudio === 'function') {
-          window.flxPlayAudio({
-            kind: btn.dataset.kind,
-            id: Number(btn.dataset.id),
-            stationId: Number(btn.dataset.stationId),
-            stationName: btn.dataset.stationName,
-            title: btn.dataset.title,
-            audioUrl: btn.dataset.audioUrl,
-            cover: btn.dataset.cover,
-          });
-        }
-      });
-    });
-  </script>
-  @include('partials.auth-prompt-modal')
-
-</body>
-</html>
+  @push('scripts')
+    <script src="{{ asset('js/home-audio-triggers.js') }}?v={{ filemtime(public_path('js/home-audio-triggers.js')) }}" defer></script>
+  @endpush
+@endsection

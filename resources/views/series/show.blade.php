@@ -1,10 +1,9 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ $series->title }} — Fluxo Streaming</title>
-  @php
+@extends('layouts.app')
+
+@section('title', $series->title . ' — Fluxo Streaming')
+
+@push('meta')
+@php
     $heroImage = $series->backdrop_src ?: $series->poster_src ?: $firstEpisode?->backdrop_src;
     $ogDesc = \Illuminate\Support\Str::limit(strip_tags($series->description ?: "Assista a todos os episódios de {$series->title} no Fluxo Streaming."), 155);
     $seriesSchema = array_filter([
@@ -29,20 +28,10 @@
   @endif
 
   <script type="application/ld+json">{!! json_encode($seriesSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0a0a0c">
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
-  <script src="https://cdn.tailwindcss.com"></script>
-  @include('partials.tracking-head')
-</head>
-<body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen">
-
-  <!-- Navbar -->
-  @include('partials.navbar', ['darkOnly' => true])
-
-  <!-- Hero da Série -->
+@section('content')
+<!-- Hero da Série -->
   <section class="relative w-full min-h-[340px] md:min-h-[420px] flex items-end overflow-hidden border-b border-white/10">
     @if($heroImage)
       <img src="{{ $heroImage }}" alt="{{ $series->title }}"
@@ -158,6 +147,4 @@
       });
     })();
   </script>
-
-</body>
-</html>
+@endsection

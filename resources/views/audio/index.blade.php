@@ -1,31 +1,10 @@
-<!DOCTYPE html>
-<html lang="pt-BR" class="dark">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rádios e Áudio — Fluxo Streaming</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
-  <script>
-    (function () {
-      try {
-        var savedTheme = localStorage.getItem('fluxo_theme');
-        var isLight = savedTheme === 'light';
-        document.documentElement.classList.toggle('dark', !isLight);
-        document.documentElement.classList.toggle('light', isLight);
-      } catch (e) {}
-    })();
-  </script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: 'class' };
-  </script>
-  <meta name="theme-color" content="#0a0a0c">
-  @include('partials.tracking-head')
-  @include('partials.theme-styles')
-</head>
-<body class="min-h-screen bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200 pb-28">
-  @php
+@extends('layouts.app', ['supportsLightTheme' => true, 'includeThemeStyles' => true])
+
+@section('title', 'Rádios e Áudio — Fluxo Streaming')
+@section('body_class', 'min-h-screen bg-[#f4f1ea] text-[#24211c] dark:bg-[#0a0a0c] dark:text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden transition-colors duration-200 pb-28')
+
+@section('content')
+@php
     $isVip = auth()->check() && auth()->user()->isVipActive();
     $navCategories = isset($categories) && is_iterable($categories)
       ? $categories
@@ -34,9 +13,7 @@
 
   @php
     $audioSettings = $settings ?? \App\Models\SiteSetting::current();
-    $hdrTheme = is_array($audioSettings->theme_settings ?? null)
-        ? $audioSettings->theme_settings
-        : (json_decode((string) ($audioSettings->theme_settings ?? "{}"), true) ?: []);
+    $hdrTheme = $audioSettings->theme();
     $hdrCfg = is_array($hdrTheme["header_menu"] ?? null) ? $hdrTheme["header_menu"] : [];
     $hdrUseCustom = (bool) ($hdrCfg["use_custom_items"] ?? false);
     $hdrCollapseMobile = (bool) ($hdrCfg["collapse_nav_on_mobile_scroll"] ?? true);
@@ -61,8 +38,6 @@
       }
     }
   </style>
-
-  @include('partials.navbar')
 
   <script>
     (function () {
@@ -244,7 +219,6 @@
     })();
   </script>
 
-  @include('partials.audio-player-bar')
   <script>
     document.querySelectorAll('.js-play-audio').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -262,5 +236,4 @@
       });
     });
   </script>
-</body>
-</html>
+@endsection

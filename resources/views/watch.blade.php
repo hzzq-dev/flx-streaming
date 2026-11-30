@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ $video->title }} — Fluxo Streaming</title>
-  @php
+@extends('layouts.app', ['includeThemeStyles' => true, 'showAudioBar' => false, 'showAuthModal' => true])
+
+@section('title', $video->title . ' — Fluxo Streaming')
+@section('body_class', 'bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white')
+
+@push('meta')
+@php
     $ogImage = $video->backdrop_src ?: $video->poster_src;
     $ogDesc = \Illuminate\Support\Str::limit(strip_tags($video->description ?: 'Assista no Fluxo Streaming.'), 155);
   @endphp
@@ -39,10 +39,10 @@
     ]);
   @endphp
   <script type="application/ld+json">{!! json_encode($videoSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  @php
+@push('head_scripts')
+@php
     $isYoutube = $video->is_youtube;
     $youtubeId = $video->youtube_id;
     $isLive = (bool) $video->is_live;
@@ -93,10 +93,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fluxo">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+@endpush
 
-  @include('partials.tracking-head')
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
+@push('styles')
 <style id="flx-watch-row-fix">
   @media (min-width: 768px) {
     .flx-watch-main {
@@ -121,14 +120,10 @@
     }
   }
 </style>
-  @include('partials.theme-styles')
-</head>
-<body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white">
+@endpush
 
-  <!-- Barra Superior Compacta (56px) -->
-  @include('partials.navbar', ['darkOnly' => true])
-
-  <!-- Palco Principal: Ajustado à Área Visível do Monitor + Espaço Publicitário Responsivo -->
+@section('content')
+<!-- Palco Principal: Ajustado à Área Visível do Monitor + Espaço Publicitário Responsivo -->
   <section class="flx-watch-main w-full max-w-[1600px] mx-auto px-4 lg:px-6 py-4 flex flex-col gap-5">
 
     <!-- Coluna Esquerda: Player Fluido + Barra de Título e Ações -->
@@ -915,13 +910,6 @@
   @endif
 
   <!-- Registro do PWA -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
-    }
-  </script>
 
   <!-- Modal de Incorporação (Embed) -->
   <div id="embed-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1058,136 +1046,9 @@
   </button>
 </div>
 
-<script>
-  (function () {
-    const stage = document.getElementById("player-stage");
-    const miniControls = document.getElementById("flx-video-mini-controls");
-    const pipBtn = document.getElementById("flx-mini-pip-btn");
-    const closeMiniBtn = document.getElementById("flx-mini-close-btn");
-    const videoEl = document.getElementById("meu-player");
-
-    if (!stage || !miniControls) return;
-
-    let placeholder = null;
-    let docked = false;
-    let dismissedByUser = false;
-    let anchorTop = 0;
-
-    const ensurePlaceholder = () => {
-      if (!placeholder) {
-        placeholder = document.createElement("div");
-        placeholder.id = "flx-player-stage-placeholder";
-        placeholder.style.display = "none";
-        stage.parentNode.insertBefore(placeholder, stage);
-      }
-      const rect = stage.getBoundingClientRect();
-      if (rect.height > 40) {
-        placeholder.style.width = rect.width + "px";
-        placeholder.style.height = rect.height + "px";
-      }
-    };
-
-    const isPlayingVideo = () => {
-      if (videoEl && !videoEl.paused && !videoEl.ended) return true;
-      if (window.YT && typeof window.YT.get === "function") {
-        try {
-          const yt = window.YT.get("yt-player");
-          if (yt && typeof yt.getPlayerState === "function" && yt.getPlayerState() === 1) {
-            return true;
-          }
-        } catch (e) {}
-      }
-      return false;
-    };
-
-    const positionControls = () => {
-      const audioBar = document.getElementById("flx-audio-bar");
-      const audioVisible = audioBar && window.getComputedStyle(audioBar).display !== "none";
-      const bottomOffset = audioVisible ? 92 : 12;
-      const stageRect = stage.getBoundingClientRect();
-
-      stage.style.bottom = bottomOffset + "px";
-      miniControls.style.right = (window.innerWidth < 640 ? 16 : 20) + "px";
-      miniControls.style.bottom = (bottomOffset + stageRect.height - 24) + "px";
-    };
-
-    const dockStage = () => {
-      if (docked) {
-        positionControls();
-        return;
-      }
-      ensurePlaceholder();
-      const rect = stage.getBoundingClientRect();
-      anchorTop = rect.top + window.scrollY;
-      placeholder.style.width = rect.width + "px";
-      placeholder.style.height = rect.height + "px";
-      placeholder.style.display = "block";
-      stage.classList.add("flx-stage-docked");
-      miniControls.classList.remove("hidden");
-      docked = true;
-      positionControls();
-    };
-
-    const undockStage = () => {
-      if (!docked) return;
-      stage.classList.remove("flx-stage-docked");
-      stage.style.bottom = "";
-      miniControls.classList.add("hidden");
-      if (placeholder) {
-        placeholder.style.display = "none";
-      }
-      docked = false;
-    };
-
-    const updateState = () => {
-      if (dismissedByUser) {
-        undockStage();
-        return;
-      }
-
-      const scrollY = window.scrollY || window.pageYOffset || 0;
-      if (!docked) {
-        if (!isPlayingVideo()) return;
-        const rect = stage.getBoundingClientRect();
-        if (rect.bottom < 70) {
-          dockStage();
-        }
-      } else {
-        positionControls();
-        // Só retorna ao topo quando o usuário sobe de volta para a posição do player
-        if (scrollY <= Math.max(0, anchorTop - 60)) {
-          undockStage();
-        }
-      }
-    };
-
-    pipBtn?.addEventListener("click", async () => {
-      try {
-        if (videoEl && document.pictureInPictureEnabled && typeof videoEl.requestPictureInPicture === "function") {
-          if (document.pictureInPictureElement) {
-            await document.exitPictureInPicture();
-          } else {
-            await videoEl.requestPictureInPicture();
-          }
-        }
-      } catch (e) {}
-    });
-
-    closeMiniBtn?.addEventListener("click", () => {
-      dismissedByUser = true;
-      undockStage();
-    });
-
-    window.addEventListener("scroll", updateState, { passive: true });
-    window.addEventListener("resize", updateState, { passive: true });
-    setInterval(updateState, 700);
-  })();
-</script>
-@include('partials.auth-prompt-modal')
-
+@push('scripts')
+  <script src="{{ asset('js/watch-dock.js') }}?v={{ filemtime(public_path('js/watch-dock.js')) }}" defer></script>
+@endpush
 
   <!-- Mini-player flutuante ao rolar fora do player principal + Picture-in-Picture -->
-
-
-</body>
-</html>
+@endsection

@@ -1,21 +1,10 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Minha Conta — Fluxo Streaming</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+@extends('layouts.app')
 
-  <!-- PWA -->
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0a0a0c">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+@section('title', 'Minha Conta — Fluxo Streaming')
+@section('body_class', 'min-h-screen bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white')
 
-  @include('partials.tracking-head')
-</head>
-<body class="min-h-screen bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white">
-
-  @php
+@section('content')
+@php
     $activeTab = request('aba', 'ver-mais-tarde');
     if ($errors->hasAny(['current_password', 'password'])) {
         $activeTab = 'senha';
@@ -50,11 +39,7 @@
       ? preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', preg_replace('/\D/', '', $user->cpf))
       : 'Não informado';
   @endphp
-
-  <!-- Barra Superior -->
-  @include('partials.navbar', ['darkOnly' => true])
-
-  <main class="max-w-6xl mx-auto px-4 lg:px-8 py-8 space-y-6">
+<main class="max-w-6xl mx-auto px-4 lg:px-8 py-8 space-y-6">
 
     <!-- Cabeçalho do Perfil -->
     <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#141418] border border-white/10 rounded-2xl p-6">
@@ -807,6 +792,4 @@
       toggleBrazil(true);
     })();
   </script>
-
-</body>
-</html>
+@endsection

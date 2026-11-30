@@ -1,9 +1,9 @@
 @php
   $navDarkOnly = (bool) ($darkOnly ?? false);
-  $navSettings = $settings ?? \App\Models\SiteSetting::query()->first();
-  $hdrTheme = is_array($navSettings->theme_settings ?? null)
-      ? $navSettings->theme_settings
-      : (json_decode((string) ($navSettings->theme_settings ?? '{}'), true) ?: []);
+  $navSettings = ($settings ?? null) instanceof \App\Models\SiteSetting
+      ? $settings
+      : \App\Models\SiteSetting::current();
+  $hdrTheme = $navSettings->theme();
   $hdrCfg = is_array($hdrTheme['header_menu'] ?? null) ? $hdrTheme['header_menu'] : [];
   $hdrUseCustom = (bool) ($hdrCfg['use_custom_items'] ?? false);
   $hdrCollapseMobile = (bool) ($hdrCfg['collapse_nav_on_mobile_scroll'] ?? true);

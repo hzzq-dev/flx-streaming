@@ -1,23 +1,9 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ $query !== '' ? "Busca: {$query} — Fluxo Streaming" : 'Buscar — Fluxo Streaming' }}</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
-  @include('partials.tracking-head')
-</head>
-<body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen flex flex-col">
+@extends('layouts.app', ['showHubMenu' => true])
 
-  <!-- Navbar -->
-  @include('partials.navbar', ['darkOnly' => true])
-@include('partials.hub-menu')
+@section('title', $query !== '' ? "Busca: {$query} — Fluxo Streaming" : 'Buscar — Fluxo Streaming')
+@section('body_class', 'bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen flex flex-col')
+
+@section('content')
 
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 md:px-10 py-8 space-y-6">
     <!-- Formulário de Busca -->
@@ -110,6 +96,4 @@
       </div>
     @endif
   </main>
-
-</body>
-</html>
+@endsection

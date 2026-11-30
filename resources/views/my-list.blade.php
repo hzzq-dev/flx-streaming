@@ -1,23 +1,11 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Minha Lista — Fluxo Streaming</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0a0a0c">
-  <script src="https://cdn.tailwindcss.com"></script>
-  @include('partials.tracking-head')
-</head>
-<body class="bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen">
+@extends('layouts.app')
 
+@section('title', 'Minha Lista — Fluxo Streaming')
+
+@section('content')
   @php
     $isVip = auth()->check() && auth()->user()->isVipActive();
   @endphp
-
-  @include('partials.navbar', ['darkOnly' => true])
 
   <main class="max-w-[1400px] mx-auto px-4 md:px-10 py-8 space-y-12">
     <section>
@@ -82,14 +70,4 @@
       @endif
     </section>
   </main>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      });
-    }
-  </script>
-
-</body>
-</html>
+@endsection
