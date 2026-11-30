@@ -13,6 +13,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -144,294 +146,306 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Ativação e Presets Prontos')
-                    ->schema([
-                        Toggle::make('enabled')
-                            ->label('Ativar personalização visual no site')
-                            ->helperText('Desative a qualquer momento para voltar ao tema padrão do Fluxo.'),
+                Tabs::make('PersonalizacaoTabs')
+                    ->tabs([
+                        Tab::make('Geral e Cores')
+                            ->schema([
+                                Section::make('Ativação e Presets Prontos')
+                                    ->schema([
+                                        Toggle::make('enabled')
+                                            ->label('Ativar personalização visual no site')
+                                            ->helperText('Desative a qualquer momento para voltar ao tema padrão do Fluxo.'),
 
-                        Select::make('preset')
-                            ->label('Aplicar tema pronto (Preset)')
-                            ->options(fn (): array => self::presetOptions())
-                            ->default('custom')
-                            ->live()
-                            ->afterStateUpdated(function (?string $state, callable $set): void {
-                                if (! $state) {
-                                    return;
-                                }
+                                        Select::make('preset')
+                                            ->label('Aplicar tema pronto (Preset)')
+                                            ->options(fn (): array => self::presetOptions())
+                                            ->default('custom')
+                                            ->live()
+                                            ->afterStateUpdated(function (?string $state, callable $set): void {
+                                                if (! $state) {
+                                                    return;
+                                                }
 
-                                $presets = self::presets();
-                                if (isset($presets[$state])) {
-                                    $set('enabled', true);
-                                    foreach ($presets[$state] as $key => $value) {
-                                        $set($key, $value);
-                                    }
+                                                $presets = self::presets();
+                                                if (isset($presets[$state])) {
+                                                    $set('enabled', true);
+                                                    foreach ($presets[$state] as $key => $value) {
+                                                        $set($key, $value);
+                                                    }
 
-                                    return;
-                                }
+                                                    return;
+                                                }
 
-                                $saved = self::savedPresets();
-                                if (isset($saved[$state]['values']) && is_array($saved[$state]['values'])) {
-                                    $restored = array_merge(
-                                        SiteSetting::defaultTheme(),
-                                        $saved[$state]['values'],
-                                        ['preset' => $state],
-                                    );
-                                    $this->form->fill($restored);
-                                }
-                            })
-                            ->native(false)
-                            ->helperText('Escolha um preset pronto ou um dos seus presets salvos para preencher os campos abaixo. Clique em Salvar Personalização para aplicar no site.'),
+                                                $saved = self::savedPresets();
+                                                if (isset($saved[$state]['values']) && is_array($saved[$state]['values'])) {
+                                                    $restored = array_merge(
+                                                        SiteSetting::defaultTheme(),
+                                                        $saved[$state]['values'],
+                                                        ['preset' => $state],
+                                                    );
+                                                    $this->form->fill($restored);
+                                                }
+                                            })
+                                            ->native(false)
+                                            ->helperText('Escolha um preset pronto ou um dos seus presets salvos para preencher os campos abaixo. Clique em Salvar Personalização para aplicar no site.'),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+
+                                Section::make('Cores Gerais e Bordas')
+                                    ->schema([
+                                        ColorPicker::make('bg_color')
+                                            ->label('Fundo da página'),
+
+                                        ColorPicker::make('surface_color')
+                                            ->label('Fundo dos cards / superfícies'),
+
+                                        ColorPicker::make('accent_color')
+                                            ->label('Cor de destaque (botões / selos)'),
+
+                                        ColorPicker::make('text_color')
+                                            ->label('Cor principal das letras'),
+
+                                        ColorPicker::make('muted_text_color')
+                                            ->label('Cor de textos secundários'),
+
+                                        ColorPicker::make('border_color')
+                                            ->label('Cor das bordas'),
+
+                                        TextInput::make('border_opacity')
+                                            ->label('Opacidade das bordas (0 a 100%)')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->suffix('%'),
+                                    ])
+                                    ->columns(3)
+                                    ->columnSpanFull(),
+
+                                Section::make('Menu Superior (Navbar)')
+                                    ->schema([
+                                        ColorPicker::make('nav_bg_color')
+                                            ->label('Cor de fundo do menu'),
+
+                                        TextInput::make('nav_opacity')
+                                            ->label('Opacidade do menu (0 a 100%)')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->suffix('%'),
+
+                                        ColorPicker::make('nav_text_color')
+                                            ->label('Cor das letras do menu'),
+
+                                        Select::make('nav_style')
+                                            ->label('Formato dos itens do menu')
+                                            ->options([
+                                                'pill' => 'Pílula (Arredondado)',
+                                                'square' => 'Retangular (Canto reto)',
+                                                'underline' => 'Sublinhado minimalista',
+                                                'minimal' => 'Texto limpo (sem fundo)',
+                                            ])
+                                            ->native(false),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+                            ]),
+
+                        Tab::make('Visual e Cards')
+                            ->schema([
+                                Section::make('Tipografia e Efeitos nos Cards')
+                                    ->schema([
+                                        Select::make('font_family')
+                                            ->label('Fonte principal do site')
+                                            ->options([
+                                                'system' => 'Padrão do sistema (mais leve)',
+                                                'Inter' => 'Inter (Moderna / Clean)',
+                                                'Outfit' => 'Outfit (Streaming / Geométrica)',
+                                                'Plus Jakarta Sans' => 'Plus Jakarta Sans (Editorial / Tech)',
+                                                'Poppins' => 'Poppins (Arredondada)',
+                                                'Montserrat' => 'Montserrat (Forte / Destaque)',
+                                                'Space Grotesk' => 'Space Grotesk (Moderna / Bold)',
+                                            ])
+                                            ->native(false),
+
+                                        Select::make('card_hover_scale')
+                                            ->label('Efeito ao passar o mouse nos cards')
+                                            ->options([
+                                                'none' => 'Sem zoom',
+                                                'subtle' => 'Zoom sutil (1.03x)',
+                                                'strong' => 'Zoom destaque (1.06x)',
+                                            ])
+                                            ->native(false),
+
+                                        Select::make('card_shadow')
+                                            ->label('Sombra dos cards')
+                                            ->options([
+                                                'none' => 'Sem sombra',
+                                                'soft' => 'Sombra suave',
+                                                'strong' => 'Sombra profunda',
+                                            ])
+                                            ->native(false),
+
+                                        Select::make('hero_shadow')
+                                            ->label('Sombra dos destaques')
+                                            ->options([
+                                                'none' => 'Sem sombra',
+                                                'soft' => 'Sombra suave',
+                                                'medium' => 'Sombra média',
+                                                'strong' => 'Sombra forte (padrão)',
+                                            ])
+                                            ->native(false),
+                                    ])
+                                    ->columns(3)
+                                    ->columnSpanFull(),
+
+                                Section::make('Trilhas, Cantos e Transparência (Vidro)')
+                                    ->schema([
+                                        Select::make('card_radius')
+                                            ->label('Arredondamento dos cantos (cards e blocos)')
+                                            ->options([
+                                                '0' => 'Reto (0px)',
+                                                '6' => 'Sutil (6px)',
+                                                '8' => 'Moderado (8px)',
+                                                '12' => 'Arredondado (12px)',
+                                                '16' => 'Suave (16px)',
+                                                '20' => 'Bem arredondado (20px)',
+                                            ])
+                                            ->native(false),
+
+                                        ColorPicker::make('rail_bg_color')
+                                            ->label('Cor de fundo das trilhas'),
+
+                                        TextInput::make('rail_opacity')
+                                            ->label('Opacidade do fundo das trilhas (0 = transparente)')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->suffix('%'),
+
+                                        ColorPicker::make('glass_color')
+                                            ->label('Cor da transparência (cards / player)'),
+
+                                        TextInput::make('glass_opacity')
+                                            ->label('Intensidade da transparência (0 a 100%)')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(100)
+                                            ->suffix('%'),
+
+                                        TextInput::make('glass_blur')
+                                            ->label('Desfoque / Blur do vidro (px)')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(30)
+                                            ->suffix('px'),
+                                    ])
+                                    ->columns(3)
+                                    ->columnSpanFull(),
+
+                                Section::make('Identidade e Logo (Cabeçalho)')
+                                    ->description('Envie um logo em imagem (PNG/SVG/WebP) ou personalize o texto exibido no topo do site.')
+                                    ->schema([
+                                        FileUpload::make('brand_logo')
+                                            ->label('Logo em imagem (opcional)')
+                                            ->image()
+                                            ->disk('public')
+                                            ->directory('branding')
+                                            ->helperText('Se preenchido, substitui o texto FLUXO no cabeçalho.')
+                                            ->nullable(),
+
+                                        TextInput::make('brand_text')
+                                            ->label('Texto da marca (quando sem imagem)')
+                                            ->default('FLUXO')
+                                            ->maxLength(40),
+
+                                        TextInput::make('brand_logo_height')
+                                            ->label('Altura do logo (px)')
+                                            ->numeric()
+                                            ->minValue(20)
+                                            ->maxValue(80)
+                                            ->default(32)
+                                            ->suffix('px'),
+                                    ])
+                                    ->columns(3)
+                                    ->columnSpanFull(),
+                            ]),
+
+                        Tab::make('Players e Rádios')
+                            ->schema([
+                                Section::make('Controles do Player de Vídeo')
+                                    ->description('Escolha quais recursos extras aparecem na página de reprodução de vídeo.')
+                                    ->schema([
+                                        Toggle::make('player_show_share')
+                                            ->label('Mostrar botão Compartilhar')
+                                            ->default(true),
+
+                                        Toggle::make('player_show_embed')
+                                            ->label('Mostrar botão Incorporar (Embed)')
+                                            ->default(true),
+
+                                        Toggle::make('player_show_ends_at')
+                                            ->label('Mostrar aviso "Termina às..."')
+                                            ->default(true),
+
+                                        Toggle::make('player_show_miniplayer')
+                                            ->label('Ativar mini-player flutuante')
+                                            ->default(true),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+
+                                Section::make('Botão Player de Rádios')
+                                    ->schema([
+                                        ColorPicker::make('radio_btn_bg_color')
+                                            ->label('Cor de fundo do botão'),
+
+                                        ColorPicker::make('radio_btn_text_color')
+                                            ->label('Cor do texto / ícone'),
+
+                                        TextInput::make('radio_btn_icon')
+                                            ->label('Ícone do botão')
+                                            ->placeholder('Ex: ▶ 🎙️ 📻 🔊 🎧')
+                                            ->helperText('Substitui o ▶ no botão Ouvir Ao Vivo.')
+                                            ->maxLength(16),
+                                    ])
+                                    ->columns(3)
+                                    ->columnSpanFull(),
+
+                                Section::make('Barra de Progresso das Rádios')
+                                    ->description('Personalize a linha que indica o andamento do programa no ar nos cards e na página da emissora.')
+                                    ->schema([
+                                        Toggle::make('radio_progress_enabled')
+                                            ->label('Exibir barra de progresso')
+                                            ->default(true),
+
+                                        Toggle::make('radio_progress_use_station_color')
+                                            ->label('Usar a cor de destaque de cada rádio')
+                                            ->helperText('Se a emissora não tiver cor definida, usa a cor padrão ao lado.')
+                                            ->default(false),
+
+                                        ColorPicker::make('radio_progress_color')
+                                            ->label('Cor padrão da barra')
+                                            ->default('#f59e0b'),
+
+                                        Select::make('radio_progress_height')
+                                            ->label('Espessura da barra')
+                                            ->options([
+                                                '2' => 'Ultra fina (2px)',
+                                                '3' => 'Fina (3px)',
+                                                '4' => 'Padrão (4px)',
+                                                '6' => 'Grossa (6px)',
+                                            ])
+                                            ->default('4')
+                                            ->native(false),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+                            ]),
                     ])
-                    ->columns(2)
-                    ->columnSpanFull(),
-
-                Section::make('Cores Gerais e Bordas')
-                    ->schema([
-                        ColorPicker::make('bg_color')
-                            ->label('Fundo da página'),
-
-                        ColorPicker::make('surface_color')
-                            ->label('Fundo dos cards / superfícies'),
-
-                        ColorPicker::make('accent_color')
-                            ->label('Cor de destaque (botões / selos)'),
-
-                        ColorPicker::make('text_color')
-                            ->label('Cor principal das letras'),
-
-                        ColorPicker::make('muted_text_color')
-                            ->label('Cor de textos secundários'),
-
-                        ColorPicker::make('border_color')
-                            ->label('Cor das bordas'),
-
-                        TextInput::make('border_opacity')
-                            ->label('Opacidade das bordas (0 a 100%)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->suffix('%'),
-                    ])
-                    ->columns(3)
-                    ->columnSpanFull(),
-
-                Section::make('Tipografia e Efeitos nos Cards')
-                    ->schema([
-                        Select::make('font_family')
-                            ->label('Fonte principal do site')
-                            ->options([
-                                'system' => 'Padrão do sistema (mais leve)',
-                                'Inter' => 'Inter (Moderna / Clean)',
-                                'Outfit' => 'Outfit (Streaming / Geométrica)',
-                                'Plus Jakarta Sans' => 'Plus Jakarta Sans (Editorial / Tech)',
-                                'Poppins' => 'Poppins (Arredondada)',
-                                'Montserrat' => 'Montserrat (Forte / Destaque)',
-                                'Space Grotesk' => 'Space Grotesk (Moderna / Bold)',
-                            ])
-                            ->native(false),
-
-                        Select::make('card_hover_scale')
-                            ->label('Efeito ao passar o mouse nos cards')
-                            ->options([
-                                'none' => 'Sem zoom',
-                                'subtle' => 'Zoom sutil (1.03x)',
-                                'strong' => 'Zoom destaque (1.06x)',
-                            ])
-                            ->native(false),
-
-                        Select::make('card_shadow')
-                            ->label('Sombra dos cards')
-                            ->options([
-                                'none' => 'Sem sombra',
-                                'soft' => 'Sombra suave',
-                                'strong' => 'Sombra profunda',
-                            ])
-                            ->native(false),
-
-                        Select::make('hero_shadow')
-                            ->label('Sombra dos destaques')
-                            ->options([
-                                'none' => 'Sem sombra',
-                                'soft' => 'Sombra suave',
-                                'medium' => 'Sombra média',
-                                'strong' => 'Sombra forte (padrão)',
-                            ])
-                            ->native(false),
-                    ])
-                    ->columns(3)
-                    ->columnSpanFull(),
-
-                Section::make('Menu Superior (Navbar)')
-                    ->schema([
-                        ColorPicker::make('nav_bg_color')
-                            ->label('Cor de fundo do menu'),
-
-                        TextInput::make('nav_opacity')
-                            ->label('Opacidade do menu (0 a 100%)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->suffix('%'),
-
-                        ColorPicker::make('nav_text_color')
-                            ->label('Cor das letras do menu'),
-
-                        Select::make('nav_style')
-                            ->label('Formato dos itens do menu')
-                            ->options([
-                                'pill' => 'Pílula (Arredondado)',
-                                'square' => 'Retangular (Canto reto)',
-                                'underline' => 'Sublinhado minimalista',
-                                'minimal' => 'Texto limpo (sem fundo)',
-                            ])
-                            ->native(false),
-                    ])
-                    ->columns(2)
-                    ->columnSpanFull(),
-
-                Section::make('Trilhas, Cantos e Transparência (Vidro)')
-                    ->schema([
-                        Select::make('card_radius')
-                            ->label('Arredondamento dos cantos (cards e blocos)')
-                            ->options([
-                                '0' => 'Reto (0px)',
-                                '6' => 'Sutil (6px)',
-                                '8' => 'Moderado (8px)',
-                                '12' => 'Arredondado (12px)',
-                                '16' => 'Suave (16px)',
-                                '20' => 'Bem arredondado (20px)',
-                            ])
-                            ->native(false),
-
-                        ColorPicker::make('rail_bg_color')
-                            ->label('Cor de fundo das trilhas'),
-
-                        TextInput::make('rail_opacity')
-                            ->label('Opacidade do fundo das trilhas (0 = transparente)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->suffix('%'),
-
-                        ColorPicker::make('glass_color')
-                            ->label('Cor da transparência (cards / player)'),
-
-                        TextInput::make('glass_opacity')
-                            ->label('Intensidade da transparência (0 a 100%)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->suffix('%'),
-
-                        TextInput::make('glass_blur')
-                            ->label('Desfoque / Blur do vidro (px)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(30)
-                            ->suffix('px'),
-                    ])
-                    ->columns(3)
-                    ->columnSpanFull(),
-
-                Section::make('Identidade e Logo (Cabeçalho)')
-                    ->description('Envie um logo em imagem (PNG/SVG/WebP) ou personalize o texto exibido no topo do site.')
-                    ->schema([
-                        FileUpload::make('brand_logo')
-                            ->label('Logo em imagem (opcional)')
-                            ->image()
-                            ->disk('public')
-                            ->directory('branding')
-                            ->helperText('Se preenchido, substitui o texto FLUXO no cabeçalho.')
-                            ->nullable(),
-
-                        TextInput::make('brand_text')
-                            ->label('Texto da marca (quando sem imagem)')
-                            ->default('FLUXO')
-                            ->maxLength(40),
-
-                        TextInput::make('brand_logo_height')
-                            ->label('Altura do logo (px)')
-                            ->numeric()
-                            ->minValue(20)
-                            ->maxValue(80)
-                            ->default(32)
-                            ->suffix('px'),
-                    ])
-                    ->columns(3)
-                    ->columnSpanFull(),
-
-                Section::make('Controles do Player de Vídeo')
-                    ->description('Escolha quais recursos extras aparecem na página de reprodução de vídeo.')
-                    ->schema([
-                        Toggle::make('player_show_share')
-                            ->label('Mostrar botão Compartilhar')
-                            ->default(true),
-
-                        Toggle::make('player_show_embed')
-                            ->label('Mostrar botão Incorporar (Embed)')
-                            ->default(true),
-
-                        Toggle::make('player_show_ends_at')
-                            ->label('Mostrar aviso "Termina às..."')
-                            ->default(true),
-
-                        Toggle::make('player_show_miniplayer')
-                            ->label('Ativar mini-player flutuante')
-                            ->default(true),
-                    ])
-                    ->columns(2)
-                    ->columnSpanFull(),
-
-                Section::make('Botão Player de Rádios')
-                    ->schema([
-                        ColorPicker::make('radio_btn_bg_color')
-                            ->label('Cor de fundo do botão'),
-
-                        ColorPicker::make('radio_btn_text_color')
-                            ->label('Cor do texto / ícone'),
-
-                        TextInput::make('radio_btn_icon')
-                            ->label('Ícone do botão')
-                            ->placeholder('Ex: ▶ 🎙️ 📻 🔊 🎧')
-                            ->helperText('Substitui o ▶ no botão Ouvir Ao Vivo.')
-                            ->maxLength(16),
-                    ])
-                    ->columns(3)
-                    ->columnSpanFull(),
-
-                Section::make('Barra de Progresso das Rádios')
-                    ->description('Personalize a linha que indica o andamento do programa no ar nos cards e na página da emissora.')
-                    ->schema([
-                        Toggle::make('radio_progress_enabled')
-                            ->label('Exibir barra de progresso')
-                            ->default(true),
-
-                        Toggle::make('radio_progress_use_station_color')
-                            ->label('Usar a cor de destaque de cada rádio')
-                            ->helperText('Se a emissora não tiver cor definida, usa a cor padrão ao lado.')
-                            ->default(false),
-
-                        ColorPicker::make('radio_progress_color')
-                            ->label('Cor padrão da barra')
-                            ->default('#f59e0b'),
-
-                        Select::make('radio_progress_height')
-                            ->label('Espessura da barra')
-                            ->options([
-                                '2' => 'Ultra fina (2px)',
-                                '3' => 'Fina (3px)',
-                                '4' => 'Padrão (4px)',
-                                '6' => 'Grossa (6px)',
-                            ])
-                            ->default('4')
-                            ->native(false),
-                    ])
-                    ->columns(2)
                     ->columnSpanFull(),
             ]);
     }
-
     public static function savedPresets(): array
     {
         $raw = SiteSetting::current()->theme_settings;
