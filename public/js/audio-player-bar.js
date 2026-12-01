@@ -55,7 +55,7 @@
             return;
         }
 
-        postJson('(window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.audioHeartbeatUrl) || ''', {
+        postJson(((window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.audioHeartbeatUrl) || ''), {
             station_id: activeStationId,
             listener_key: getListenerKey(),
         });
@@ -273,7 +273,7 @@
             startHeartbeatLoop();
         }
 
-        postJson('(window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.trackPlayUrl) || ''', {
+        postJson(((window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.trackPlayUrl) || ''), {
             kind: track.kind,
             id: track.id,
         });
@@ -333,7 +333,7 @@
         });
 
         try {
-            const res = await fetch('(window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.prerollUrl) || ''?' + params.toString(), {
+            const res = await fetch(((window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.prerollUrl) || '') + '?' + params.toString(), {
                 headers: { 'Accept': 'application/json' },
             });
             const data = await res.json();
