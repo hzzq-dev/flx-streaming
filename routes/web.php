@@ -125,3 +125,5 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::view('/privacidade', 'privacy')->name('privacy');
+
+Route::post('/csp-report', \App\Http\Controllers\CspReportController::class)->middleware('throttle:30,1')->name('csp.report');

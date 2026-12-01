@@ -42,6 +42,7 @@ class SecurityHeaders
             "base-uri 'self'",
             "form-action 'self'",
             $frameAncestors,
+            "report-uri /csp-report",
         ]);
 
         $response->headers->set('Content-Security-Policy-Report-Only', $csp);
