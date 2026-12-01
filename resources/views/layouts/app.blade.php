@@ -3,6 +3,7 @@
   $showNavbar = (bool) ($showNavbar ?? true);
   $showHubMenu = (bool) ($showHubMenu ?? false);
   $showAudioBar = (bool) ($showAudioBar ?? true);
+  $showFooter = (bool) ($showFooter ?? true);
   $showAuthModal = (bool) ($showAuthModal ?? false);
   $registerSw = (bool) ($registerSw ?? true);
 @endphp
@@ -54,6 +55,10 @@
   @endif
 
   @yield('content')
+
+  @if($showFooter)
+    @include('partials.footer')
+  @endif
 
   @if($showAudioBar)
     @include('partials.audio-player-bar')
