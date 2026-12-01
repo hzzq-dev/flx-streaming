@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verificação em Duas Etapas — Fluxo Streaming</title>
   <link rel="icon" type="image/png" href="/favicon.png">
-  <script src="https://cdn.tailwindcss.com"></script>
+  @if (file_exists(public_path('build/manifest.json')))
+    @vite(['resources/css/app.css'])
+  @else
+    @php
+      report(new \RuntimeException('Vite manifest not found at public/build/manifest.json'));
+    @endphp
+  @endif
 </head>
 <body class="bg-[#0a0a0c] text-white antialiased min-h-screen flex items-center justify-center p-4">
 

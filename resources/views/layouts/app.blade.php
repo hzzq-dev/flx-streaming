@@ -28,8 +28,9 @@
   @if (file_exists(public_path('build/manifest.json')))
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   @else
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config = { darkMode: 'class' };</script>
+    @php
+      report(new \RuntimeException('Vite manifest not found at public/build/manifest.json'));
+    @endphp
   @endif
 
   <style>

@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verificar E-mail — Fluxo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  @if (file_exists(public_path('build/manifest.json')))
+    @vite(['resources/css/app.css'])
+  @else
+    @php
+      report(new \RuntimeException('Vite manifest not found at public/build/manifest.json'));
+    @endphp
+  @endif
 </head>
 <body class="bg-[#0a0a0c] text-white min-h-screen flex items-center justify-center p-4">
   <div class="w-full max-w-md bg-[#141821] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl text-center">

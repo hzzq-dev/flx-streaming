@@ -10,9 +10,6 @@
     @endif
 @endpush
 
-@push('head_scripts')
-    <script>tailwind.config = { darkMode: 'class', corePlugins: { preflight: false } };</script>
-@endpush
 
 @push('styles')
 <style>
