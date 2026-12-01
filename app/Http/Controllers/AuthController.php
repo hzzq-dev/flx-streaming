@@ -240,6 +240,8 @@ class AuthController
         Auth::login($user);
         $request->session()->regenerate();
 
+        try { event(new \Illuminate\Auth\Events\Registered($user)); } catch (\Throwable) {}
+
         return redirect()->route('home');
     }
 

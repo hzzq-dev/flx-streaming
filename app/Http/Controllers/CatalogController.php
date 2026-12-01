@@ -294,9 +294,14 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         return view('watch', compact('settings', 'video', 'related', 'activePolls', 'videoLists', 'resumeSeconds', 'seriesEpisodes', 'nextEpisode'));
     }
 
-    public function embed(Video $video)
+    public function embed(Request $request, Video $video)
     {
         abort_unless($video->isAvailableNow(), 404);
+
+        $user = $request->user();
+        if ($user && $user->isMinor() && ! $video->isAllowedForMinors()) {
+            abort(403, 'Conteúdo não disponível para menores de 18 anos.');
+        }
 
         $settings = SiteSetting::current();
 
