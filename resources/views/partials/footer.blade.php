@@ -16,13 +16,13 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pb-20">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
       <div class="space-y-3">
-        <a href="{{ url('/') }}" class="inline-flex items-center gap-2 text-white font-black tracking-wider text-lg">
+        <div class="inline-flex items-center gap-2">
           @if(View::exists('partials.brand-logo'))
             @include('partials.brand-logo')
           @else
-            <span class="text-red-500">FLUXO</span>
+            <a href="{{ url('/') }}" class="text-red-500 font-black tracking-wider text-lg">FLUXO</a>
           @endif
-        </a>
+        </div>
 
         @if(filled($footer['description'] ?? null))
           <p class="text-xs sm:text-sm text-gray-500 max-w-md">

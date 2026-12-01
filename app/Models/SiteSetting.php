@@ -154,6 +154,7 @@ class SiteSetting extends Model
                 ['label' => 'Início', 'url' => '/', 'new_tab' => false],
                 ['label' => 'Rádios', 'url' => '/radios', 'new_tab' => false],
                 ['label' => 'Buscar', 'url' => '/buscar', 'new_tab' => false],
+                ['label' => 'Política de Privacidade', 'url' => '/privacidade', 'new_tab' => false],
             ],
             'social_instagram' => null,
             'social_youtube' => null,

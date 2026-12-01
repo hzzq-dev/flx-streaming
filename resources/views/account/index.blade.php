@@ -378,9 +378,18 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-gray-400 mb-1.5">CPF (não editável)</label>
-              <input type="text" value="{{ $formattedCpf }}" disabled
-                     class="w-full bg-zinc-900/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed">
+              @if(filled($user->cpf))
+                <label class="block text-xs font-semibold text-gray-400 mb-1.5">CPF (não editável)</label>
+                <input type="text" value="{{ $formattedCpf }}" disabled
+                       class="w-full bg-zinc-900/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-gray-400 cursor-not-allowed">
+              @else
+                <label for="cpf" class="block text-xs font-semibold text-gray-300 mb-1.5">
+                  CPF <span class="text-gray-500 font-normal">(opcional — travado após salvar)</span>
+                </label>
+                <input id="cpf" name="cpf" type="text" inputmode="numeric" maxlength="14"
+                       placeholder="000.000.000-00" value="{{ old('cpf') }}"
+                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
+              @endif
             </div>
           </div>
 
@@ -403,8 +412,9 @@
               <label for="country" class="block text-xs font-semibold text-gray-300 mb-1.5">País <span class="text-gray-500 font-normal">(opcional)</span></label>
               <select id="country" name="country"
                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
+                <option value="">Prefiro não informar</option>
                 @foreach($countries as $country)
-                  <option value="{{ $country }}" @selected(old('country', $user->country ?: 'Brasil') === $country)>{{ $country }}</option>
+                  <option value="{{ $country }}" @selected(old('country', $user->country) === $country)>{{ $country }}</option>
                 @endforeach
               </select>
             </div>
@@ -723,6 +733,18 @@
       const stateEl = document.getElementById('state');
       const cityWrapper = document.getElementById('city-wrapper');
       const cityEl = document.getElementById('city');
+      const cpfEl = document.getElementById('cpf');
+      if (cpfEl) {
+        const formatCpf = (val) => {
+          const d = val.replace(/\D/g, '').slice(0, 11);
+          return d
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        };
+        cpfEl.value = formatCpf(cpfEl.value);
+        cpfEl.addEventListener('input', () => { cpfEl.value = formatCpf(cpfEl.value); });
+      }
       const phoneEl = document.getElementById('phone');
       const savedCity = @json(old('city', $user->city ?? ''));
 

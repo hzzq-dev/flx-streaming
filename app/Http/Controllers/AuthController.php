@@ -251,7 +251,7 @@ class AuthController
         return redirect()->route('login');
     }
 
-    private static function isValidCpf(string $cpf): bool
+    public static function isValidCpf(string $cpf): bool
     {
         if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/',$cpf)) {
             return false;

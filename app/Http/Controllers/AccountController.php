@@ -271,6 +271,7 @@ class AccountController
         $user = $request->user();
 
         $request->merge([
+            'cpf' => (preg_replace('/\D/', '', (string) $request->input('cpf')) ?: null),
             'phone' => (trim((string) $request->input('phone')) ?: null),
             'country' => (trim((string) $request->input('country')) ?: null),
             'state' => (trim((string) $request->input('state')) ?: null),
@@ -287,6 +288,16 @@ class AccountController
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'min:8', 'max:30'],
+            'cpf' => [
+                'nullable',
+                'digits:11',
+                Rule::unique('users', 'cpf')->ignore($user->id),
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if ($value && ! AuthController::isValidCpf((string) $value)) {
+                        $fail('O CPF informado não é válido.');
+                    }
+                },
+            ],
             'country' => ['nullable', 'string', 'max:100'],
             'state' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:150'],
@@ -297,6 +308,8 @@ class AccountController
             'first_name.required' => 'Informe seu nome.',
             'last_name.required' => 'Informe seu sobrenome.',
             'email.unique' => 'Este e-mail já está em uso por outra conta.',
+            'cpf.digits' => 'O CPF deve conter 11 números.',
+            'cpf.unique' => 'Este CPF já está cadastrado em outra conta.',
         ]);
 
         if (! $isBrazil) {
@@ -322,6 +335,7 @@ class AccountController
             'last_name' => $data['last_name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
+            'cpf' => filled($user->cpf) ? $user->cpf : ($data['cpf'] ?? null),
             'country' => $data['country'] ?? null,
             'state' => $data['state'] ?? null,
             'city' => $data['city'] ?? null,
