@@ -269,26 +269,34 @@ class AccountController
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        $request->merge([
+            'phone' => (trim((string) $request->input('phone')) ?: null),
+            'country' => (trim((string) $request->input('country')) ?: null),
+            'state' => (trim((string) $request->input('state')) ?: null),
+            'city' => (trim((string) $request->input('city')) ?: null),
+            'address' => (trim((string) $request->input('address')) ?: null),
+            'gender' => (trim((string) $request->input('gender')) ?: null),
+            'sexual_orientation' => (trim((string) $request->input('sexual_orientation')) ?: null),
+        ]);
+
         $isBrazil = $request->input('country') === 'Brasil';
 
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['required', 'string', 'min:8', 'max:30'],
-            'country' => ['required', 'string', 'max:100'],
-            'state' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:100'],
-            'city' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:150'],
+            'phone' => ['nullable', 'string', 'min:8', 'max:30'],
+            'country' => ['nullable', 'string', 'max:100'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
-            'gender' => ['required', Rule::in(AuthController::GENDERS)],
+            'gender' => ['nullable', Rule::in(AuthController::GENDERS)],
             'sexual_orientation' => ['nullable', Rule::in(AuthController::SEXUAL_ORIENTATIONS)],
         ], [
             'first_name.required' => 'Informe seu nome.',
             'last_name.required' => 'Informe seu sobrenome.',
             'email.unique' => 'Este e-mail já está em uso por outra conta.',
-            'state.required' => 'Selecione o seu estado.',
-            'city.required' => 'Selecione a sua cidade.',
-            'gender.required' => 'Selecione o seu gênero.',
         ]);
 
         if (! $isBrazil) {
@@ -313,13 +321,13 @@ class AccountController
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'email' => $data['email'],
-            'phone' => $data['phone'],
-            'country' => $data['country'],
-            'state' => $data['state'],
-            'city' => $data['city'],
+            'phone' => $data['phone'] ?? null,
+            'country' => $data['country'] ?? null,
+            'state' => $data['state'] ?? null,
+            'city' => $data['city'] ?? null,
             'address' => $data['address'] ?? null,
-            'gender' => $data['gender'],
-            'sexual_orientation' => $data['sexual_orientation'] ?: null,
+            'gender' => $data['gender'] ?? null,
+            'sexual_orientation' => $data['sexual_orientation'] ?? null,
         ];
 
         if ($emailChanged) {

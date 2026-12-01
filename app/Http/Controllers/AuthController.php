@@ -169,31 +169,33 @@ class AuthController
     public function register(Request $request): RedirectResponse
     {
         $request->merge([
-            'cpf' => preg_replace('/\D/', '', (string) $request->input('cpf')),
+            'cpf'   => (preg_replace('/\D/', '', (string) $request->input('cpf')) ?: null),
+            'phone' => (trim((string) $request->input('phone')) ?: null),
         ]);
 
-        $isBrazil =$request->input('country') === 'Brasil';
+        $isBrazil = $request->input('country') === 'Brasil';
 
-        $data =$request->validate([
+        $data = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'min:8', 'max:30'],
+            'phone' => ['nullable', 'string', 'min:8', 'max:30'],
             'cpf' => [
-                'required',
+                'nullable',
                 'digits:11',
                 'unique:users,cpf',
-                function (string $attribute, mixed $value, \Closure$fail) {
-                    if (! self::isValidCpf((string) $value)) {$fail('O CPF informado não é válido.');
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if ($value && ! self::isValidCpf((string) $value)) {
+                        $fail('O CPF informado não é válido.');
                     }
                 },
             ],
-            'country' => ['required', 'string', 'max:100'],
+            'country' => ['nullable', 'string', 'max:100'],
             'state' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:100'],
             'city' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
-            'gender' => ['required', Rule::in(self::GENDERS)],
+            'gender' => ['nullable', Rule::in(self::GENDERS)],
             'sexual_orientation' => ['nullable', Rule::in(self::SEXUAL_ORIENTATIONS)],
             'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()->uncompromised()],
             'accept_terms' => ['accepted'],
@@ -207,35 +209,36 @@ class AuthController
             'cpf.unique' => 'Este CPF já está cadastrado.',
             'state.required' => 'Selecione o seu estado.',
             'city.required' => 'Selecione a sua cidade.',
-            'gender.required' => 'Selecione o seu gênero.',
             'password.confirmed' => 'A confirmação de senha não confere.',
             'password.min' => 'A senha deve ter no mínimo 10 caracteres, com letras e números.',
-            'accept_terms.accepted' => 'Você precisa aceitar os termos de privacidade para concluir o cadastro.',
+            'accept_terms.accepted' => 'Você precisa aceitar a Política de Privacidade para concluir o cadastro.',
         ]);
 
-        if (! $isBrazil) {$data['state'] = null;
+        if (! $isBrazil) {
+            $data['state'] = null;
             $data['city'] = null;
         }
 
         $user = User::create([
-            'name' => trim($data['first_name'] . ' ' .$data['last_name']),
+            'name' => trim($data['first_name'] . ' ' . $data['last_name']),
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'birth_date' => $data['birth_date'],
             'email' => $data['email'],
             'password' => $data['password'],
             'is_admin' => false,
-            'phone' => $data['phone'],
-            'cpf' => $data['cpf'],
-            'country' => $data['country'],
-            'state' => $data['state'],
-            'city' => $data['city'],
+            'phone' => $data['phone'] ?? null,
+            'cpf' => $data['cpf'] ?? null,
+            'country' => $data['country'] ?? null,
+            'state' => $data['state'] ?? null,
+            'city' => $data['city'] ?? null,
             'address' => $data['address'] ?? null,
-            'gender' => $data['gender'],
-            'sexual_orientation' => $data['sexual_orientation'] ?: null,
+            'gender' => $data['gender'] ?? null,
+            'sexual_orientation' => ! empty($data['sexual_orientation']) ? $data['sexual_orientation'] : null,
         ]);
 
-        Auth::login($user);$request->session()->regenerate();
+        Auth::login($user);
+        $request->session()->regenerate();
 
         return redirect()->route('home');
     }

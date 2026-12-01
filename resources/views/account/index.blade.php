@@ -392,16 +392,16 @@
             </div>
 
             <div>
-              <label for="phone" class="block text-xs font-semibold text-gray-300 mb-1.5">Telefone *</label>
-              <input id="phone" name="phone" type="tel" maxlength="20" value="{{ old('phone', $user->phone) }}" required
+              <label for="phone" class="block text-xs font-semibold text-gray-300 mb-1.5">Telefone <span class="text-gray-500 font-normal">(opcional)</span></label>
+              <input id="phone" name="phone" type="tel" maxlength="20" value="{{ old('phone', $user->phone) }}"
                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label for="country" class="block text-xs font-semibold text-gray-300 mb-1.5">País *</label>
-              <select id="country" name="country" required
+              <label for="country" class="block text-xs font-semibold text-gray-300 mb-1.5">País <span class="text-gray-500 font-normal">(opcional)</span></label>
+              <select id="country" name="country"
                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
                 @foreach($countries as $country)
                   <option value="{{ $country }}" @selected(old('country', $user->country ?: 'Brasil') === $country)>{{ $country }}</option>
@@ -410,7 +410,7 @@
             </div>
 
             <div id="state-wrapper">
-              <label for="state" class="block text-xs font-semibold text-gray-300 mb-1.5">Estado *</label>
+              <label for="state" class="block text-xs font-semibold text-gray-300 mb-1.5">Estado <span class="text-gray-500 font-normal">(opcional)</span></label>
               <select id="state" name="state"
                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
                 <option value="">Selecione o estado...</option>
@@ -421,7 +421,7 @@
             </div>
 
             <div id="city-wrapper" class="hidden">
-              <label for="city" class="block text-xs font-semibold text-gray-300 mb-1.5">Cidade *</label>
+              <label for="city" class="block text-xs font-semibold text-gray-300 mb-1.5">Cidade <span class="text-gray-500 font-normal">(opcional)</span></label>
               <select id="city" name="city"
                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
                 <option value="">Selecione a cidade...</option>
@@ -439,8 +439,8 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="gender" class="block text-xs font-semibold text-gray-300 mb-1.5">Gênero *</label>
-              <select id="gender" name="gender" required
+              <label for="gender" class="block text-xs font-semibold text-gray-300 mb-1.5">Gênero <span class="text-gray-500 font-normal">(opcional)</span></label>
+              <select id="gender" name="gender"
                       class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
                 <option value="">Selecione...</option>
                 @foreach($genders as $gender)
@@ -746,7 +746,7 @@
           return;
         }
         cityWrapper.classList.remove('hidden');
-        cityEl.required = true;
+        cityEl.required = false;
         cityEl.innerHTML = '<option value="">Carregando cidades...</option>';
 
         try {
@@ -765,7 +765,7 @@
           input.type = 'text';
           input.id = 'city';
           input.name = 'city';
-          input.required = true;
+          input.required = false;
           input.value = preselect;
           input.className = cityEl.className;
           cityEl.replaceWith(input);
@@ -775,7 +775,7 @@
       const toggleBrazil = (initial = false) => {
         const isBrazil = countryEl.value === 'Brasil';
         stateWrapper.classList.toggle('hidden', !isBrazil);
-        stateEl.required = isBrazil;
+        stateEl.required = false;
 
         if (!isBrazil) {
           stateEl.value = '';
