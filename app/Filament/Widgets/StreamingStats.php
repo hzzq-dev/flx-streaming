@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\User;
+use App\Models\RadioListener;
 use App\Models\Video;
 use Carbon\Carbon;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -52,6 +53,20 @@ class StreamingStats extends StatsOverviewWidget
             ->where('is_watching', true)
             ->count();
 
+        $radioCutoff = now()->subSeconds(60);
+
+        $radioListenersNow = RadioListener::where('last_seen_at', '>=', $radioCutoff)
+            ->distinct('listener_key')
+            ->count('listener_key');
+
+        $activeRadioStations = RadioListener::where('last_seen_at', '>=', $radioCutoff)
+            ->distinct('radio_station_id')
+            ->count('radio_station_id');
+
+        $radioDesc = $radioListenersNow > 0
+            ? 'Em ' . $activeRadioStations . ($activeRadioStations === 1 ? ' emissora neste momento' : ' emissoras neste momento')
+            : 'Nenhuma emissora sendo ouvida agora';
+
         [$start, $end, $periodLabel] = $this->resolveDateRange();
 
         if ($start && $end) {
@@ -92,6 +107,11 @@ class StreamingStats extends StatsOverviewWidget
                 ->description("{$watchingNow} assistindo vídeo neste momento")
                 ->descriptionIcon('heroicon-m-signal')
                 ->color($onlineTotal > 0 ? 'success' : 'gray'),
+
+            Stat::make('Ouvintes nas rádios', number_format($radioListenersNow, 0, ',', '.'))
+                ->description($radioDesc)
+                ->descriptionIcon('heroicon-m-radio')
+                ->color($radioListenersNow > 0 ? 'success' : 'gray'),
 
             Stat::make('Visualizações', number_format($totalViews, 0, ',', '.'))
                 ->description($viewsDesc)

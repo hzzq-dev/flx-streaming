@@ -1,4 +1,11 @@
-const CACHE_NAME = 'fluxo-pwa-v1';
+const CACHE_NAME = 'fluxo-pwa-v2';
+
+const PRECACHE_URLS = [
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/favicon.png'
+];
 
 const OFFLINE_HTML = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -22,8 +29,13 @@ const OFFLINE_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -38,24 +50,62 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Nunca intercepta POST (telemetria/login), streaming com Range, domínios externos (R2/GAM) nem o painel Filament
+  // Nunca intercepta POST, streaming (Range/mídia), domínios externos, API ou painel Filament
   if (
     req.method !== 'GET' ||
     req.headers.has('range') ||
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/admin') ||
     url.pathname.startsWith('/livewire') ||
-    url.pathname.startsWith('/telemetria')
+    url.pathname.startsWith('/telemetria') ||
+    url.pathname.startsWith('/api') ||
+    url.pathname.startsWith('/storage') ||
+    /\.(mp3|aac|ogg|m4a|m3u8|ts|mp4|webm)$/i.test(url.pathname)
   ) {
     return;
   }
 
-  // Para navegações de página: busca sempre online e só mostra a tela offline se cair a internet
+  // Navegação: sempre tenta rede primeiro e cai para tela offline se perder conexão
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() => new Response(OFFLINE_HTML, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        headers: { 'Content-Type': 'text/html; charset=utf-8' }
       }))
+    );
+    return;
+  }
+
+  // Ícones e manifest: stale-while-revalidate
+  if (
+    url.pathname.startsWith('/icons/') ||
+    url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/favicon.png'
+  ) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        const net = fetch(req).then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
+          }
+          return res;
+        }).catch(() => cached);
+        return cached || net;
+      })
+    );
+    return;
+  }
+
+  // CSS/JS locais: network-first (evita código velho preso em cache, mas funciona offline)
+  if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/js/')) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
+        }
+        return res;
+      }).catch(() => caches.match(req))
     );
   }
 });

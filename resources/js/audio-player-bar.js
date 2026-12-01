@@ -218,12 +218,23 @@
     function syncMediaSession(track) {
         if (!("mediaSession" in navigator) || !track) return;
         try {
+            const toAbs = (u) => {
+                try { return new URL(u, window.location.origin).href; } catch (e) { return u; }
+            };
+            const coverUrl = toAbs(track.cover || "/icons/icon-512.png");
+            const fallbackIcon = toAbs("/icons/icon-512.png");
+            const artwork = [{ src: coverUrl, sizes: "512x512" }];
+            if (coverUrl !== fallbackIcon) {
+                artwork.push({ src: fallbackIcon, sizes: "512x512", type: "image/png" });
+            }
+
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: track.title || "Fluxo",
-                artist: track.stationName || "Rádio / Áudio",
-                album: track.kind === "station" ? "Ao Vivo" : "Episódio",
-                artwork: track.cover ? [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }] : []
+                artist: track.stationName || "Fluxo Streaming",
+                album: track.kind === "station" ? "Ao Vivo • Fluxo" : "Episódio • Fluxo",
+                artwork
             });
+
             navigator.mediaSession.setActionHandler("play", () => {
                 if (audio.paused) {
                     saveAudioSession({ paused: false });
@@ -233,6 +244,38 @@
             navigator.mediaSession.setActionHandler("pause", () => {
                 if (!audio.paused) audio.pause();
             });
+            navigator.mediaSession.setActionHandler("stop", () => {
+                if (closeBtn) closeBtn.click();
+                else audio.pause();
+                try { navigator.mediaSession.playbackState = "none"; } catch (e) {}
+            });
+
+            const isLive = track.kind === "station";
+            try {
+                navigator.mediaSession.setActionHandler("seekbackward", isLive ? null : (details) => {
+                    if (isFinite(audio.currentTime)) {
+                        audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 15));
+                    }
+                });
+                navigator.mediaSession.setActionHandler("seekforward", isLive ? null : (details) => {
+                    if (isFinite(audio.duration)) {
+                        audio.currentTime = Math.min(audio.duration, audio.currentTime + (details.seekOffset || 15));
+                    }
+                });
+            } catch (e) {}
+
+            if (!audio.__flxMediaSessionBound) {
+                audio.__flxMediaSessionBound = true;
+                audio.addEventListener("play", () => {
+                    try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
+                });
+                audio.addEventListener("pause", () => {
+                    try { navigator.mediaSession.playbackState = audio.src ? "paused" : "none"; } catch (e) {}
+                });
+                audio.addEventListener("ended", () => {
+                    try { navigator.mediaSession.playbackState = "none"; } catch (e) {}
+                });
+            }
         } catch (e) {}
     }
 
