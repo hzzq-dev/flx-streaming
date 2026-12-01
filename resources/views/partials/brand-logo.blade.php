@@ -5,7 +5,7 @@
     $brandHeight = max(20, min(80, (int) ($brandTheme['brand_logo_height'] ?? 32)));
     $sizeClass = ($size ?? 'lg') === 'sm' ? 'text-lg' : 'text-2xl';
 @endphp
-<a href="{{ route('home') }}" class="inline-flex items-center shrink-0">
+<a href="{{ route('home') }}" class="inline-flex items-center shrink-0 no-underline">
     @if(filled($brandLogo))
         <img src="{{ asset('storage/' . ltrim($brandLogo, '/')) }}"
              alt="{{ $brandText }}"

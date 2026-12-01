@@ -76,8 +76,6 @@
 
         {{-- Volume e Fechar --}}
         <div style="display:flex; align-items:center; gap:10px; justify-content:flex-end;">
-            <span aria-hidden="true" style="font-size:13px; color:#9ca3af;">🔊</span>
-            <input id="flx-audio-volume" type="range" aria-label="Volume do áudio" min="0" max="1" step="0.05" value="1" style="width:80px; accent-color:#fff; cursor:pointer;">
             <button id="flx-audio-close" type="button" aria-label="Fechar player" title="Fechar player" style="background:transparent; border:none; color:#9ca3af; font-size:18px; cursor:pointer; padding:4px 8px;">✕</button>
         </div>
     </div>

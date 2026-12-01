@@ -13,7 +13,7 @@
 
 @if(!empty($footer['enabled']))
 <footer class="mt-16 border-t border-white/10 bg-[#0d0d10] text-gray-400">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pb-20">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pb-8">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
       <div class="space-y-3">
         <div class="inline-flex items-center gap-2">
@@ -78,7 +78,7 @@
             @if(filled($item['label'] ?? null) && filled($item['url'] ?? null))
               <a href="{{ $item['url'] }}"
                  @if(!empty($item['new_tab'])) target="_blank" rel="noopener noreferrer" @endif
-                 class="text-gray-300 hover:text-white transition">
+                 class="text-gray-300 hover:text-white no-underline transition">
                 {{ $item['label'] }}
               </a>
             @endif

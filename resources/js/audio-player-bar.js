@@ -183,7 +183,7 @@
             durationEl.textContent = data.track.kind === "station" ? "AO VIVO" : "0:00";
 
             audio.src = data.track.audioUrl;
-            audio.volume = Number(volumeEl.value);
+            audio.volume = (volumeEl ? Number(volumeEl.value) : 1);
 
             const applySeekAndPlay = () => {
                 if (data.track.kind !== "station" && isFinite(data.currentTime) && data.currentTime > 1 && isFinite(audio.duration) && audio.duration > 0) {
@@ -264,7 +264,7 @@
         durationEl.textContent = track.kind === 'station' ? 'AO VIVO' : '0:00';
 
         audio.src = track.audioUrl;
-        audio.volume = Number(volumeEl.value);
+        audio.volume = (volumeEl ? Number(volumeEl.value) : 1);
         syncMediaSession(track);
         saveAudioSession({ paused: false });
         audio.play().catch(() => {});
@@ -431,7 +431,7 @@
             });
 
             try {
-                imaAdsManager.setVolume(Number(volumeEl.value));
+                imaAdsManager.setVolume((volumeEl ? Number(volumeEl.value) : 1));
                 imaAdsManager.init(1, 1, google.ima.ViewMode.NORMAL);
                 imaAdsManager.start();
             } catch (e) {
@@ -597,15 +597,15 @@
             audio.currentTime = (Number(seekEl.value) / 100) * audio.duration;
         }
     });
-
-    volumeEl.addEventListener('input', () => {
-        const vol = Number(volumeEl.value);
-        audio.volume = vol;
-        if (isPlayingGamAd && imaAdsManager) {
-            imaAdsManager.setVolume(vol);
-        }
-    });
-
+    if (volumeEl) {
+        volumeEl.addEventListener('input', () => {
+            const vol = Number(volumeEl.value);
+            audio.volume = vol;
+            if (isPlayingGamAd && imaAdsManager) {
+                imaAdsManager.setVolume(vol);
+            }
+        });
+    }
     closeBtn.addEventListener('click', () => {
         clearAudioSession();
         stopHeartbeatLoop();

@@ -1,7 +1,7 @@
 @extends('layouts.app', ['includeThemeStyles' => true])
 
 @section('title', 'Rádios e Áudio — Fluxo Streaming')
-@section('body_class', 'min-h-screen bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden pb-28')
+@section('body_class', 'min-h-screen bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white overflow-x-hidden')
 
 @section('content')
 @php
