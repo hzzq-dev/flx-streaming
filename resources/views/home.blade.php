@@ -683,7 +683,7 @@
              class="w-9 h-9 rounded-full bg-[#24211c] hover:bg-[#3a352d] text-[#faf8f3] dark:bg-white dark:hover:bg-gray-200 dark:text-black flex items-center justify-center transition">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
           </a>
-          <button id="hc-list-btn" type="button" title="Ver mais tarde"
+          <button id="hc-list-btn" type="button" title="Ver mais tarde" aria-label="Ver mais tarde" aria-pressed="false"
                   class="w-9 h-9 rounded-full border-2 border-[#a8a091] hover:border-[#24211c] text-[#36322b] dark:border-gray-400 dark:hover:border-white dark:text-white flex items-center justify-center transition cursor-pointer">
             <svg id="hc-icon-plus" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -692,7 +692,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </button>
-          <button id="hc-like-btn" type="button" title="Favorito"
+          <button id="hc-like-btn" type="button" title="Favorito" aria-label="Favorito" aria-pressed="false"
                   class="w-9 h-9 rounded-full border-2 border-[#a8a091] hover:border-[#24211c] text-[#36322b] dark:border-gray-400 dark:hover:border-white dark:text-white flex items-center justify-center transition cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3" />
@@ -948,9 +948,11 @@
         const inList = watchLaterIds.has(vid);
         iconPlus.classList.toggle('hidden', inList);
         iconCheck.classList.toggle('hidden', !inList);
+        listBtn.setAttribute('aria-pressed', inList ? 'true' : 'false');
 
         const liked = favoriteIds.has(vid);
         likeBtn.classList.toggle('bg-red-600', liked);
+        likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
         likeBtn.classList.toggle('text-white', liked);
         likeBtn.classList.toggle('border-red-600', liked);
       };

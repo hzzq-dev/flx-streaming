@@ -159,7 +159,7 @@
             <button type="button"
                     data-toggle-url="{{ route('lists.toggle', $item->slug, false) }}"
                     data-in-list="{{ $inWatchLater ? '1' : '0' }}"
-                    title="Ver mais tarde"
+                    title="Ver mais tarde" aria-label="Ver mais tarde" aria-pressed="{{ $inWatchLater ? 'true' : 'false' }}"
                     class="spot-list-btn group/btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition cursor-pointer {{ $inWatchLater ? 'bg-white text-black' : 'bg-white/20 hover:bg-white text-white hover:text-black backdrop-blur-md' }}">
               <svg class="spot-plus-icon w-5 h-5 {{ $inWatchLater ? 'hidden' : '' }}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -413,6 +413,7 @@
             if (data && data.states) {
               const saved = Boolean(data.states.watch_later);
               listBtn.dataset.inList = saved ? '1' : '0';
+              listBtn.setAttribute('aria-pressed', saved ? 'true' : 'false');
               listBtn.querySelector('.spot-plus-icon')?.classList.toggle('hidden', saved);
               listBtn.querySelector('.spot-check-icon')?.classList.toggle('hidden', !saved);
               listBtn.classList.toggle('bg-white', saved);

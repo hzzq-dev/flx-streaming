@@ -181,19 +181,19 @@
         <!-- Botões de Lista + Tela Cheia (único) -->
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" data-list-type="favorite"
-                  title="Favorito" aria-label="Favorito"
+                  title="Favorito" aria-label="Favorito" aria-pressed="{{ !empty($videoLists['favorite']) ? 'true' : 'false' }}"
                   class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['favorite']) ? 'bg-red-600/20 border-red-500 text-red-400' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
           </button>
 
           <button type="button" data-list-type="watch_later"
-                  title="Ver mais tarde" aria-label="Ver mais tarde"
+                  title="Ver mais tarde" aria-label="Ver mais tarde" aria-pressed="{{ !empty($videoLists['watch_later']) ? 'true' : 'false' }}"
                   class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['watch_later']) ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
           </button>
 
           <button type="button" data-list-type="hidden"
-                  title="Não ver de novo" aria-label="Não ver de novo"
+                  title="Não ver de novo" aria-label="Não ver de novo" aria-pressed="{{ !empty($videoLists['hidden']) ? 'true' : 'false' }}"
                   class="list-toggle-btn w-9 h-9 inline-flex items-center justify-center rounded-full border transition cursor-pointer {{ !empty($videoLists['hidden']) ? 'bg-zinc-700 border-zinc-400 text-white' : 'bg-white/5 border-white/15 text-gray-300 hover:text-white' }}">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M5.64 5.64l12.72 12.72"/></svg>
           </button>
@@ -759,6 +759,7 @@
         buttons.forEach((btn) => {
           const type = btn.dataset.listType;
           const isActive = Boolean(states[type]);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
           Object.values(activeClasses).flat().forEach((c) => btn.classList.remove(c));
           inactiveClasses.forEach((c) => btn.classList.remove(c));
           btn.classList.remove('text-gray-400');

@@ -122,3 +122,5 @@ Route::middleware('auth')->group(function () {
     Route::post('/notificacoes/marcar-todas', [\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
     Route::post('/notificacoes/limpar', [\App\Http\Controllers\NotificationController::class, 'clearAll'])->name('notifications.clearAll');
 });
+
+Route::view('/privacidade', 'privacy')->name('privacy');
