@@ -113,6 +113,20 @@ Esta é uma legenda de exemplo.</code></pre>
                 </div>
             </x-filament::section>
 
+            <x-filament::section heading="4. Atalhos de Teclado do Player" description="Ativos quando o player está em foco na página de reprodução." class="flx-help-span-2">
+                <div class="flx-help-body">
+                    <ul class="flx-help-list">
+                        <li><strong>Espaço:</strong> Pausar / Play.</li>
+                        <li><strong>Setas Esquerda / Direita:</strong> Voltar / Avançar 10 segundos.</li>
+                        <li><strong>Setas Cima / Baixo:</strong> Volume.</li>
+                        <li><strong>F:</strong> Tela cheia.</li>
+                    </ul>
+                    <p class="flx-help-note">
+                        Clique no player para colocá-lo em foco. Os atalhos são ignorados automaticamente enquanto você digita em campos de busca ou de texto.
+                    </p>
+                </div>
+            </x-filament::section>
+
         </div>
 
         {{-- ABA 2: Catálogo & Anúncios --}}

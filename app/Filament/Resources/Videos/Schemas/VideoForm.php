@@ -65,6 +65,11 @@ class VideoForm
                                     ->helperText('Vídeos Livres (L) ou marcados como Infantil aparecem para menores de 18 anos.')
                                     ->default(false),
 
+                                Toggle::make('requires_pin')
+                                    ->label('Requer PIN')
+                                    ->helperText('Exige PIN de 4 dígitos do controle parental para reproduzir este vídeo.')
+                                    ->default(false),
+
                                 Textarea::make('description')
                                     ->label('Sinopse')
                                     ->rows(3)

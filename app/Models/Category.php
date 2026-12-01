@@ -7,10 +7,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    protected $fillable = ['name', 'slug', 'sort_order', 'is_active', 'gam_vast_ad_unit', 'ad_watch_sidebar_code'];
+    protected $fillable = ['name', 'slug', 'sort_order', 'is_active', 'requires_pin', 'gam_vast_ad_unit', 'ad_watch_sidebar_code'];
 
     protected $casts = [
-        'is_active' => 'boolean',
+        'is_active', 'requires_pin' => 'boolean',
     ];
 
     public function videos(): HasMany

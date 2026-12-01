@@ -758,6 +758,53 @@
         </form>
       </div>
     </section>
+      {{-- Controle Parental (PIN de 4 dígitos) --}}
+      <section class="rounded-2xl bg-zinc-900/80 border border-white/10 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Controle Parental (PIN de 4 dígitos)</h2>
+            <p class="text-xs text-zinc-400">Exigido para acessar categorias ou vídeos marcados como "Requer PIN".</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full {{ auth()->user()->parental_pin ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-800 text-zinc-400 border border-white/10' }}">
+            {{ auth()->user()->parental_pin ? 'PIN configurado' : 'PIN não definido' }}
+          </span>
+        </div>
+
+        <form method="POST" action="{{ route('account.pin.update') }}" class="flex flex-wrap items-end gap-3">
+          @csrf
+          @method('PUT')
+          <div class="w-40">
+            <label for="parental_pin" class="block text-xs font-medium text-zinc-300 mb-1">Novo PIN (4 dígitos)</label>
+            <input id="parental_pin"
+                   name="parental_pin"
+                   type="password"
+                   inputmode="numeric"
+                   pattern="\d{4}"
+                   maxlength="4"
+                   placeholder="0000"
+                   class="w-full rounded-xl bg-zinc-950 border border-white/15 px-3.5 py-2 text-sm text-white tracking-[0.35em] focus:border-red-500 focus:outline-none">
+          </div>
+          <button type="submit"
+                  class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition cursor-pointer">
+            Salvar PIN
+          </button>
+        </form>
+
+        @if(auth()->user()->parental_pin)
+          <form method="POST" action="{{ route('account.pin.update') }}">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="remove_pin" value="1">
+            <button type="submit" class="text-xs text-zinc-400 hover:text-red-400 underline cursor-pointer">
+              Remover PIN atual
+            </button>
+          </form>
+        @endif
+
+        @error('parental_pin')
+          <p class="text-xs text-red-400">{{ $message }}</p>
+        @enderror
+      </section>
   </main>
 
   <script>

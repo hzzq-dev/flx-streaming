@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -634,5 +635,53 @@ class AccountController
         return redirect()
             ->route('account.index', ['tab' => 'dados'])
             ->with('success', 'Foto de perfil atualizada com sucesso!');
+    }
+
+    public function updateParentalPin(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($request->boolean('remove_pin')) {
+            $user->forceFill(['parental_pin' => null])->save();
+
+            return back()->with('status', 'PIN do controle parental removido.');
+        }
+
+        $validated = $request->validate([
+            'parental_pin' => ['required', 'digits:4'],
+        ], [
+            'parental_pin.required' => 'Informe um PIN de 4 dígitos.',
+            'parental_pin.digits' => 'O PIN deve conter exatamente 4 dígitos numéricos.',
+        ]);
+
+        $user->forceFill([
+            'parental_pin' => $validated['parental_pin'],
+        ])->save();
+
+        return back()->with('status', 'PIN do controle parental salvo com sucesso.');
+    }
+
+    public function verifyParentalPin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pin' => ['required', 'digits:4'],
+        ]);
+
+        $user = $request->user();
+        if (! $user || empty($user->parental_pin)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Nenhum PIN de 4 dígitos configurado na conta.',
+            ], 422);
+        }
+
+        if (! Hash::check((string) $validated['pin'], (string) $user->parental_pin)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'PIN incorreto. Tente novamente.',
+            ], 422);
+        }
+
+        return response()->json(['ok' => true]);
     }
 }

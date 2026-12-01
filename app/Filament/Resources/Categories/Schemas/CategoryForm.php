@@ -34,6 +34,11 @@ class CategoryForm
                 Toggle::make('is_active')
                     ->label('Ativa')
                     ->default(true),
+
+                Toggle::make('requires_pin')
+                    ->label('Requer PIN')
+                    ->helperText('Exige PIN de 4 dígitos do controle parental para acessar vídeos desta categoria.')
+                    ->default(false),
             ]);
     }
 }

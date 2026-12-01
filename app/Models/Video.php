@@ -35,6 +35,7 @@ class Video extends Model
         'is_kids',
         'is_spotlight',
         'is_live',
+        'requires_pin',
         'subtitle_path',
         'series_id',
         'season_number',
@@ -51,6 +52,7 @@ class Video extends Model
         'is_kids' => 'boolean',
         'is_spotlight' => 'boolean',
         'is_live' => 'boolean',
+        'requires_pin' => 'boolean',
     ];
 
     public function category(): BelongsTo

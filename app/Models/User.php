@@ -23,6 +23,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'birth_date',
         'email',
         'password',
+        'parental_pin',
         'phone',
         'cpf',
         'country',
@@ -35,6 +36,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     protected $hidden = [
         'password',
+        'parental_pin',
         'remember_token',
     ];
 

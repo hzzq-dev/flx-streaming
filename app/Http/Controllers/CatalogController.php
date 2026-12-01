@@ -197,6 +197,48 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         return view('search', compact('settings', 'videos', 'categories', 'query', 'selectedCategory'));
     }
 
+    public function autocomplete(Request $request)
+    {
+        $user = $request->user();
+        $query = trim((string) $request->query('q', ''));
+        $selectedCategory = trim((string) $request->query('categoria', ''));
+
+        if (mb_strlen($query) < 1) {
+            return response()->json(['items' => []]);
+        }
+
+        $videos = Video::published()
+            ->visibleForUser($user)
+            ->with('category')
+            ->where(function ($sub) use ($query) {
+                $sub->where('title', 'like', "%{$query}%")
+                    ->orWhere('description', 'like', "%{$query}%")
+                    ->orWhereHas('category', fn ($cat) => $cat->where('name', 'like', "%{$query}%"));
+            })
+            ->when($selectedCategory !== '', function ($q) use ($selectedCategory) {
+                $q->whereHas('category', fn ($cat) => $cat->where('slug', $selectedCategory));
+            })
+            ->orderBy('sort_order')
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        $items = $videos->map(function (Video $video) {
+            $poster = $video->poster_src
+                ?: ($video->backdrop_src ?: asset('images/placeholder-video.jpg'));
+
+            return [
+                'id' => $video->id,
+                'title' => $video->title,
+                'category' => $video->category?->name ?? 'Sem categoria',
+                'poster' => $poster,
+                'url' => route('watch', $video),
+            ];
+        })->values();
+
+        return response()->json(['items' => $items]);
+    }
+
     public function watch(Request $request, Video $video)
     {
         abort_unless($video->isAvailableNow(), 404);

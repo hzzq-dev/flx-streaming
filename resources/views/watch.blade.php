@@ -129,7 +129,7 @@
     <!-- Coluna Esquerda: Player Fluido + Barra de Título e Ações -->
     <div class="flex-1 w-full min-w-0 flex flex-col gap-3">
       <!-- Container do Player -->
-      <div id="player-stage" class="relative w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10">
+      <div id="player-stage" tabindex="0" class="relative w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10 focus:outline-none focus:ring-2 focus:ring-white/30">
         @if($isYoutube)
           <div id="yt-player-wrapper" class="w-full h-full bg-black">
             <div id="yt-player" class="w-full h-full"></div>
@@ -151,6 +151,40 @@
         @include('partials.up-next-overlay')
       </div>
 
+      <!-- Ajuda / Guia: Atalhos do Player -->
+      <details class="bg-white/[0.02] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-zinc-300">
+        <summary class="cursor-pointer select-none font-semibold text-zinc-200 hover:text-white flex items-center justify-between gap-2">
+          <span>Ajuda / Guia — Atalhos do Player (com o player em foco)</span>
+          <span class="text-[11px] text-zinc-400">Clique para expandir</span>
+        </summary>
+        <div class="mt-3 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div class="flex items-center justify-between gap-2 bg-white/[0.03] rounded-lg px-3 py-2 border border-white/5">
+            <kbd class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-zinc-800 text-white rounded border border-white/15">Espaço</kbd>
+            <span class="text-zinc-300 text-right">Pausar / Play</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-white/[0.03] rounded-lg px-3 py-2 border border-white/5">
+            <span class="flex items-center gap-1">
+              <kbd class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-zinc-800 text-white rounded border border-white/15">←</kbd>
+              <kbd class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-zinc-800 text-white rounded border border-white/15">→</kbd>
+            </span>
+            <span class="text-zinc-300 text-right">Voltar / Avançar 10s</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-white/[0.03] rounded-lg px-3 py-2 border border-white/5">
+            <span class="flex items-center gap-1">
+              <kbd class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-zinc-800 text-white rounded border border-white/15">↑</kbd>
+              <kbd class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-zinc-800 text-white rounded border border-white/15">↓</kbd>
+            </span>
+            <span class="text-zinc-300 text-right">Volume</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-white/[0.03] rounded-lg px-3 py-2 border border-white/5">
+            <kbd class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-zinc-800 text-white rounded border border-white/15">F</kbd>
+            <span class="text-zinc-300 text-right">Tela cheia</span>
+          </div>
+        </div>
+        <p class="mt-2.5 text-[11px] text-zinc-400">
+          Dica: clique no player para dar foco. Os atalhos não são acionados enquanto você digita na busca ou em campos de texto.
+        </p>
+      </details>
       <!-- Barra Inferior do Player (visível sem rolagem) -->
       <div class="shrink-0 flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3">
         <div class="min-w-0">
@@ -1053,4 +1087,475 @@
 @endpush
 
   <!-- Mini-player flutuante ao rolar fora do player principal + Picture-in-Picture -->
+<script>
+(function () {
+  const stage = document.getElementById('player-stage');
+  if (!stage) return;
+
+  let playerInteracted = false;
+
+  stage.addEventListener('pointerdown', () => {
+    playerInteracted = true;
+  }, { passive: true });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!stage.contains(e.target)) {
+      playerInteracted = false;
+    }
+  }, { passive: true });
+
+  function isTypingTarget(target) {
+    if (!target || !(target instanceof Element)) return false;
+    if (target.closest('input, textarea, select, [contenteditable="true"], [role="searchbox"]')) {
+      return true;
+    }
+    const tag = target.tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(target.isContentEditable);
+  }
+
+  function isPlayerFocused() {
+    const active = document.activeElement;
+    if (active && (active === stage || stage.contains(active))) {
+      return true;
+    }
+    return playerInteracted && !isTypingTarget(active);
+  }
+
+  function getVideoJsPlayer() {
+    const videoEl = document.getElementById('meu-player');
+    if (!videoEl) return null;
+    if (window.videojs && typeof window.videojs.getPlayer === 'function') {
+      const vjs = window.videojs.getPlayer(videoEl) || window.videojs('meu-player');
+      if (vjs) return vjs;
+    }
+    return videoEl;
+  }
+
+  function getYtPlayer() {
+    if (!window.YT || !window.YT.Player) return null;
+    const iframe = document.querySelector('#yt-player-wrapper iframe, #yt-player iframe');
+    if (!iframe || typeof window.YT.get !== 'function') return null;
+    return window.YT.get(iframe) || window.YT.get(iframe.id) || null;
+  }
+
+  function togglePlayPause() {
+    const yt = getYtPlayer();
+    if (yt && typeof yt.getPlayerState === 'function') {
+      const state = yt.getPlayerState();
+      if (state === 1 && typeof yt.pauseVideo === 'function') { yt.pauseVideo(); return; }
+      if (typeof yt.playVideo === 'function') { yt.playVideo(); return; }
+    }
+
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.paused === 'function') {
+      if (vjs.paused()) vjs.play(); else vjs.pause();
+      return;
+    }
+    if (vjs && typeof vjs.paused === 'boolean') {
+      if (vjs.paused) vjs.play(); else vjs.pause();
+    }
+  }
+
+  function seekBy(deltaSeconds) {
+    const yt = getYtPlayer();
+    if (yt && typeof yt.getCurrentTime === 'function' && typeof yt.seekTo === 'function') {
+      const cur = Number(yt.getCurrentTime() || 0);
+      const dur = typeof yt.getDuration === 'function' ? Number(yt.getDuration() || 0) : 0;
+      const target = dur > 0 ? Math.min(dur, Math.max(0, cur + deltaSeconds)) : Math.max(0, cur + deltaSeconds);
+      yt.seekTo(target, true);
+      return;
+    }
+
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.currentTime === 'function') {
+      const cur = Number(vjs.currentTime() || 0);
+      const dur = typeof vjs.duration === 'function' ? Number(vjs.duration() || 0) : 0;
+      const next = cur + deltaSeconds;
+      const target = Number.isFinite(dur) && dur > 0 ? Math.min(dur, Math.max(0, next)) : Math.max(0, next);
+      vjs.currentTime(target);
+      return;
+    }
+    if (vjs && typeof vjs.currentTime === 'number') {
+      const dur = Number(vjs.duration || 0);
+      const next = vjs.currentTime + deltaSeconds;
+      vjs.currentTime = Number.isFinite(dur) && dur > 0 ? Math.min(dur, Math.max(0, next)) : Math.max(0, next);
+    }
+  }
+
+  function adjustVolume(delta) {
+    const yt = getYtPlayer();
+    if (yt && typeof yt.getVolume === 'function' && typeof yt.setVolume === 'function') {
+      const cur = Number(yt.getVolume() ?? 100);
+      const next = Math.min(100, Math.max(0, Math.round(cur + delta * 100)));
+      if (next > 0 && typeof yt.isMuted === 'function' && yt.isMuted() && typeof yt.unMute === 'function') {
+        yt.unMute();
+      }
+      yt.setVolume(next);
+      return;
+    }
+
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.volume === 'function') {
+      const cur = Number(vjs.volume() ?? 1);
+      const next = Math.min(1, Math.max(0, Number((cur + delta).toFixed(2))));
+      if (next > 0 && typeof vjs.muted === 'function' && vjs.muted()) {
+        vjs.muted(false);
+      }
+      vjs.volume(next);
+      return;
+    }
+    if (vjs && typeof vjs.volume === 'number') {
+      const next = Math.min(1, Math.max(0, Number((vjs.volume + delta).toFixed(2))));
+      if (next > 0 && vjs.muted) vjs.muted = false;
+      vjs.volume = next;
+    }
+  }
+
+  function toggleFullscreen() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+    if (fsEl) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+      return;
+    }
+    const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    if (req) {
+      req.call(stage);
+      return;
+    }
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.requestFullscreen === 'function') {
+      vjs.requestFullscreen();
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (isTypingTarget(e.target)) return;
+    if (!isPlayerFocused()) return;
+
+    const code = e.code || '';
+    const key = (e.key || '').toLowerCase();
+
+    if (code === 'Space' || key === ' ') {
+      e.preventDefault();
+      togglePlayPause();
+    } else if (code === 'ArrowLeft' || key === 'arrowleft') {
+      e.preventDefault();
+      seekBy(-10);
+    } else if (code === 'ArrowRight' || key === 'arrowright') {
+      e.preventDefault();
+      seekBy(10);
+    } else if (code === 'ArrowUp' || key === 'arrowup') {
+      e.preventDefault();
+      adjustVolume(0.1);
+    } else if (code === 'ArrowDown' || key === 'arrowdown') {
+      e.preventDefault();
+      adjustVolume(-0.1);
+    } else if (code === 'KeyF' || key === 'f') {
+      e.preventDefault();
+      toggleFullscreen();
+    }
+  });
+})();
+</script>
+<!-- Modal: Ainda está assistindo? -->
+<div id="flx-still-watching-modal"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="flx-still-watching-title">
+  <div class="w-full max-w-md rounded-2xl bg-zinc-900 border border-white/15 p-6 text-center shadow-2xl space-y-4">
+    <p class="text-[11px] font-bold uppercase tracking-wider text-red-500">Reprodução pausada</p>
+    <h2 id="flx-still-watching-title" class="text-lg font-bold text-white">Ainda está assistindo?</h2>
+    <p class="text-xs text-zinc-300 leading-relaxed">
+      A reprodução foi pausada após 2 horas contínuas sem interação de mouse ou toque.
+    </p>
+    <div class="pt-2 flex items-center justify-center gap-3">
+      <button id="flx-still-watching-yes"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition cursor-pointer">
+        Sim
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const IDLE_LIMIT_MS = 2 * 60 * 60 * 1000;
+  const TICK_MS = 1000;
+
+  const modal = document.getElementById('flx-still-watching-modal');
+  const yesBtn = document.getElementById('flx-still-watching-yes');
+  if (!modal || !yesBtn) return;
+
+  let continuousPlaybackMs = 0;
+  let lastTickAt = Date.now();
+  let promptShown = false;
+
+  function getVideoJsPlayer() {
+    const videoEl = document.getElementById('meu-player');
+    if (!videoEl) return null;
+    if (window.videojs && typeof window.videojs.getPlayer === 'function') {
+      const vjs = window.videojs.getPlayer(videoEl) || window.videojs('meu-player');
+      if (vjs) return vjs;
+    }
+    return videoEl;
+  }
+
+  function getYtPlayer() {
+    if (!window.YT || !window.YT.Player) return null;
+    const iframe = document.querySelector('#yt-player-wrapper iframe, #yt-player iframe');
+    if (!iframe || typeof window.YT.get !== 'function') return null;
+    return window.YT.get(iframe) || window.YT.get(iframe.id) || null;
+  }
+
+  function isPlaying() {
+    const yt = getYtPlayer();
+    if (yt && typeof yt.getPlayerState === 'function') {
+      return yt.getPlayerState() === 1;
+    }
+
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.paused === 'function') {
+      return !vjs.paused();
+    }
+    if (vjs && typeof vjs.paused === 'boolean') {
+      return !vjs.paused;
+    }
+    return false;
+  }
+
+  function pauseMedia() {
+    const yt = getYtPlayer();
+    if (yt && typeof yt.pauseVideo === 'function') {
+      yt.pauseVideo();
+    }
+
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.pause === 'function') {
+      vjs.pause();
+    }
+  }
+
+  function playMedia() {
+    const yt = getYtPlayer();
+    if (yt && typeof yt.playVideo === 'function') {
+      yt.playVideo();
+      return;
+    }
+
+    const vjs = getVideoJsPlayer();
+    if (vjs && typeof vjs.play === 'function') {
+      vjs.play();
+    }
+  }
+
+  function showPrompt() {
+    promptShown = true;
+    continuousPlaybackMs = 0;
+    pauseMedia();
+    modal.classList.remove('hidden');
+    yesBtn.focus();
+  }
+
+  function hidePrompt() {
+    promptShown = false;
+    continuousPlaybackMs = 0;
+    lastTickAt = Date.now();
+    modal.classList.add('hidden');
+  }
+
+  function onPointerOrTouchActivity() {
+    lastTickAt = Date.now();
+    if (!promptShown) {
+      continuousPlaybackMs = 0;
+    }
+  }
+
+  ['pointerdown', 'mousemove', 'touchstart', 'wheel'].forEach((evt) => {
+    document.addEventListener(evt, onPointerOrTouchActivity, { passive: true });
+  });
+
+  yesBtn.addEventListener('click', () => {
+    hidePrompt();
+    playMedia();
+  });
+
+  setInterval(() => {
+    const now = Date.now();
+    const elapsed = Math.max(0, now - lastTickAt);
+    lastTickAt = now;
+
+    if (promptShown) {
+      if (isPlaying()) {
+        pauseMedia();
+      }
+      return;
+    }
+
+    if (isPlaying()) {
+      continuousPlaybackMs += elapsed;
+      if (continuousPlaybackMs >= IDLE_LIMIT_MS) {
+        showPrompt();
+      }
+    } else {
+      continuousPlaybackMs = 0;
+    }
+  }, TICK_MS);
+})();
+</script>
+@php
+  $requiresParentalPin = (bool) ($video->requires_pin || ($video->category && $video->category->requires_pin));
+  $hasUserParentalPin = auth()->check() && filled(auth()->user()->parental_pin);
+  $parentalScopeKey = 'flx_parental_pin_verified_' . (auth()->id() ?? 'guest');
+@endphp
+
+@if($requiresParentalPin)
+<div id="flx-parental-pin-modal"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="flx-parental-pin-title">
+  <div class="w-full max-w-sm rounded-2xl bg-zinc-900 border border-white/15 p-6 text-center shadow-2xl space-y-4">
+    <p class="text-[11px] font-bold uppercase tracking-wider text-red-500">Controle Parental</p>
+    <h2 id="flx-parental-pin-title" class="text-lg font-bold text-white">Digite o PIN de 4 dígitos</h2>
+    <p class="text-xs text-zinc-300 leading-relaxed">
+      Este conteúdo requer confirmação por PIN para continuar.
+    </p>
+
+    @if(! auth()->check())
+      <p class="text-xs text-amber-400">Faça login e configure seu PIN de 4 dígitos em Minha Conta.</p>
+    @elseif(! $hasUserParentalPin)
+      <p class="text-xs text-amber-400">
+        Você ainda não configurou um PIN em <a href="{{ route('account.index') }}" class="underline text-white">Minha Conta</a>.
+      </p>
+    @endif
+
+    <form id="flx-parental-pin-form" class="space-y-3">
+      <input id="flx-parental-pin-input"
+             type="password"
+             inputmode="numeric"
+             pattern="\d{4}"
+             maxlength="4"
+             placeholder="••••"
+             autocomplete="off"
+             class="w-full text-center tracking-[0.5em] text-lg font-mono rounded-xl bg-zinc-950 border border-white/15 focus:border-red-500 px-4 py-2.5 text-white focus:outline-none">
+      <p id="flx-parental-pin-error" class="hidden text-xs text-red-400"></p>
+      <div class="flex items-center justify-center gap-2 pt-1">
+        <button type="submit"
+                class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition cursor-pointer">
+          Confirmar PIN
+        </button>
+        <a href="{{ route('home') }}"
+           class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-200 text-sm font-medium transition">
+          Voltar
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = @json($parentalScopeKey);
+  const HAS_USER_PIN = @json($hasUserParentalPin);
+  const VERIFY_URL = @json(route('parental.verify-pin', [], false));
+  const CSRF_TOKEN = @json(csrf_token());
+
+  const modal = document.getElementById('flx-parental-pin-modal');
+  const form = document.getElementById('flx-parental-pin-form');
+  const input = document.getElementById('flx-parental-pin-input');
+  const errorEl = document.getElementById('flx-parental-pin-error');
+  if (!modal || !form || !input) return;
+
+  function pauseAll() {
+    document.querySelectorAll('video').forEach((v) => {
+      try { v.pause(); } catch (e) {}
+    });
+    if (window.videojs && typeof window.videojs.getAllPlayers === 'function') {
+      window.videojs.getAllPlayers().forEach((p) => {
+        try { if (p && typeof p.pause === 'function') p.pause(); } catch (e) {}
+      });
+    }
+  }
+
+  function unlock() {
+    modal.classList.add('hidden');
+  }
+
+  function showError(msg) {
+    if (!errorEl) return;
+    errorEl.textContent = msg;
+    errorEl.classList.remove('hidden');
+  }
+
+  let alreadyVerified = false;
+  try {
+    alreadyVerified = window.localStorage.getItem(STORAGE_KEY) === '1';
+  } catch (e) {}
+
+  if (alreadyVerified && HAS_USER_PIN) {
+    unlock();
+    return;
+  }
+
+  pauseAll();
+  const guardInterval = setInterval(() => {
+    if (modal.classList.contains('hidden')) {
+      clearInterval(guardInterval);
+      return;
+    }
+    pauseAll();
+  }, 500);
+
+  setTimeout(() => input.focus(), 100);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (errorEl) errorEl.classList.add('hidden');
+
+    const pin = (input.value || '').trim();
+    if (!/^\d{4}$/.test(pin)) {
+      showError('Digite exatamente 4 dígitos numéricos.');
+      return;
+    }
+
+    if (!HAS_USER_PIN) {
+      showError('Configure um PIN de 4 dígitos em Minha Conta primeiro.');
+      return;
+    }
+
+    try {
+      const res = await fetch(VERIFY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': CSRF_TOKEN,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ pin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        showError(data.message || 'PIN inválido.');
+        return;
+      }
+
+      try {
+        window.localStorage.setItem(STORAGE_KEY, '1');
+      } catch (err) {}
+
+      clearInterval(guardInterval);
+      unlock();
+    } catch (err) {
+      showError('Erro de conexão ao validar o PIN.');
+    }
+  });
+})();
+</script>
+@endif
+
 @endsection

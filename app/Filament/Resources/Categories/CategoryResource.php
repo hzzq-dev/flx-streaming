@@ -63,6 +63,11 @@ protected static ?string $model = Category::class;
                     ->label('Ativa')
                     ->boolean()
                     ->sortable(),
+
+                IconColumn::make('requires_pin')
+                    ->label('Requer PIN')
+                    ->boolean()
+                    ->sortable(),
             ])
             ->recordActions([
                 EditAction::make(),

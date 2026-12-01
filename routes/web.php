@@ -17,6 +17,8 @@ Route::get('/assistir/{video:slug}', [CatalogController::class, 'watch'])->name(
 Route::get('/embed/{video:slug}', [CatalogController::class, 'embed'])->name('embed');
 Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->middleware('throttle:telemetry')->name('telemetry.ping');
 Route::get('/buscar', [CatalogController::class, 'search'])->name('search');
+Route::get('/buscar/autocomplete', [CatalogController::class, 'autocomplete'])->name('search.autocomplete');
+Route::post('/controle-parental/verificar-pin', [AccountController::class, 'verifyParentalPin'])->name('parental.verify-pin');
 Route::get('/vmap/{video:slug}.xml', [CatalogController::class, 'vmap'])->name('vmap');
 Route::get('/sitemap.xml', [CatalogController::class, 'sitemap'])->name('sitemap');
 Route::get('/serie/{series:slug}', [CatalogController::class, 'series'])->name('series.show');
@@ -69,6 +71,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/minha-conta/dados', [AccountController::class, 'updateProfile'])->name('account.profile.update');
     Route::post('/minha-conta/avatar', [AccountController::class, 'updateAvatar'])->name('account.avatar.update');
     Route::put('/minha-conta/senha', [AccountController::class, 'updatePassword'])->name('account.password.update');
+    Route::put('/minha-conta/pin', [AccountController::class, 'updateParentalPin'])->name('account.pin.update');
     Route::post('/minha-lista/{video}/alternar', [AccountController::class, 'toggleList'])->name('lists.toggle');
 
     Route::post('/minha-conta/2fa/ativar', [AccountController::class, 'enableTwoFactor'])->name('two-factor.enable');
