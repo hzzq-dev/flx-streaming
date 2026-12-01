@@ -4,11 +4,11 @@ Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construí
 
 ## Principais Recursos
 
-- **Catálogo e Streaming:** vídeos sob demanda (MP4, HLS `.m3u8` e YouTube), player incorporável (`/embed`), prévia no hover, listas de favoritos / ver mais tarde, grade de programação / duração estimada de término e busca instantânea.
+- **Catálogo e Streaming:** vídeos sob demanda (MP4, HLS `.m3u8` e YouTube), player incorporável (`/embed`), prévia no hover, listas de favoritos / ver mais tarde, grade de programação / duração estimada de término, aviso *"Ainda está assistindo?"* após 2 horas de reprodução contínua sem interação e busca inteligente em tempo real (`/buscar`) com *autocomplete* (miniatura, título, categoria e *debounce* de 300ms).
 - **Ao Vivo e Rádios:** trilhos de transmissões ao vivo, catálogo de emissoras (`/radios`) com programação atual, próxima atração e progresso em tempo real, player de áudio persistente e episódios.
 - **Layout Dinâmico da Home:** gerenciamento de blocos (`HomeSection`) com reordenação arrastando linhas (*drag-and-drop*), trilhos por categoria específica, ícones personalizados e slots de publicidade.
 - **Personalização Visual e Build:** painel de aparência no Filament (`SiteSetting`) com variáveis CSS dinâmicas para cores, arredondamento de cantos, transparência/desfoque e botões do player de rádios, com compilação de assets via Vite (`public/build`).
-- **Conta e Privacidade (LGPD):** cadastro inicial simplificado (e-mail, data de nascimento para classificação etária e senha) com complementação de perfil na conta, exportação de dados pessoais, exclusão de conta e páginas legais de privacidade e termos.
+- **Conta, Privacidade (LGPD) e Controle Parental:** cadastro inicial simplificado (e-mail, data de nascimento para classificação etária e senha) com complementação de perfil na conta, controle parental por PIN de 4 dígitos (armazenado como hash, configurável em **Minha Conta**, com marcação *"Requer PIN"* por categoria ou vídeo no Filament e liberação por sessão via `localStorage`), exportação de dados pessoais, exclusão de conta e páginas legais de privacidade e termos.
 - **Monetização e Dados:** suporte a Google Ad Manager (VAST/VMAP/IMA e banners), Google AdSense, telemetria com validação de tempo real no servidor e integração com Looker Studio via `Authorization: Bearer` (com exportação de assinantes anonimizada para LGPD e proteção contra CSV Injection).
 - **Segurança e Acesso:** autenticação em dois fatores (2FA) com geração local de QR Code (obrigatória para administradores), códigos de recuperação salvos como hash e exibidos uma única vez, política de senhas fortes (10+ caracteres, letras, números e verificação contra vazamentos), encerramento de outras sessões ao trocar a senha, proteção de troca de e-mail e *rate limiting* dedicado para login, 2FA e telemetria.
 - **PWA e Engajamento:** suporte a instalação como Progressive Web App, enquetes com controle de integridade no servidor (e-mail verificado para logados e cookie `HttpOnly` para visitantes), central de notificações e controle de acesso VIP / Kids.
@@ -18,7 +18,7 @@ Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construí
 
 - **PHP:** 8.5.13
 - **Laravel:** 13.43.0
-- **Última sincronização:** 01/12/2026 15:01
+- **Última sincronização:** 01/12/2026 16:03
 
 ## Contato
 
