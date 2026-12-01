@@ -15,6 +15,7 @@ class SiteSetting extends Model
         'ad_watch_sidebar_code',
         'ad_home_banner_code',
         'ad_radio_banner_code',
+        'ad_radio_middle_banner_code',
         'ad_audio_bar_code',
         'custom_head_scripts',
         'looker_enabled',

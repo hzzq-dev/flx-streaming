@@ -85,6 +85,12 @@ class SiteSettingForm
                                             ->helperText('Tag exclusiva exibida abaixo do cabeçalho nas páginas individuais das emissoras (/radios/{slug}).')
                                             ->columnSpanFull(),
 
+                                        Textarea::make('ad_radio_middle_banner_code')
+                                            ->label('Banner Intermediário da Rádio (entre Programação e Podcasts)')
+                                            ->helperText('Desktop: 728x90 até 728x250 | Mobile: 320x50 até 320x100. Cole o código HTML/JS do anúncio (ex: GAM/AdSense).')
+                                            ->rows(4)
+                                            ->columnSpanFull(),
+
                                         Textarea::make('ad_home_banner_code')
                                             ->label('Tag de Banner na Home (Opcional)')
                                             ->placeholder('Se preenchido, exibe um espaço publicitário entre o destaque e os trilhos.')

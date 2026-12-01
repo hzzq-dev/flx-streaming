@@ -20,6 +20,12 @@ class Poll extends Model
         'show_results_before_vote',
         'starts_at',
         'ends_at',
+        'card_bg_color',
+        'card_border_color',
+        'option_bg_color',
+        'option_hover_bg_color',
+        'option_text_color',
+        'progress_bar_color',
     ];
 
     protected function casts(): array

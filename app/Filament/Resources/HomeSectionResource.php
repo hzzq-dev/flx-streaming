@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\HomeSectionResource\Pages;
 use App\Models\HomeSection;
+use App\Models\Poll;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -72,6 +73,28 @@ protected static ?string $model = HomeSection::class;
                             ->helperText('Escolha qual categoria será exibida neste trilho.')
                             ->columnSpanFull(),
 
+                        Select::make('poll_id')
+                            ->label('Enquete específica (opcional)')
+                            ->options(function (): array {
+                                return Poll::query()
+                                    ->orderByDesc('is_active')
+                                    ->orderByDesc('id')
+                                    ->get()
+                                    ->mapWithKeys(function (Poll $poll): array {
+                                        $status = $poll->is_active ? 'Ativa' : 'Inativa';
+                                        $scope = $poll->video_id ? "Vídeo #{$poll->video_id}" : 'Home';
+
+                                        return [$poll->id => "#{$poll->id} — {$poll->title} ({$status} · {$scope})"];
+                                    })
+                                    ->all();
+                            })
+                            ->searchable()
+                            ->preload()
+                            ->native(false)
+                            ->placeholder('Automático (enquetes ativas da Home)')
+                            ->visible(fn ($get): bool => $get('type') === 'polls')
+                            ->helperText('Escolha uma enquete específica para este bloco ou deixe em branco para exibir as enquetes ativas da Home.')
+                            ->columnSpanFull(),
                         Textarea::make('ad_code')
                             ->label('Código HTML / JS de Publicidade (apenas para blocos do tipo Publicidade)')
                             ->rows(6)

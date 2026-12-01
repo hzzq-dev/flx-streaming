@@ -249,13 +249,14 @@
   <main class="max-w-[1600px] mx-auto px-4 lg:px-6 py-8 space-y-10 border-t border-white/10">
     @include('partials.series-episodes')
 
+    @include('partials.poll-widget', [
+      'activePolls' => $activePolls ?? collect(),
+      'pollContext' => ($video->is_live ?? false) ? 'live' : 'video',
+    ])
+
     @if($video->description)
     <section class="max-w-4xl space-y-2">
       <h2 class="text-sm font-bold uppercase tracking-wider text-gray-400">Sinopse</h2>
-      @include('partials.poll-widget', [
-  'activePolls' => $activePolls ?? collect(),
-  'pollContext' => ($video->is_live ?? false) ? 'live' : 'video',
-])
       <p class="text-gray-300 text-sm md:text-base leading-relaxed">{{ $video->description }}</p>
     </section>
     @endif

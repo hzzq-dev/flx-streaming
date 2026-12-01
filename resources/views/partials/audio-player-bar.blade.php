@@ -10,7 +10,6 @@
     <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js" async></script>
 @endif
 
-<style>
 <link rel="stylesheet" href="{{ asset('css/audio-player-bar.css') }}?v={{ filemtime(public_path('css/audio-player-bar.css')) }}">
 
 <div id="flx-audio-bar" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999; background:rgba(15,17,23,0.97); backdrop-filter:blur(12px); border-top:1px solid rgba(255,255,255,0.12); color:#fff; padding:10px 20px; box-shadow:0 -10px 30px rgba(0,0,0,0.6);">
@@ -84,7 +83,7 @@
     </div>
 
     <div id="flx-ima-ad-container" style="position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none;"></div>
-    <audio id="flx-audio-element" preload="none" crossorigin="anonymous"></audio>
+    <audio id="flx-audio-element" preload="none"></audio>
 </div>
 
 <script>

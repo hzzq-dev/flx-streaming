@@ -273,6 +273,42 @@
                     </section>
                 @endif
 
+                @if ($showAds && filled($settings->ad_radio_middle_banner_code))
+                    <style>
+                        .flx-radio-mid-ad-wrap {
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            justify-content: center;
+                            margin: 20px 0;
+                            width: 100%;
+                        }
+                        .flx-radio-mid-ad-slot {
+                            width: 100%;
+                            max-width: 728px;
+                            min-height: 90px;
+                            max-height: 250px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            overflow: hidden;
+                        }
+                        @media (max-width: 767px) {
+                            .flx-radio-mid-ad-slot {
+                                max-width: 320px;
+                                min-height: 50px;
+                                max-height: 100px;
+                            }
+                        }
+                    </style>
+                    <div class="flx-radio-mid-ad-wrap">
+                        <span style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:#6b7280; margin-bottom:6px;">Publicidade</span>
+                        <div class="flx-radio-mid-ad-slot">
+                            {!! $settings->ad_radio_middle_banner_code !!}
+                        </div>
+                    </div>
+                @endif
+
                 {{-- PROGRAMAS E PODCASTS --}}
                 <section class="flx-card">
                     <h2 class="flx-card-title">Programas e Podcasts</h2>

@@ -28,6 +28,7 @@ class HomeSection extends Model
         'icon',
         'type',
         'category_id',
+        'poll_id',
         'ad_code',
         'is_active',
         'sort_order',
@@ -37,6 +38,7 @@ class HomeSection extends Model
     {
         return [
             'category_id' => 'integer',
+            'poll_id' => 'integer',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
@@ -45,6 +47,11 @@ class HomeSection extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function poll(): BelongsTo
+    {
+        return $this->belongsTo(Poll::class);
     }
 
     public function scopeOrderedActive(Builder $query): Builder

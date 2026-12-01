@@ -95,8 +95,22 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         HomeSection::seedDefaultsIfEmpty();
         $homeSections = HomeSection::orderedActive()->get();
 
+        $selectedSectionPollIds = $homeSections
+            ->where('type', 'polls')
+            ->pluck('poll_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
         $activePolls = Poll::activeNow()
-            ->forHome()
+            ->where(function ($q) use ($selectedSectionPollIds) {
+                $q->whereNull('video_id');
+                if ($selectedSectionPollIds !== []) {
+                    $q->orWhereIn('id', $selectedSectionPollIds);
+                }
+            })
             ->with('options')
             ->latest()
             ->get();
@@ -143,6 +157,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
             'spotlightVideos',
             'homeSections',
             'activePolls',
+            'selectedSectionPollIds',
             'watchLaterIds',
             'categories',
             'continueWatching',
