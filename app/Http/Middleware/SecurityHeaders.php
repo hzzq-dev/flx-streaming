@@ -25,10 +25,10 @@ class SecurityHeaders
             $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         }
 
-        // CSP em modo Report-Only para auditar scripts/terceiros sem quebrar GAM, IMA, YouTube, OneSignal e Tailwind CDN
+        // CSP em modo Report-Only para auditar scripts/terceiros sem quebrar GAM, IMA, YouTube e OneSignal
         $csp = implode('; ', [
             "default-src 'self' https:",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://securepubads.g.doubleclick.net https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://www.googletagmanager.com https://www.google-analytics.com https://cdn.onesignal.com https://www.youtube.com https://s.ytimg.com https:",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://securepubads.g.doubleclick.net https://pagead2.googlesyndication.com https://imasdk.googleapis.com https://www.googletagmanager.com https://www.google-analytics.com https://cdn.onesignal.com https://www.youtube.com https://s.ytimg.com https:",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https:",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://fonts.gstatic.com https:",
