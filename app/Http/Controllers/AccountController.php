@@ -179,11 +179,11 @@ class AccountController
         $secret = TwoFactorAuth::generateSecret();
         $codes = TwoFactorAuth::generateRecoveryCodes();
 
-        $user->update([
+        $user->forceFill([
             'two_factor_secret' => Crypt::encryptString($secret),
             'two_factor_recovery_codes' => Crypt::encryptString(json_encode(array_map(static fn (string $c): string => \Illuminate\Support\Facades\Hash::make($c), $codes))),
             'two_factor_confirmed_at' => null,
-        ]);
+        ])->save();
 
         return redirect()
             ->route('account.index', ['aba' => 'seguranca'])
@@ -208,9 +208,9 @@ class AccountController
                 ->withErrors(['code' => 'Código inválido. Confira a hora do seu celular e tente novamente.']);
         }
 
-        $user->update([
+        $user->forceFill([
             'two_factor_confirmed_at' => now(),
-        ]);
+        ])->save();
 
         ActivityLog::record('system', 'Ativou a autenticação em dois fatores (2FA)', $user);
 
@@ -231,9 +231,9 @@ class AccountController
         $user = $request->user();
         $codes = TwoFactorAuth::generateRecoveryCodes();
 
-        $user->update([
+        $user->forceFill([
             'two_factor_recovery_codes' => Crypt::encryptString(json_encode(array_map(static fn (string $c): string => \Illuminate\Support\Facades\Hash::make($c), $codes))),
-        ]);
+        ])->save();
 
         ActivityLog::record('system', 'Gerou novos códigos de recuperação 2FA', $user);
 
@@ -253,11 +253,11 @@ class AccountController
         ]);
 
         $user = $request->user();
-        $user->update([
+        $user->forceFill([
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
-        ]);
+        ])->save();
 
         ActivityLog::record('system', 'Desativou a autenticação em dois fatores (2FA)', $user);
 

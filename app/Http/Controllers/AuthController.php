@@ -127,9 +127,9 @@ class AuthController
             if ($matchedIndex !== null) {
                 unset($recoveryCodes[$matchedIndex]);
                 $remaining = array_values($recoveryCodes);
-                $user->update([
+                $user->forceFill([
                     'two_factor_recovery_codes' => Crypt::encryptString(json_encode($remaining)),
-                ]);
+                ])->save();
                 $valid = true;
 
                 ActivityLog::record(
@@ -219,14 +219,13 @@ class AuthController
             $data['city'] = null;
         }
 
-        $user = User::create([
+        $user = new User([
             'name' => trim($data['first_name'] . ' ' . $data['last_name']),
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'birth_date' => $data['birth_date'],
             'email' => $data['email'],
             'password' => $data['password'],
-            'is_admin' => false,
             'phone' => $data['phone'] ?? null,
             'cpf' => $data['cpf'] ?? null,
             'country' => $data['country'] ?? null,
@@ -236,6 +235,8 @@ class AuthController
             'gender' => $data['gender'] ?? null,
             'sexual_orientation' => ! empty($data['sexual_orientation']) ? $data['sexual_orientation'] : null,
         ]);
+        $user->is_admin = false;
+        $user->save();
 
         Auth::login($user);
         $request->session()->regenerate();
