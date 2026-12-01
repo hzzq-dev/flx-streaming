@@ -25,19 +25,19 @@
 
       <div>
         <label class="block text-xs font-semibold text-gray-300 mb-1">E-mail</label>
-        <input type="email" name="email" value="{{ old('email', $email) }}" required
+        <input type="email" name="email" autocomplete="email" value="{{ old('email', $email) }}" required
                class="w-full bg-[#0a0a0c] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500">
       </div>
 
       <div>
         <label class="block text-xs font-semibold text-gray-300 mb-1">Nova senha (mínimo 8 caracteres)</label>
-        <input type="password" name="password" required minlength="10"
+        <input type="password" name="password" autocomplete="new-password" required minlength="10"
                class="w-full bg-[#0a0a0c] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500">
       </div>
 
       <div>
         <label class="block text-xs font-semibold text-gray-300 mb-1">Confirmar nova senha</label>
-        <input type="password" name="password_confirmation" required minlength="10"
+        <input type="password" name="password_confirmation" autocomplete="new-password" required minlength="10"
                class="w-full bg-[#0a0a0c] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500">
       </div>
 

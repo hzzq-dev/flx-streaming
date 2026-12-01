@@ -28,13 +28,13 @@
 
         <div>
           <label for="email" class="block text-xs font-semibold text-gray-300 mb-1.5">E-mail</label>
-          <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
+          <input id="email" name="email" type="email" autocomplete="email" value="{{ old('email') }}" required autofocus
                  class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
         </div>
 
         <div>
           <label for="password" class="block text-xs font-semibold text-gray-300 mb-1.5">Senha</label>
-          <input id="password" name="password" type="password" required
+          <input id="password" name="password" type="password" autocomplete="current-password" required
                  class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-4 py-2.5 text-sm">
         </div>
 

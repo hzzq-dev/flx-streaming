@@ -20,7 +20,7 @@
           @if(View::exists('partials.brand-logo'))
             @include('partials.brand-logo')
           @else
-            <a href="{{ url('/') }}" class="text-red-500 font-black tracking-wider text-lg">FLUXO</a>
+            <a href="{{ url('/') }}" class="text-red-500 font-black tracking-wider text-lg no-underline">FLUXO</a>
           @endif
         </div>
 
@@ -78,7 +78,7 @@
             @if(filled($item['label'] ?? null) && filled($item['url'] ?? null))
               <a href="{{ $item['url'] }}"
                  @if(!empty($item['new_tab'])) target="_blank" rel="noopener noreferrer" @endif
-                 class="hover:text-white transition">
+                 class="text-gray-300 hover:text-white transition">
                 {{ $item['label'] }}
               </a>
             @endif

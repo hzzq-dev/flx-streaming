@@ -30,7 +30,7 @@
       @csrf
       <div>
         <label class="block text-xs font-semibold text-gray-300 mb-1">E-mail</label>
-        <input type="email" name="email" value="{{ old('email') }}" required autofocus
+        <input type="email" name="email" autocomplete="email" value="{{ old('email') }}" required autofocus
                class="w-full bg-[#0a0a0c] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500">
       </div>
 

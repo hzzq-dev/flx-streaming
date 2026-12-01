@@ -16,8 +16,6 @@
 
 @push('styles')
 <style>
-        * { box-sizing: border-box; }
-        body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#0b0d12; color:#f3f4f6; padding-bottom:110px; }
         .flx-nav { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; background:#0f1117; border-bottom:1px solid rgba(255,255,255,0.08); position:sticky; top:0; z-index:40; }
         .flx-nav a { color:#e5e7eb; text-decoration:none; font-weight:600; margin-left:18px; font-size:14px; }
         .flx-nav a:hover { color:#fff; }
