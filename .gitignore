@@ -26,3 +26,4 @@ yarn-error.log
 *.sqlite
 *.zip
 00000PLAY00000/
+/package-lock.json
