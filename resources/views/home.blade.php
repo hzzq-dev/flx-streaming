@@ -19,41 +19,6 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* Adaptação dos partials internos (live-rail, continue-watching-rail, spotlight-rail, poll-widget) no modo off-white */
-    html:not(.dark) #home-default-content section > h2,
-    html:not(.dark) #home-default-content section h2.text-gray-100,
-    html:not(.dark) #home-default-content section h2.text-white {
-      color: #24211c;
-    }
-    html:not(.dark) #home-default-content .poll-card {
-      background-color: #faf8f3;
-      border-color: #e4dfd4;
-      box-shadow: 0 10px 28px rgba(36, 33, 28, 0.06);
-    }
-    html:not(.dark) #home-default-content .poll-card h3 {
-      color: #24211c;
-    }
-    html:not(.dark) #home-default-content .poll-card p {
-      color: #5c574e;
-    }
-    html:not(.dark) #home-default-content .poll-total-badge {
-      background-color: #efeae0;
-      border-color: #dfd9cc;
-      color: #4a453d;
-    }
-    html:not(.dark) #home-default-content .poll-option-btn {
-      background-color: #f3efe6;
-      border-color: #e2dcd0;
-    }
-    html:not(.dark) #home-default-content .poll-option-btn:hover {
-      background-color: #eae4d8;
-      border-color: #d3cbbd;
-    }
-    html:not(.dark) #home-default-content .poll-option-btn .text-white {
-      color: #24211c;
-    }
-    html:not(.dark) #home-default-content .poll-stat-text {
-      color: #36322b;
-    }
   </style>
 @endpush
 
