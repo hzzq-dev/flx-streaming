@@ -140,7 +140,7 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cloud-arro
         Process::path($base)->run(['/usr/bin/git', 'config', 'user.email', $authorEmail]);
         Process::path($base)->run(['/usr/bin/git', 'branch', '-M', $branch]);
 
-        $add = Process::path($base)->run(['/usr/bin/git', 'add', '--', 'app', 'bootstrap', 'config', 'database', 'resources', 'routes', 'composer.json', 'composer.lock', 'README.md', '.gitignore']);
+        $add = Process::path($base)->run(['/usr/bin/git', 'add', '--', 'app', 'bootstrap', 'config', 'database', 'public', 'resources', 'routes', 'composer.json', 'composer.lock', 'README.md', '.gitignore']);
         if ($add->failed()) {
             $this->lastSyncLog = $sanitize($add->errorOutput() ?: $add->output());
             Notification::make()->title('Erro ao preparar arquivos (git add).')->danger()->send();
