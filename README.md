@@ -18,7 +18,7 @@ Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construí
 
 - **PHP:** 8.5.13
 - **Laravel:** 13.43.0
-- **Última sincronização:** 29/11/2026 17:33
+- **Última sincronização:** 01/12/2026 15:01
 
 ## Contato
 
