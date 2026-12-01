@@ -67,6 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/minha-lista', [CatalogController::class, 'myList'])->name('my-list');
     Route::get('/minha-conta', [AccountController::class, 'index'])->name('account.index');
     Route::put('/minha-conta/dados', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::post('/minha-conta/avatar', [AccountController::class, 'updateAvatar'])->name('account.avatar.update');
     Route::put('/minha-conta/senha', [AccountController::class, 'updatePassword'])->name('account.password.update');
     Route::post('/minha-lista/{video}/alternar', [AccountController::class, 'toggleList'])->name('lists.toggle');
 

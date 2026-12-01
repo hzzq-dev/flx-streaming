@@ -344,13 +344,12 @@ class AccountController
             'sexual_orientation' => $data['sexual_orientation'] ?? null,
         ];
 
-        if ($emailChanged) {
-            $payload['email_verified_at'] = null;
-        }
-
         $user->update($payload);
 
         if ($emailChanged) {
+            $user->email_verified_at = null;
+            $user->save();
+
             try {
                 \Illuminate\Support\Facades\Mail::raw(
                     "Olá {$user->first_name},\n\nO endereço de e-mail da sua conta no Fluxo foi alterado para {$data['email']}.\n\nSe não foi você quem realizou esta alteração, entre em contato com o suporte imediatamente.",
@@ -535,5 +534,105 @@ class AccountController
         $user->delete();
 
         return redirect()->route('home')->with('status', 'Sua conta e seus dados pessoais foram excluídos com sucesso.');
+    }
+
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $deleteOldUpload = function () use ($user): void {
+            if (filled($user->avatar) && str_starts_with($user->avatar, 'avatars/')) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar);
+            }
+        };
+
+        // 1. Remover avatar (voltar para inicial)
+        if ($request->boolean('remove_avatar')) {
+            $deleteOldUpload();
+            $user->forceFill(['avatar' => null])->save();
+
+            return redirect()
+                ->route('account.index', ['tab' => 'dados'])
+                ->with('success', 'Foto removida. Voltamos para a inicial do seu nome.');
+        }
+
+        // 2. Escolher avatar padrão
+        if ($request->filled('preset_avatar')) {
+            $preset = (string) $request->input('preset_avatar');
+            if (! array_key_exists($preset, \App\Models\User::PRESET_AVATARS)) {
+                return back()->withErrors(['avatar_file' => 'Avatar selecionado inválido.']);
+            }
+
+            $deleteOldUpload();
+            $user->forceFill(['avatar' => 'preset:' . $preset])->save();
+
+            return redirect()
+                ->route('account.index', ['tab' => 'dados'])
+                ->with('success', 'Avatar do perfil atualizado!');
+        }
+
+        // 3. Upload de foto própria (recorte quadrado 256x256 via GD)
+        $request->validate([
+            'avatar_file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ], [
+            'avatar_file.required' => 'Escolha uma imagem para enviar.',
+            'avatar_file.image' => 'O arquivo precisa ser uma imagem válida.',
+            'avatar_file.mimes' => 'Use imagens JPG, PNG ou WebP.',
+            'avatar_file.max' => 'A foto deve ter no máximo 3 MB.',
+        ]);
+
+        $file = $request->file('avatar_file');
+        $raw = @file_get_contents($file->getRealPath());
+        $src = $raw ? @imagecreatefromstring($raw) : false;
+
+        if (! $src) {
+            return back()->withErrors(['avatar_file' => 'Não foi possível processar esta imagem. Tente outro arquivo.']);
+        }
+
+        // Corrigir orientação de fotos tiradas no celular (EXIF)
+        if (function_exists('exif_read_data') && in_array(strtolower($file->getClientOriginalExtension()), ['jpg', 'jpeg'], true)) {
+            $exif = @exif_read_data($file->getRealPath());
+            $orientation = (int) ($exif['Orientation'] ?? 1);
+            if ($orientation === 3) { $src = imagerotate($src, 180, 0); }
+            elseif ($orientation === 6) { $src = imagerotate($src, -90, 0); }
+            elseif ($orientation === 8) { $src = imagerotate($src, 90, 0); }
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $side = min($w, $h);
+        $srcX = intdiv($w - $side, 2);
+        $srcY = intdiv($h - $side, 2);
+
+        $dst = imagecreatetruecolor(256, 256);
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, 256, 256, $side, $side);
+
+        $dir = storage_path('app/public/avatars');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $useWebp = function_exists('imagewebp');
+        $ext = $useWebp ? 'webp' : 'jpg';
+        $relativePath = 'avatars/u' . $user->id . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+        $fullPath = storage_path('app/public/' . $relativePath);
+
+        if ($useWebp) {
+            imagewebp($dst, $fullPath, 85);
+        } else {
+            imagejpeg($dst, $fullPath, 88);
+        }
+
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        $deleteOldUpload();
+        $user->forceFill(['avatar' => $relativePath])->save();
+
+        return redirect()
+            ->route('account.index', ['tab' => 'dados'])
+            ->with('success', 'Foto de perfil atualizada com sucesso!');
     }
 }

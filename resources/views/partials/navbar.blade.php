@@ -163,9 +163,16 @@
           </span>
         @endif
 
-        <span class="hidden lg:inline text-xs {{ $navTextClass }}">
-          Olá, <strong class="{{ $navDarkOnly ? 'text-white' : 'text-[#24211c] dark:text-white' }}">{{ auth()->user()->first_name ?: auth()->user()->name }}</strong>
-        </span>
+        <a href="{{ route('account.index') }}" class="hidden lg:inline-flex items-center gap-2 text-xs {{ $navTextClass }}">
+          @if(auth()->user()->avatarUrl())
+            <img src="{{ auth()->user()->avatarUrl() }}" alt="{{ auth()->user()->first_name ?: auth()->user()->name }}" style="width:26px;height:26px;border-radius:9999px;object-fit:cover;border:1px solid rgba(255,255,255,0.22);">
+          @else
+            <span style="width:26px;height:26px;border-radius:9999px;background:rgba(220,38,38,0.2);border:1px solid rgba(239,68,68,0.4);color:#ef4444;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;text-transform:uppercase;">
+              {{ mb_substr(auth()->user()->first_name ?: auth()->user()->name, 0, 1) }}
+            </span>
+          @endif
+          <span>Olá, <strong class="{{ $navDarkOnly ? 'text-white' : 'text-[#24211c] dark:text-white' }}">{{ auth()->user()->first_name ?: auth()->user()->name }}</strong></span>
+        </a>
 
         <a href="{{ route('my-list') }}" class="{{ $actionPillClass }}">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>

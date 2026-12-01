@@ -44,9 +44,13 @@
     <!-- Cabeçalho do Perfil -->
     <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#141418] border border-white/10 rounded-2xl p-6">
       <div class="flex items-center gap-4">
-        <div class="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-xl font-black text-red-500 uppercase shrink-0">
-          {{ mb_substr($user->first_name ?: $user->name, 0, 1) }}
-        </div>
+        <a href="{{ route('account.index', ['tab' => 'dados']) }}#perfil-avatar" title="Alterar foto ou avatar" class="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-xl font-black text-red-500 uppercase shrink-0 overflow-hidden">
+          @if($user->avatarUrl())
+            <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" style="width:100%;height:100%;object-fit:cover;">
+          @else
+            {{ mb_substr($user->first_name ?: $user->name, 0, 1) }}
+          @endif
+        </a>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-xl font-bold">{{ $user->name }}</h1>
@@ -349,6 +353,58 @@
 
     <!-- ABA: MEUS DADOS -->
     <section data-tab-panel="dados" class="tab-panel {{ $activeTab === 'dados' ? '' : 'hidden' }}">
+      <div id="perfil-avatar" class="bg-[#141418] border border-white/10 rounded-2xl p-6 md:p-8 max-w-3xl mb-6">
+        <h2 class="text-lg font-bold mb-1">Foto ou Avatar do Perfil</h2>
+        <p class="text-xs text-gray-400 mb-5">Envie uma foto sua (JPG, PNG ou WebP até 3 MB) ou escolha um dos avatares abaixo.</p>
+
+        <div class="flex flex-wrap items-center gap-4 mb-6">
+          <div class="w-16 h-16 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-2xl font-black text-red-500 uppercase shrink-0 overflow-hidden" style="width:64px;height:64px;">
+            @if($user->avatarUrl())
+              <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" style="width:100%;height:100%;object-fit:cover;">
+            @else
+              {{ mb_substr($user->first_name ?: $user->name, 0, 1) }}
+            @endif
+          </div>
+
+          <form method="POST" action="{{ route('account.avatar.update') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+            @csrf
+            <label style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:9999px;background:#e50914;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+              <span>Enviar foto</span>
+              <input type="file" name="avatar_file" accept="image/jpeg,image/png,image/webp" onchange="this.form.submit()" style="display:none;">
+            </label>
+          </form>
+
+          @if($user->avatarUrl())
+            <form method="POST" action="{{ route('account.avatar.update') }}">
+              @csrf
+              <input type="hidden" name="remove_avatar" value="1">
+              <button type="submit" style="padding:8px 14px;border-radius:9999px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#d1d5db;font-size:12px;font-weight:600;cursor:pointer;">
+                Usar inicial
+              </button>
+            </form>
+          @endif
+        </div>
+
+        @error('avatar_file')
+          <p class="text-xs text-red-400 mb-4">{{ $message }}</p>
+        @enderror
+
+        <div>
+          <p class="text-xs font-semibold text-gray-300 mb-3">Ou escolha um avatar padrão:</p>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            @foreach(\App\Models\User::PRESET_AVATARS as $presetKey => $presetMeta)
+              @php $isSelected = $user->avatar === 'preset:' . $presetKey; @endphp
+              <form method="POST" action="{{ route('account.avatar.update') }}" style="margin:0;">
+                @csrf
+                <input type="hidden" name="preset_avatar" value="{{ $presetKey }}">
+                <button type="submit" title="{{ $presetMeta['label'] }}" style="width:52px;height:52px;padding:2px;border-radius:9999px;cursor:pointer;background:transparent;border:2px solid {{ $isSelected ? '#e50914' : 'rgba(255,255,255,0.15)' }};transform:{{ $isSelected ? 'scale(1.06)' : 'none' }};">
+                  <img src="{{ asset('images/avatars/' . $presetMeta['file']) }}" alt="{{ $presetMeta['label'] }}" style="width:100%;height:100%;border-radius:9999px;display:block;">
+                </button>
+              </form>
+            @endforeach
+          </div>
+        </div>
+      </div>
       <div class="bg-[#141418] border border-white/10 rounded-2xl p-6 md:p-8 max-w-3xl">
         <h2 class="text-lg font-bold mb-5">Editar Dados Cadastrais</h2>
 

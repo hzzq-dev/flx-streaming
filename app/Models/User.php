@@ -17,6 +17,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     protected $fillable = [
         'name',
+        'avatar',
         'first_name',
         'last_name',
         'birth_date',
@@ -136,5 +137,37 @@ public function isVipActive(): bool
         } catch (\Throwable) {
             return [];
         }
+    }
+
+    public const PRESET_AVATARS = [
+        'fluxo-red'   => ['label' => 'Fluxo Play', 'file' => 'fluxo-red.svg'],
+        'radio-waves' => ['label' => 'Rádio',      'file' => 'radio-waves.svg'],
+        'headphones'  => ['label' => 'Fones',      'file' => 'headphones.svg'],
+        'cinema'      => ['label' => 'Cinema',     'file' => 'cinema.svg'],
+        'vinyl'       => ['label' => 'Vinil',      'file' => 'vinyl.svg'],
+        'star-gold'   => ['label' => 'Estrela',    'file' => 'star-gold.svg'],
+        'podcast-mic' => ['label' => 'Podcast',    'file' => 'podcast-mic.svg'],
+        'night-moon'  => ['label' => 'Noturno',    'file' => 'night-moon.svg'],
+    ];
+
+    public function avatarUrl(): ?string
+    {
+        if (! filled($this->avatar)) {
+            return null;
+        }
+
+        if (str_starts_with($this->avatar, 'preset:')) {
+            $key = substr($this->avatar, 7);
+            if (isset(self::PRESET_AVATARS[$key])) {
+                return asset('images/avatars/' . self::PRESET_AVATARS[$key]['file']);
+            }
+            return null;
+        }
+
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($this->avatar)) {
+            return asset('storage/' . $this->avatar);
+        }
+
+        return null;
     }
 }
