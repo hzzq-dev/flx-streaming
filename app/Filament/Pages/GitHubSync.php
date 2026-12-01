@@ -130,30 +130,34 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cloud-arro
         }
 
         $base = base_path();
-        $sanitize = static fn (string $text): string => str_replace($token, '***', $text);
+        $authHeader = 'Authorization: Basic ' . base64_encode('x-access-token:' . $token);
+        $sanitize = static function (string $text) use ($token, $authHeader): string {
+            $redacted = str_replace([$token, $authHeader], ['***', 'Authorization: Basic ***'], $text);
+            return preg_replace('#(https://)[^@\s]+(@github\.com/)#i', '$1***$2', $redacted) ?? $redacted;
+        };
 
         if (trim($this->readmeContent) !== '') {
             file_put_contents(base_path('README.md'), rtrim($this->readmeContent) . "\n");
         }
 
-        Process::path($base)->run(['/usr/bin/git', 'config', 'user.name', $authorName]);
-        Process::path($base)->run(['/usr/bin/git', 'config', 'user.email', $authorEmail]);
-        Process::path($base)->run(['/usr/bin/git', 'branch', '-M', $branch]);
+        Process::path($base)->run(['git', 'config', 'user.name', $authorName]);
+        Process::path($base)->run(['git', 'config', 'user.email', $authorEmail]);
+        Process::path($base)->run(['git', 'branch', '-M', $branch]);
 
-        $add = Process::path($base)->run(['/usr/bin/git', 'add', '--', 'app', 'bootstrap', 'config', 'database', 'public', 'resources', 'routes', 'composer.json', 'composer.lock', 'README.md', '.gitignore']);
+        $add = Process::path($base)->run(['git', 'add', '--', 'app', 'bootstrap', 'config', 'database', 'public', 'resources', 'routes', 'composer.json', 'composer.lock', 'README.md', '.gitignore']);
         if ($add->failed()) {
             $this->lastSyncLog = $sanitize($add->errorOutput() ?: $add->output());
             Notification::make()->title('Erro ao preparar arquivos (git add).')->danger()->send();
             return;
         }
 
-        $hasChanges = trim(Process::path($base)->run('/usr/bin/git status --porcelain')->output()) !== '';
+        $hasChanges = trim(Process::path($base)->run('git status --porcelain')->output()) !== '';
         if ($hasChanges) {
             $msg = trim($this->commitMessage) !== ''
                 ? trim($this->commitMessage)
                 : 'Sync painel admin — ' . now()->format('d/m/Y H:i');
 
-            $commit = Process::path($base)->run(['/usr/bin/git', 'commit', '-m', $msg]);
+            $commit = Process::path($base)->run(['git', 'commit', '-m', $msg]);
             if ($commit->failed()) {
                 $this->lastSyncLog = $sanitize($commit->errorOutput() ?: $commit->output());
                 Notification::make()->title('Erro ao criar commit.')->danger()->send();
@@ -161,14 +165,25 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cloud-arro
             }
         }
 
-        $remoteUrl = "https://x-access-token:{$token}@github.com/{$repo}.git";
-        $push = Process::path($base)->timeout(120)->run(['/usr/bin/git', 'push', '--force', $remoteUrl, "HEAD:{$branch}"]);
+        $remoteUrl = "https://github.com/{$repo}.git";
+        $push = Process::path($base)
+            ->timeout(120)
+            ->env([
+                'GIT_CONFIG_COUNT' => '1',
+                'GIT_CONFIG_KEY_0' => 'http.https://github.com/.extraheader',
+                'GIT_CONFIG_VALUE_0' => $authHeader,
+            ])
+            ->run(['git', 'push', $remoteUrl, "HEAD:{$branch}"]);
 
         if ($push->failed()) {
-            $this->lastSyncLog = $sanitize($push->errorOutput() ?: $push->output());
+            $rawError = $push->errorOutput() ?: $push->output();
+            $this->lastSyncLog = $sanitize($rawError);
+            $isDivergent = str_contains($rawError, 'non-fast-forward') || str_contains($rawError, 'rejected');
             Notification::make()
-                ->title('Falha ao enviar para o GitHub.')
-                ->body('Veja os detalhes no log abaixo.')
+                ->title($isDivergent ? 'Histórico remoto divergente (push rejeitado).' : 'Falha ao enviar para o GitHub.')
+                ->body($isDivergent
+                    ? 'O push não foi forçado. Resolva a divergência antes de enviar e veja os detalhes no log abaixo.'
+                    : 'Veja os detalhes no log abaixo.')
                 ->danger()
                 ->send();
             return;
