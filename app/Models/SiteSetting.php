@@ -21,6 +21,7 @@ class SiteSetting extends Model
         'looker_enabled',
         'looker_api_token',
         'theme_settings',
+        'footer_settings',
         'mail_enabled',
         'mail_host',
         'mail_port',
@@ -38,6 +39,7 @@ class SiteSetting extends Model
         'ads_enabled' => 'boolean',
         'looker_enabled' => 'boolean',
         'theme_settings' => 'array',
+        'footer_settings' => 'array',
         'mail_enabled' => 'boolean',
         'mail_port' => 'integer',
         'mail_password' => 'encrypted',
@@ -139,5 +141,32 @@ class SiteSetting extends Model
             'mail.from.address' => $this->mail_from_address ?: config('mail.from.address'),
             'mail.from.name' => $this->mail_from_name ?: config('mail.from.name'),
         ]);
+    }
+
+    public static function defaultFooter(): array
+    {
+        return [
+            'enabled' => true,
+            'description' => 'Vídeos, programação ao vivo, emissoras de rádio e podcasts em um só lugar.',
+            'copyright' => 'Fluxo Streaming. Todos os direitos reservados.',
+            'right_text' => 'flx.xyz.br',
+            'links' => [
+                ['label' => 'Início', 'url' => '/', 'new_tab' => false],
+                ['label' => 'Rádios', 'url' => '/radios', 'new_tab' => false],
+                ['label' => 'Buscar', 'url' => '/buscar', 'new_tab' => false],
+            ],
+            'social_instagram' => null,
+            'social_youtube' => null,
+            'social_x' => null,
+            'social_facebook' => null,
+            'social_tiktok' => null,
+            'social_whatsapp' => null,
+        ];
+    }
+
+    public function footer(): array
+    {
+        $saved = is_array($this->footer_settings) ? $this->footer_settings : [];
+        return array_merge(static::defaultFooter(), $saved);
     }
 }

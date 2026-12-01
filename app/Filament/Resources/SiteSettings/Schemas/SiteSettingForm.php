@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SiteSettings\Schemas;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
@@ -263,6 +264,92 @@ class SiteSettingForm
                                     ->revealable()
                                     ->placeholder('Chave gerada em Settings > Keys & IDs no OneSignal')
                                     ->visible(fn (Get $get): bool => (bool) $get('onesignal_enabled')),
+                            ]),
+
+                        Tab::make('Rodapé')
+                            ->icon('heroicon-o-bars-3-bottom-left')
+                            ->columns(2)
+                            ->schema([
+                                Toggle::make('footer_settings.enabled')
+                                    ->label('Exibir rodapé no site')
+                                    ->default(true)
+                                    ->live()
+                                    ->columnSpanFull(),
+
+                                Textarea::make('footer_settings.description')
+                                    ->label('Descrição curta')
+                                    ->placeholder('Vídeos, programação ao vivo, emissoras de rádio e podcasts em um só lugar.')
+                                    ->rows(2)
+                                    ->columnSpanFull()
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.copyright')
+                                    ->label('Texto de Copyright')
+                                    ->placeholder('Fluxo Streaming. Todos os direitos reservados.')
+                                    ->helperText('O ano atual (© 2026) é adicionado automaticamente antes deste texto.')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.right_text')
+                                    ->label('Texto lateral direito')
+                                    ->placeholder('flx.xyz.br')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                Repeater::make('footer_settings.links')
+                                    ->label('Links do Rodapé')
+                                    ->schema([
+                                        TextInput::make('label')
+                                            ->label('Texto do link')
+                                            ->required(),
+                                        TextInput::make('url')
+                                            ->label('URL')
+                                            ->placeholder('/radios ou https://...')
+                                            ->required(),
+                                        Toggle::make('new_tab')
+                                            ->label('Abrir em nova aba')
+                                            ->default(false),
+                                    ])
+                                    ->columns(3)
+                                    ->defaultItems(0)
+                                    ->addActionLabel('Adicionar link')
+                                    ->collapsible()
+                                    ->columnSpanFull()
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.social_instagram')
+                                    ->label('Instagram (URL)')
+                                    ->url()
+                                    ->placeholder('https://instagram.com/seu_perfil')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.social_youtube')
+                                    ->label('YouTube (URL)')
+                                    ->url()
+                                    ->placeholder('https://youtube.com/@seu_canal')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.social_x')
+                                    ->label('X / Twitter (URL)')
+                                    ->url()
+                                    ->placeholder('https://x.com/seu_perfil')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.social_facebook')
+                                    ->label('Facebook (URL)')
+                                    ->url()
+                                    ->placeholder('https://facebook.com/sua_pagina')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.social_tiktok')
+                                    ->label('TikTok (URL)')
+                                    ->url()
+                                    ->placeholder('https://tiktok.com/@seu_perfil')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+
+                                TextInput::make('footer_settings.social_whatsapp')
+                                    ->label('WhatsApp (URL)')
+                                    ->url()
+                                    ->placeholder('https://wa.me/5551999999999')
+                                    ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
                             ]),
                     ]),
             ]);
