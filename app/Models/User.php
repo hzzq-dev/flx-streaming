@@ -45,6 +45,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'parental_pin' => 'hashed',
             'birth_date' => 'date',
             'is_admin' => 'boolean',
             'is_vip' => 'boolean',

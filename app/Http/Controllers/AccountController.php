@@ -641,6 +641,13 @@ class AccountController
     {
         $user = $request->user();
 
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+        ], [
+            'current_password.required' => 'Informe sua senha atual para alterar ou remover o PIN.',
+            'current_password.current_password' => 'A senha atual informada está incorreta.',
+        ]);
+
         if ($request->boolean('remove_pin')) {
             $user->forceFill(['parental_pin' => null])->save();
 

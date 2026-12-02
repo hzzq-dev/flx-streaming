@@ -25,13 +25,7 @@
   @stack('meta')
 
 
-  @if (file_exists(public_path('build/manifest.json')))
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-  @else
-    @php
-      report(new \RuntimeException('Vite manifest not found at public/build/manifest.json'));
-    @endphp
-  @endif
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
 
   <style>
     .no-scrollbar::-webkit-scrollbar { display: none; }

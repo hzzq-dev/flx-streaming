@@ -10,7 +10,8 @@ class Category extends Model
     protected $fillable = ['name', 'slug', 'sort_order', 'is_active', 'requires_pin', 'gam_vast_ad_unit', 'ad_watch_sidebar_code'];
 
     protected $casts = [
-        'is_active', 'requires_pin' => 'boolean',
+        'is_active' => 'boolean',
+        'requires_pin' => 'boolean',
     ];
 
     public function videos(): HasMany

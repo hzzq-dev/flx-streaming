@@ -44,7 +44,7 @@
     <!-- Cabeçalho do Perfil -->
     <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#141418] border border-white/10 rounded-2xl p-6">
       <div class="flex items-center gap-4">
-        <a href="{{ route('account.index', ['tab' => 'dados']) }}#perfil-avatar" title="Alterar foto ou avatar" class="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-xl font-black text-red-500 uppercase shrink-0 overflow-hidden">
+        <a href="{{ route('account.index', ['aba' => 'dados']) }}#perfil-avatar" title="Alterar foto ou avatar" class="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-xl font-black text-red-500 uppercase shrink-0 overflow-hidden">
           @if($user->avatarUrl())
             <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" style="width:100%;height:100%;object-fit:cover;">
           @else
@@ -784,6 +784,10 @@
                    placeholder="0000"
                    class="w-full rounded-xl bg-zinc-950 border border-white/15 px-3.5 py-2 text-sm text-white tracking-[0.35em] focus:border-red-500 focus:outline-none">
           </div>
+          <div class="w-56">
+            <label for="pin_save_pass" class="block text-xs font-medium text-zinc-300 mb-1">Senha atual</label>
+            <input id="pin_save_pass" type="password" name="current_password" required autocomplete="current-password" placeholder="Sua senha atual" class="w-full rounded-xl bg-zinc-950 border border-white/15 px-3.5 py-2 text-sm text-white focus:border-red-500 focus:outline-none">
+          </div>
           <button type="submit"
                   class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition cursor-pointer">
             Salvar PIN
@@ -791,17 +795,24 @@
         </form>
 
         @if(auth()->user()->parental_pin)
-          <form method="POST" action="{{ route('account.pin.update') }}">
+          <form method="POST" action="{{ route('account.pin.update') }}" class="flex flex-wrap items-end gap-3 pt-2 border-t border-white/10">
             @csrf
             @method('PUT')
             <input type="hidden" name="remove_pin" value="1">
-            <button type="submit" class="text-xs text-zinc-400 hover:text-red-400 underline cursor-pointer">
+            <div class="w-56">
+              <label for="pin_rem_pass" class="block text-xs font-medium text-zinc-400 mb-1">Senha atual para remover PIN</label>
+              <input id="pin_rem_pass" type="password" name="current_password" required autocomplete="current-password" placeholder="Sua senha atual" class="w-full rounded-xl bg-zinc-950 border border-white/15 px-3.5 py-2 text-sm text-white focus:border-red-500 focus:outline-none">
+            </div>
+            <button type="submit" class="text-xs text-zinc-400 hover:text-red-400 underline cursor-pointer py-2">
               Remover PIN atual
             </button>
           </form>
         @endif
 
         @error('parental_pin')
+          <p class="text-xs text-red-400">{{ $message }}</p>
+        @enderror
+        @error('current_password')
           <p class="text-xs text-red-400">{{ $message }}</p>
         @enderror
       </section>
