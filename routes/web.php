@@ -134,6 +134,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/notificacoes/limpar', [\App\Http\Controllers\NotificationController::class, 'clearAll'])->name('notifications.clearAll');
 });
 
-Route::view('/privacidade', 'privacy')->name('privacy');
+Route::get('/privacidade', fn () => view('privacy', ['settings' => \App\Models\SiteSetting::current()]))->name('privacy');
 
 Route::post('/csp-report', \App\Http\Controllers\CspReportController::class)->middleware('throttle:30,1')->name('csp.report');

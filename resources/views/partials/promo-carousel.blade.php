@@ -69,6 +69,21 @@
 @endphp
 
 @if($totalSlides > 0)
+<style id="flx-promo-carousel-fit">
+  @media (min-width: 1024px) {
+    #promo-carousel .promo-slide {
+      height: clamp(450px, 58vh, 630px) !important;
+      min-height: 450px !important;
+      max-height: 630px !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="video"] > div.relative.z-10 {
+      padding-bottom: 3.5rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] .aspect-\[3\/4\] {
+      max-height: 360px !important;
+    }
+  }
+</style>
 <section class="px-4 md:px-14 pt-2 pb-6 md:pb-8">
   <div id="promo-carousel" class="relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85)] bg-zinc-900 select-none">
 
@@ -149,7 +164,7 @@
           $bannerShadowOpacity = $resolveShadowOpacity($bannerObj->hero_shadow ?? null);
         @endphp
 
-        <div class="promo-slide w-full shrink-0 flex relative min-h-[340px] sm:min-h-[440px] lg:h-[64vh] lg:min-h-[500px] lg:max-h-[660px] items-center overflow-hidden"
+        <div class="promo-slide w-full shrink-0 flex relative  items-center overflow-hidden"
              data-slide-type="promo"
              style="background: linear-gradient(115deg, {{ $fromColor }} 0%, {{ $fromColor }} 55%, {{ $toColor }} 100%);">
 
@@ -203,7 +218,7 @@
                 <div class="grid {{ $mobileGridClass }} gap-2.5 sm:max-w-none sm:flex sm:flex-nowrap sm:justify-start lg:justify-end sm:gap-4 xl:gap-5 w-full lg:w-auto">
                                     @foreach($bannerCards as $card)
                     <a href="{{ $card->url }}"
-                       class="group relative {{ $cardSizeClass }} shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
+                       class="group relative {{ $cardSizeClass }} max-h-[340px] sm:max-h-[390px] shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
                        @if($card->type === 'radio' && !$card->thumb) style="background: linear-gradient(145deg, {{ $card->accent }} 0%, #18181b 100%);" @endif>
                       @if($card->thumb)
                         <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
@@ -289,7 +304,7 @@
           $videoShadowOpacity = $resolveShadowOpacity($fObj->hero_shadow ?? null);
         @endphp
 
-        <div class="promo-slide w-full shrink-0 flex relative min-h-[340px] sm:min-h-[440px] lg:h-[64vh] lg:min-h-[500px] lg:max-h-[660px] items-end bg-zinc-900 overflow-hidden"
+        <div class="promo-slide w-full shrink-0 flex relative  items-end bg-zinc-900 overflow-hidden"
              data-slide-type="video"
              data-autoplay="{{ $fAutoplay ? '1' : '0' }}"
              data-max-seconds="{{ $fMaxSec }}"
@@ -347,9 +362,9 @@
           @endif
 
           <!-- Conteúdo Inferior do Destaque -->
-          <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pb-10 sm:pb-12 pt-16 sm:pt-20 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pb-14 sm:pb-16 pt-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div class="max-w-xl space-y-2 sm:space-y-2.5">
-              <h1 class="text-2xl sm:text-3xl md:text-5xl font-serif font-bold uppercase tracking-[0.08em] leading-tight drop-shadow-md">
+              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-serif font-bold uppercase tracking-[0.08em] leading-[1.06] drop-shadow-md">
                 {{ $fObj->title ?? '' }}
               </h1>
 

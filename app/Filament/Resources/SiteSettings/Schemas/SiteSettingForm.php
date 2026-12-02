@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SiteSettings\Schemas;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -350,6 +351,17 @@ class SiteSettingForm
                                     ->url()
                                     ->placeholder('https://wa.me/5551999999999')
                                     ->visible(fn (Get $get): bool => (bool) ($get('footer_settings.enabled') ?? true)),
+                            ]),
+                        Tab::make('Privacidade (LGPD)')
+                            ->icon('heroicon-o-shield-check')
+                            ->schema([
+                                RichEditor::make('privacy_policy_html')
+                                    ->label('Política de Privacidade')
+                                    ->placeholder('Escreva e formate o texto aqui sem precisar digitar tags HTML...')
+                                    ->helperText('Use a barra de ferramentas para títulos, negrito, listas, links e imagens. Se ficar vazio, exibe o texto padrão da plataforma.')
+                                    ->fileAttachmentsDisk('public')
+                                    ->fileAttachmentsDirectory('privacy')
+                                    ->columnSpanFull(),
                             ]),
                     ]),
             ]);

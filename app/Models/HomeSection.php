@@ -29,16 +29,18 @@ class HomeSection extends Model
         'type',
         'category_id',
         'poll_id',
+        'poll_position',
         'ad_code',
         'is_active',
         'sort_order',
     ];
 
-    protected function casts(): array
+        protected function casts(): array
     {
         return [
             'category_id' => 'integer',
             'poll_id' => 'integer',
+            'poll_position' => 'integer',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];

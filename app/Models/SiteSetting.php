@@ -22,6 +22,7 @@ class SiteSetting extends Model
         'looker_api_token',
         'theme_settings',
         'footer_settings',
+        'privacy_policy_html',
         'mail_enabled',
         'mail_host',
         'mail_port',

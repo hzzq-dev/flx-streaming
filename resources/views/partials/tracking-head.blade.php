@@ -1,3 +1,8 @@
+@php
+  if (! isset($settings) || ! is_object($settings)) {
+    $settings = \App\Models\SiteSetting::query()->first() ?? new \App\Models\SiteSetting();
+  }
+@endphp
 @if(filled($settings->ga_measurement_id))
   <!-- Google Analytics (GA4) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id={{ trim($settings->ga_measurement_id) }}"></script>

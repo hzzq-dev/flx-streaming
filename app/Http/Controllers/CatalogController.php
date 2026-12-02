@@ -96,7 +96,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         $homeSections = HomeSection::orderedActive()->get();
 
         $selectedSectionPollIds = $homeSections
-            ->where('type', 'polls')
+            ->whereIn('type', ['polls', 'category_rail', 'live_radios'])
             ->pluck('poll_id')
             ->filter()
             ->map(fn ($id) => (int) $id)

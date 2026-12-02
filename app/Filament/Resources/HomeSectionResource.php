@@ -68,13 +68,13 @@ protected static ?string $model = HomeSection::class;
                             ->searchable()
                             ->preload()
                             ->native(false)
-                            ->visible(fn ($get): bool => $get('type') === 'category_rail')
+                            ->visible(fn ($get): bool => in_array($get('type'), ['category_rail', 'live_radios'], true))
                             ->required(fn ($get): bool => $get('type') === 'category_rail')
                             ->helperText('Escolha qual categoria será exibida neste trilho.')
                             ->columnSpanFull(),
 
-                        Select::make('poll_id')
-                            ->label('Enquete específica (opcional)')
+                                                Select::make('poll_id')
+                            ->label('Enquete no trilho / bloco (opcional)')
                             ->options(function (): array {
                                 return Poll::query()
                                     ->orderByDesc('is_active')
@@ -91,10 +91,18 @@ protected static ?string $model = HomeSection::class;
                             ->searchable()
                             ->preload()
                             ->native(false)
-                            ->placeholder('Automático (enquetes ativas da Home)')
-                            ->visible(fn ($get): bool => $get('type') === 'polls')
-                            ->helperText('Escolha uma enquete específica para este bloco ou deixe em branco para exibir as enquetes ativas da Home.')
-                            ->columnSpanFull(),
+                            ->placeholder('Nenhuma / Automático')
+                            ->visible(fn ($get): bool => in_array($get('type'), ['category_rail', 'live_radios', 'polls'], true))
+                            ->helperText('No Trilho de Categoria, insere esta enquete como um card dentro do trilho na posição indicada.'),
+
+                        TextInput::make('poll_position')
+                            ->label('Posição da enquete na trilha (1º, 2º, 3º...)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->default(2)
+                            ->placeholder('Ex: 1, 2, 3...')
+                            ->visible(fn ($get): bool => in_array($get('type'), ['category_rail', 'live_radios'], true))
+                            ->helperText('Ex: 1 = 1º card da trilha, 2 = 2º card, 3 = 3º card.'),
                         Textarea::make('ad_code')
                             ->label('Código HTML / JS de Publicidade (apenas para blocos do tipo Publicidade)')
                             ->rows(6)

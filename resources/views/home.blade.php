@@ -355,7 +355,33 @@
                     "from-cyan-500/45 via-indigo-950/60 to-[#11131a]",
                   ];
                 @endphp
-                @foreach($liveStations as $station)
+                @php
+                  $radioPollById = collect($activePolls ?? [])->keyBy(fn ($p) => (int) ($p->id ?? 0));
+                  $radioPollId = (int) ($secObj->poll_id ?? 0);
+                  $radioPollPos = max(1, (int) ($secObj->poll_position ?? 2));
+                  $radioRailEntries = [];
+                  $insertedRadioPoll = false;
+                  $radioIdxCounter = 0;
+
+                  foreach ($liveStations as $stItem) {
+                    $radioIdxCounter++;
+                    if ($radioPollId > 0 && $radioPollById->has($radioPollId) && ! $insertedRadioPoll && $radioIdxCounter === $radioPollPos) {
+                      $radioRailEntries[] = ['kind' => 'poll', 'poll' => $radioPollById->get($radioPollId)];
+                      $insertedRadioPoll = true;
+                    }
+                    $radioRailEntries[] = ['kind' => 'station', 'station' => $stItem];
+                  }
+
+                  if ($radioPollId > 0 && $radioPollById->has($radioPollId) && ! $insertedRadioPoll) {
+                    $radioRailEntries[] = ['kind' => 'poll', 'poll' => $radioPollById->get($radioPollId)];
+                  }
+                @endphp
+                @foreach($radioRailEntries as $radioEntry)
+                  @if($radioEntry['kind'] === 'poll')
+                    @include('partials.poll-rail-card', ['poll' => $radioEntry['poll']])
+                    @continue
+                  @endif
+                  @php $station = $radioEntry['station']; @endphp
                   @php
                     $currentProgram = method_exists($station, "currentProgram") ? $station->currentProgram() : null;
                     $nextProgram = method_exists($station, "nextProgram") ? $station->nextProgram() : null;
@@ -507,7 +533,34 @@
             <h2 class="text-base md:text-lg font-bold text-[#24211c] dark:text-gray-100">{{ $targetCatIcon !== '' ? $targetCatIcon . ' ' : '' }}{{ $targetCatTitle !== '' ? $targetCatTitle : $matchedCategory->name }}</h2>
 
             <div class="flex gap-3.5 overflow-x-auto no-scrollbar py-2 scroll-smooth">
-              @foreach($matchedCategory->videos as $item)
+@php
+  $pollById = collect($activePolls ?? [])->keyBy(fn ($p) => (int) ($p->id ?? 0));
+  $sectionPollId = (int) (is_array($section) ? ($section['poll_id'] ?? 0) : ($section->poll_id ?? 0));
+  $sectionPollPos = max(1, (int) (is_array($section) ? ($section['poll_position'] ?? 2) : ($section->poll_position ?? 2)));
+  $railEntries = [];
+  $videoList = $matchedCategory->videos ?? collect();
+  $insertedPoll = false;
+  $idxCounter = 0;
+
+  foreach ($videoList as $vItem) {
+    $idxCounter++;
+    if ($sectionPollId > 0 && $pollById->has($sectionPollId) && ! $insertedPoll && $idxCounter === $sectionPollPos) {
+      $railEntries[] = ['kind' => 'poll', 'poll' => $pollById->get($sectionPollId)];
+      $insertedPoll = true;
+    }
+    $railEntries[] = ['kind' => 'video', 'video' => $vItem];
+  }
+
+  if ($sectionPollId > 0 && $pollById->has($sectionPollId) && ! $insertedPoll) {
+    $railEntries[] = ['kind' => 'poll', 'poll' => $pollById->get($sectionPollId)];
+  }
+@endphp
+@foreach($railEntries as $entry)
+  @if($entry['kind'] === 'poll')
+    @include('partials.poll-rail-card', ['poll' => $entry['poll']])
+    @continue
+  @endif
+  @php $item = $entry['video']; @endphp
                 @php
                   $createdYear = '';
                   if (!empty($item->created_at)) {
@@ -560,7 +613,7 @@
         @endif
       @elseif($secType === 'categories')
         @php
-          $pinnedCategoryIds = collect($sectionsList ?? [])
+          $pinnedCategoryIds = collect($homeSections ?? ($sectionsList ?? []))
             ->filter(fn ($s) => (is_array($s) ? ($s['type'] ?? '') : ($s->type ?? '')) === 'category_rail')
             ->map(fn ($s) => (int) (is_array($s) ? ($s['category_id'] ?? 0) : ($s->category_id ?? 0)))
             ->filter()

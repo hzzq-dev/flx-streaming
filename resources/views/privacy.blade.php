@@ -3,6 +3,31 @@
 @section('title', 'Política de Privacidade — Fluxo Streaming')
 
 @section('content')
+@php
+  $currentSettings = (isset($settings) && is_object($settings)) ? $settings : \App\Models\SiteSetting::current();
+  $customPrivacyHtml = trim((string) ($currentSettings->privacy_policy_html ?? ''));
+@endphp
+
+@if($customPrivacyHtml !== '')
+  <style>
+    .privacy-rich-content h1 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 800; color: #ffffff; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+    .privacy-rich-content h2 { font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; color: #ffffff; margin-top: 1.75rem; margin-bottom: 0.65rem; }
+    .privacy-rich-content h3 { font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; color: #f3f4f6; margin-top: 1.35rem; margin-bottom: 0.5rem; }
+    .privacy-rich-content p { font-size: 0.95rem; line-height: 1.7; color: #d1d5db; margin-top: 0.65rem; margin-bottom: 0.65rem; }
+    .privacy-rich-content ul { list-style-type: disc; padding-left: 1.5rem; margin-top: 0.65rem; margin-bottom: 0.85rem; color: #d1d5db; }
+    .privacy-rich-content ol { list-style-type: decimal; padding-left: 1.5rem; margin-top: 0.65rem; margin-bottom: 0.85rem; color: #d1d5db; }
+    .privacy-rich-content li { margin-top: 0.35rem; margin-bottom: 0.35rem; line-height: 1.65; }
+    .privacy-rich-content strong, .privacy-rich-content b { color: #ffffff; font-weight: 700; }
+    .privacy-rich-content a { color: #f87171; text-decoration: underline; }
+    .privacy-rich-content a:hover { color: #fca5a5; }
+    .privacy-rich-content img { max-width: 100%; height: auto; border-radius: 0.75rem; margin-top: 1rem; margin-bottom: 1rem; }
+  </style>
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16 text-gray-300">
+    <div class="privacy-rich-content">
+      {!! $customPrivacyHtml !!}
+    </div>
+  </main>
+@else
 <main class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16 space-y-8 text-gray-300">
   <header class="space-y-2 border-b border-white/10 pb-6">
     <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Política de Privacidade</h1>
@@ -55,4 +80,5 @@
     </p>
   </section>
 </main>
+@endif
 @endsection
