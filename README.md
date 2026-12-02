@@ -23,3 +23,13 @@ Plataforma de streaming de vídeo, transmissões ao vivo e rádios web construí
 ## Contato
 
 `fluxo@hzzq.com.br`
+
+## Playlists Musicais e Player de Áudio Unificado
+
+* **Rotas e Catálogo:** páginas dedicadas em `/playlists` (grade escura no padrão da plataforma) e `/playlists/{slug}` (reprodutor contínuo com cabeçalho personalizável e lista compacta de faixas).
+* **Painel Filament (`PlaylistResource`):** organizado em abas (**Informações**, **Fundo do Cabeçalho**, **Monetização** e **Faixas**), com *repeater* arrastável de músicas, upload de áudio (MP3/OGG/AAC) ou URL externa, detecção automática de duração e marcação de faixas geradas por IA (ferramenta e notas internas mantidas fora da exibição pública).
+* **Personalização do Cabeçalho:** suporte a fundo em degradê de duas cores, cor sólida ou imagem de fundo com camada escura para contraste, além de botão **Voltar para Playlists** acima do bloco principal.
+* **Monetização com VAST / IMA e Fallback:** cascata composta por tag VAST específica da playlist, tag VAST de áudio global do site (`gam_audio_vast_url`) e fallback para `AudioPreroll` local, com suporte a **Pre-roll**, **Mid-roll** configurável a cada *N* faixas, contagem regressiva do botão **Pular anúncio**, selo amarelo **PUBLICIDADE** e exibição de banners complementares (*Companion Ads*, `320x50` no mobile e `468x60` / `465x60` no desktop).
+* **CSS e Controles Unificados:** estilo compartilhado em `public/css/audio-player-bar.css` entre os players de Rádios/Episódios (`#flx-audio-bar`) e Playlists (`#pl-player-bar`), com ícones SVG, sem controle de volume na barra e respeitando a isenção de usuários VIP.
+
+<!-- END: PLAYLISTS_MODULE -->
