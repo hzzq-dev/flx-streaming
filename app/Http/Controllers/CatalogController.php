@@ -52,17 +52,6 @@ class CatalogController
                 ->take(3)
                 ->get();
 
-            if ($featuredVideos->isEmpty()) {
-                $fallback = Video::published()
-                    ->visibleForUser($user)
-                    ->with('category')
-                    ->latest()
-                    ->first();
-
-                if ($fallback) {
-                    $featuredVideos = collect([$fallback]);
-                }
-            }
 
             $categories = Category::where('is_active', true)
                 ->with(['videos' => fn ($query) => $query

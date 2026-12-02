@@ -457,7 +457,7 @@
           <!-- Conteúdo Inferior do Destaque -->
           <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pb-14 sm:pb-16 pt-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div class="max-w-xl space-y-2 sm:space-y-2.5">
-              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-serif font-bold uppercase tracking-[0.08em] leading-[1.06] drop-shadow-md">
+              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-bold uppercase tracking-[0.08em] leading-[1.06] drop-shadow-md" style="font-family: var(--flx-font-family, inherit);">
                 {{ $fObj->title ?? '' }}
               </h1>
 
