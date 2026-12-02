@@ -170,7 +170,7 @@
             bar.style.display = "block";
 
             activeStationId = (data.track.kind === "station" && data.track.id) ? Number(data.track.id) : null;
-            badgeEl.textContent = data.track.kind === "station" ? "AO VIVO" : "PODCAST / ÁUDIO";
+            badgeEl.className = "flx-uplayer-badge-live"; badgeEl.style.color = "#ffffff"; badgeEl.textContent = data.track.kind === "station" ? "AO VIVO" : "PODCAST / ÁUDIO";
             badgeEl.style.background = data.track.kind === "station" ? "#e11d48" : "#2563eb";
             stationEl.textContent = data.track.stationName || "";
             titleEl.textContent = data.track.title || "";
@@ -293,7 +293,7 @@
         adLinkEl.style.display = 'none';
         resetAdSlot();
 
-        badgeEl.textContent = track.kind === 'station' ? 'AO VIVO' : 'PODCAST / ÁUDIO';
+        badgeEl.className = 'flx-uplayer-badge-live'; badgeEl.style.color = '#ffffff'; skipBtn.disabled = false; skipBtn.textContent = 'Pular anúncio'; badgeEl.textContent = track.kind === 'station' ? 'AO VIVO' : 'PODCAST / ÁUDIO';
         badgeEl.style.background = track.kind === 'station' ? '#e11d48' : '#2563eb';
         stationEl.textContent = track.stationName || '';
         titleEl.textContent = track.title || '';
@@ -332,8 +332,10 @@
         activePreroll = preroll;
         pendingMainTrack = nextTrack;
 
-        badgeEl.textContent = 'ANÚNCIO';
-        badgeEl.style.background = '#d97706';
+        badgeEl.className = 'flx-uplayer-badge-ad';
+        badgeEl.textContent = 'PUBLICIDADE';
+        badgeEl.style.background = '';
+        badgeEl.style.color = '';
         stationEl.textContent = nextTrack.stationName || 'Publicidade';
         titleEl.textContent = preroll.title || 'Anúncio';
 
@@ -451,16 +453,45 @@
                 adLinkEl.style.display = 'none';
 
                 const ad = adEvent.getAd();
-                badgeEl.textContent = 'ANÚNCIO';
-                badgeEl.style.background = '#d97706';
+                badgeEl.className = 'flx-uplayer-badge-ad';
+                badgeEl.textContent = 'PUBLICIDADE';
+                badgeEl.style.background = '';
+                badgeEl.style.color = '';
                 stationEl.textContent = track.stationName || 'Publicidade';
                 titleEl.textContent = (ad && ad.getTitle()) ? ad.getTitle() : 'Publicidade';
+
+                const gamAdIsSkippable = Boolean(ad && typeof ad.isSkippable === 'function' && ad.isSkippable());
+                const gamSkipOffset = (ad && typeof ad.getSkipTimeOffset === 'function') ? Number(ad.getSkipTimeOffset()) : -1;
+                const gamAdDuration = (ad && typeof ad.getDuration === 'function') ? Number(ad.getDuration()) : 0;
+
+                const syncGamSkipUi = () => {
+                    if (!imaAdsManager || !isPlayingGamAd) return;
+                    const canSkipNow = typeof imaAdsManager.getAdSkippableState === 'function' && imaAdsManager.getAdSkippableState();
+                    if (canSkipNow) {
+                        skipBtn.textContent = 'Pular anúncio';
+                        skipBtn.disabled = false;
+                        skipBtn.style.display = 'inline-flex';
+                        return;
+                    }
+                    if (gamAdIsSkippable && gamSkipOffset >= 0) {
+                        const rem = typeof imaAdsManager.getRemainingTime === 'function' ? Number(imaAdsManager.getRemainingTime()) : -1;
+                        const elapsed = (gamAdDuration > 0 && rem >= 0) ? Math.max(0, gamAdDuration - rem) : 0;
+                        const left = Math.ceil(gamSkipOffset - elapsed);
+                        skipBtn.textContent = left > 0 ? ('Pular em ' + left + 's') : 'Pular anúncio';
+                        skipBtn.disabled = left > 0;
+                        skipBtn.style.display = 'inline-flex';
+                    }
+                };
+
+                imaAdsManager.addEventListener(google.ima.AdEvent.Type.SKIPPABLE_STATE_CHANGED, syncGamSkipUi);
+                syncGamSkipUi();
 
                 renderGamCompanion(ad);
 
                 clearInterval(gamCountdownTimer);
                 gamCountdownTimer = setInterval(() => {
                     if (!imaAdsManager) return;
+                    syncGamSkipUi();
                     const rem = Math.max(0, Math.ceil(imaAdsManager.getRemainingTime() || 0));
                     durationEl.textContent = rem > 0 ? ('-' + rem + 's') : 'ANÚNCIO';
                 }, 500);
@@ -535,8 +566,16 @@
             const remaining = Math.max(0, Math.ceil((audio.duration || 0) - audio.currentTime));
             durationEl.textContent = isFinite(audio.duration) ? ('-' + remaining + 's') : 'ANÚNCIO';
 
-            if (activePreroll.is_skippable && audio.currentTime >= (activePreroll.skip_after_seconds || 5)) {
-                skipBtn.style.display = 'inline-block';
+            if (activePreroll.is_skippable) {
+                const wait = Math.max(0, Number(activePreroll.skip_after_seconds || 5));
+                if (audio.currentTime >= wait) {
+                    skipBtn.textContent = 'Pular anúncio';
+                    skipBtn.disabled = false;
+                } else {
+                    skipBtn.textContent = 'Pular em ' + Math.ceil(wait - audio.currentTime) + 's';
+                    skipBtn.disabled = true;
+                }
+                skipBtn.style.display = 'inline-flex';
             }
             return;
         }
@@ -599,6 +638,11 @@
     });
 
     skipBtn.addEventListener('click', () => {
+        if (skipBtn.disabled) return;
+        if (isPlayingGamAd && imaAdsManager) {
+            try { imaAdsManager.skip(); } catch (e) {}
+            return;
+        }
         if (isPlayingPreroll && pendingMainTrack) {
             startMainTrack(pendingMainTrack);
         }

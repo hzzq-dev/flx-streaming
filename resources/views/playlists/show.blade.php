@@ -8,6 +8,24 @@
   $accent = $playlist->accent_color ?: '#e50914';
   $showAds = (bool) ($showAds ?? false);
   $effectiveVastUrl = (string) ($effectiveVastUrl ?? '');
+  $cleanCssVal = static fn (?string $val): string => preg_replace('/[;{}<>"\'()]/', '', trim((string) $val)) ?: '';
+  $heroBgType = $playlist->hero_bg_type ?: 'gradient';
+  $heroBgStart = $cleanCssVal($playlist->hero_bg_color_start);
+  $heroBgEnd = $cleanCssVal($playlist->hero_bg_color_end);
+  $heroBgImage = $playlist->hero_bg_image_src;
+
+  if ($heroBgType === 'solid') {
+      $heroBgCss = 'background: ' . ($heroBgStart ?: '#18181b') . ';';
+  } elseif ($heroBgType === 'image' && filled($heroBgImage)) {
+      $safeBgUrl = str_replace(["'", '"', '(', ')', ';', '{', '}'], '', $heroBgImage);
+      $heroBgCss = "background-image: linear-gradient(90deg, rgba(10, 10, 14, 0.84) 0%, rgba(10, 10, 14, 0.56) 55%, rgba(10, 10, 14, 0.72) 100%), url('{$safeBgUrl}'); background-size: cover; background-position: center;";
+  } elseif (filled($heroBgStart) || filled($heroBgEnd)) {
+      $start = $heroBgStart ?: $accent;
+      $end = $heroBgEnd ?: '#121318';
+      $heroBgCss = "background: linear-gradient(135deg, {$start} 0%, {$end} 100%);";
+  } else {
+      $heroBgCss = "background: linear-gradient(135deg, {$accent}33 0%, rgba(18, 19, 24, 0.92) 60%, rgba(12, 12, 16, 0.98) 100%);";
+  }
 @endphp
 
 @if($showAds && filled($effectiveVastUrl))
@@ -22,6 +40,30 @@
     margin: 0 auto;
     padding: 24px 16px 128px;
   }
+  .flx-pl-topbar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .flx-pl-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e4e4e7;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .flx-pl-back-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
   .flx-pl-hero {
     display: flex;
     align-items: flex-end;
@@ -29,7 +71,7 @@
     padding: 24px;
     border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: linear-gradient(135deg, {{ $accent }}33 0%, rgba(18, 19, 24, 0.92) 60%, rgba(12, 12, 16, 0.98) 100%);
+    {!! $heroBgCss !!}
     margin-bottom: 24px;
   }
   .flx-pl-cover {
@@ -288,6 +330,15 @@
 
 <main class="flex-1 w-full">
   <div class="flx-pl-wrap">
+    <div class="flx-pl-topbar">
+      <a href="{{ route('playlists.index') }}" class="flx-pl-back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+        Voltar para Playlists
+      </a>
+    </div>
+
     {{-- Cabeçalho compacto estilo Spotify --}}
     <section class="flx-pl-hero">
       <div class="flx-pl-cover">
@@ -301,14 +352,15 @@
       </div>
 
       <div class="flx-pl-meta">
-        <div class="flx-pl-top-tags">
-          <a href="{{ route('playlists.index') }}" class="flx-pl-back">← Playlists</a>
-          @if($tracksPayload->count() > 0 && $aiTracksCount === $tracksPayload->count())
-            <span class="flx-pl-badge-ai">100% Gerado por IA (Controle ECAD)</span>
-          @elseif($aiTracksCount > 0)
-            <span class="flx-pl-badge-ai">{{ $aiTracksCount }} {{ $aiTracksCount === 1 ? 'faixa IA' : 'faixas IA' }}</span>
-          @endif
-        </div>
+        @if($aiTracksCount > 0)
+          <div class="flx-pl-top-tags">
+            @if($tracksPayload->count() > 0 && $aiTracksCount === $tracksPayload->count())
+              <span class="flx-pl-badge-ai">100% Gerado por IA</span>
+            @else
+              <span class="flx-pl-badge-ai">{{ $aiTracksCount }} {{ $aiTracksCount === 1 ? 'faixa IA' : 'faixas IA' }}</span>
+            @endif
+          </div>
+        @endif
 
         <h1 class="flx-pl-title">{{ $playlist->title }}</h1>
 
@@ -375,7 +427,7 @@
 
               <div class="flx-pl-origin">
                 @if($t['is_ai_generated'])
-                  <span title="{{ trim(($t['ai_tool'] ? 'IA: ' . $t['ai_tool'] . ' — ' : '') . ($t['ecad_notes'] ?: 'Faixa gerada por Inteligência Artificial')) }}"
+                  <span title="{{ $t['ai_tool'] ? 'Gerado por IA · ' . $t['ai_tool'] : 'Faixa gerada por Inteligência Artificial' }}"
                         class="flx-pl-pill-ai">
                     IA{{ $t['ai_tool'] ? ' · ' . $t['ai_tool'] : '' }}
                   </span>
@@ -533,6 +585,7 @@
   let imaAdsLoader = null;
   let imaAdsManager = null;
   let imaTimeout = null;
+  let imaSkipTimer = null;
 
   function fmt(sec) {
     if (!Number.isFinite(sec) || sec <= 0) return '0:00';
@@ -660,6 +713,10 @@
     if (imaTimeout) {
       clearTimeout(imaTimeout);
       imaTimeout = null;
+    }
+    if (imaSkipTimer) {
+      clearInterval(imaSkipTimer);
+      imaSkipTimer = null;
     }
     if (imaAdsManager) {
       try { imaAdsManager.destroy(); } catch (e) {}
@@ -856,43 +913,71 @@
               renderingSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
               imaAdsManager = loadedEvent.getAdsManager(audio, renderingSettings);
 
+              let imaAdSkippable = false;
+              let imaSkipOffset = -1;
+              let imaAdDur = 0;
+
+              const syncImaSkipUi = (currentTimeOverride) => {
+                if (!imaAdsManager || !isPlayingIma) return;
+                const canSkip = typeof imaAdsManager.getAdSkippableState === 'function' && imaAdsManager.getAdSkippableState();
+                if (canSkip) {
+                  btnSkipAd.textContent = 'Pular anúncio';
+                  btnSkipAd.disabled = false;
+                  btnSkipAd.classList.remove('hidden');
+                  return;
+                }
+                if (imaAdSkippable && imaSkipOffset >= 0) {
+                  let elapsed = Number.isFinite(currentTimeOverride) ? currentTimeOverride : 0;
+                  if (!Number.isFinite(currentTimeOverride) && typeof imaAdsManager.getRemainingTime === 'function') {
+                    const rem = Number(imaAdsManager.getRemainingTime());
+                    if (imaAdDur > 0 && rem >= 0) elapsed = Math.max(0, imaAdDur - rem);
+                  }
+                  const left = Math.ceil(imaSkipOffset - elapsed);
+                  btnSkipAd.textContent = left > 0 ? `Pular em ${left}s` : 'Pular anúncio';
+                  btnSkipAd.disabled = left > 0;
+                  btnSkipAd.classList.remove('hidden');
+                }
+              };
+
               imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.STARTED, (adEvent) => {
                 const ad = adEvent.getAd ? adEvent.getAd() : null;
                 adBadge.classList.remove('hidden');
                 aiBadge.classList.add('hidden');
                 adLink.classList.add('hidden');
                 btnSkipAd.classList.add('hidden');
+                btnSkipAd.disabled = false;
                 nowTitle.textContent = (ad && ad.getTitle && ad.getTitle()) ? ad.getTitle() : 'Publicidade';
                 nowArtist.textContent = 'Anúncio · Fluxo Áudio';
                 renderCompanionAd(ad);
                 seek.disabled = true;
                 imaPaused = false;
                 updateToggleIcon();
+
+                imaAdSkippable = Boolean(ad && typeof ad.isSkippable === 'function' && ad.isSkippable());
+                imaSkipOffset = (ad && typeof ad.getSkipTimeOffset === 'function') ? Number(ad.getSkipTimeOffset()) : -1;
+                imaAdDur = (ad && typeof ad.getDuration === 'function') ? Number(ad.getDuration()) : 0;
+
+                syncImaSkipUi(0);
+                if (imaSkipTimer) clearInterval(imaSkipTimer);
+                imaSkipTimer = setInterval(() => syncImaSkipUi(), 500);
               });
 
               imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.AD_PROGRESS, (adEvent) => {
                 const data = adEvent.getAdData ? adEvent.getAdData() : null;
                 if (data && Number.isFinite(data.duration) && data.duration > 0) {
+                  imaAdDur = Number(data.duration);
                   const cur = Number(data.currentTime || 0);
                   timeCur.textContent = fmt(cur);
                   timeDur.textContent = fmt(data.duration);
                   seek.value = String((cur / data.duration) * 100);
-                }
-                if (imaAdsManager && typeof imaAdsManager.getAdSkippableState === 'function') {
-                  if (imaAdsManager.getAdSkippableState()) {
-                    btnSkipAd.textContent = 'Pular anúncio';
-                    btnSkipAd.disabled = false;
-                    btnSkipAd.classList.remove('hidden');
-                  }
+                  syncImaSkipUi(cur);
+                } else {
+                  syncImaSkipUi();
                 }
               });
 
               imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.SKIPPABLE_STATE_CHANGED, () => {
-                if (imaAdsManager && imaAdsManager.getAdSkippableState()) {
-                  btnSkipAd.textContent = 'Pular anúncio';
-                  btnSkipAd.disabled = false;
-                  btnSkipAd.classList.remove('hidden');
-                }
+                syncImaSkipUi();
               });
 
               imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, finishToTrack);

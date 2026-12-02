@@ -14,6 +14,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -49,6 +50,7 @@ class PlaylistResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Informações da Playlist')
                     ->schema([
@@ -76,7 +78,7 @@ class PlaylistResource extends Resource
                             ->imageEditor(),
 
                         ColorPicker::make('accent_color')
-                            ->label('Cor de Destaque')
+                            ->label('Cor de Destaque (Botões e Player)')
                             ->default('#e50914'),
 
                         TextInput::make('sort_order')
@@ -90,6 +92,41 @@ class PlaylistResource extends Resource
                     ])
                     ->columns(2),
 
+                Section::make('Fundo do Cabeçalho da Playlist')
+                    ->description('Escolha entre degradê com duas cores, cor sólida ou imagem de fundo para o bloco principal.')
+                    ->schema([
+                        Select::make('hero_bg_type')
+                            ->label('Tipo de Fundo')
+                            ->options([
+                                'gradient' => 'Degradê (2 cores)',
+                                'solid' => 'Cor sólida',
+                                'image' => 'Imagem de fundo',
+                            ])
+                            ->default('gradient')
+                            ->live()
+                            ->required(),
+
+                        ColorPicker::make('hero_bg_color_start')
+                            ->label(fn (Get $get): string => $get('hero_bg_type') === 'solid' ? 'Cor Sólida de Fundo' : 'Cor Inicial do Degradê')
+                            ->helperText('Opcional no degradê: se ficar vazio, usa a Cor de Destaque automaticamente.')
+                            ->visible(fn (Get $get): bool => in_array($get('hero_bg_type') ?: 'gradient', ['gradient', 'solid'], true)),
+
+                        ColorPicker::make('hero_bg_color_end')
+                            ->label('Cor Final do Degradê')
+                            ->default('#121318')
+                            ->visible(fn (Get $get): bool => ($get('hero_bg_type') ?: 'gradient') === 'gradient'),
+
+                        FileUpload::make('hero_bg_image')
+                            ->label('Imagem de Fundo do Cabeçalho')
+                            ->image()
+                            ->disk('public')
+                            ->directory('playlists/hero-backgrounds')
+                            ->imageEditor()
+                            ->helperText('Recebe uma camada escura suave automática para manter o texto legível.')
+                            ->visible(fn (Get $get): bool => $get('hero_bg_type') === 'image')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
                 Section::make('Monetização de Áudio (Pre-roll & Mid-roll)')
                     ->description('Prioridade: Tag VAST da Playlist → Tag VAST de Áudio global (Configurações do Site) → fallback para Pre-rolls de Áudio locais.')
                     ->schema([
@@ -129,6 +166,7 @@ class PlaylistResource extends Resource
                             ->orderColumn('sort_order')
                             ->reorderable()
                             ->collapsible()
+                            ->collapsed()
                             ->itemLabel(fn (array $state): ?string => trim(($state['title'] ?? 'Nova faixa') . (! empty($state['is_ai_generated']) ? ' [IA]' : '')))
                             ->schema([
                                 TextInput::make('title')

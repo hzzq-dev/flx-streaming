@@ -14,6 +14,10 @@ class Playlist extends Model
         'description',
         'cover_path',
         'accent_color',
+        'hero_bg_type',
+        'hero_bg_color_start',
+        'hero_bg_color_end',
+        'hero_bg_image',
         'is_published',
         'sort_order',
         'enable_preroll',
@@ -54,5 +58,16 @@ class Playlist extends Model
         return str_starts_with($this->cover_path, 'http')
             ? $this->cover_path
             : Storage::disk('public')->url($this->cover_path);
+    }
+
+    public function getHeroBgImageSrcAttribute(): ?string
+    {
+        if (! $this->hero_bg_image) {
+            return null;
+        }
+
+        return str_starts_with($this->hero_bg_image, 'http')
+            ? $this->hero_bg_image
+            : Storage::disk('public')->url($this->hero_bg_image);
     }
 }

@@ -51,7 +51,6 @@ class PlaylistController
                 'duration' => $track->duration ?: '',
                 'is_ai_generated' => (bool) $track->is_ai_generated,
                 'ai_tool' => $track->ai_tool,
-                'ecad_notes' => $track->ecad_notes,
             ];
         })->filter(fn (array $t) => filled($t['audio_url']))->values();
 

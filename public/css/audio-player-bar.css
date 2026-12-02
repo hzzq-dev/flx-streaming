@@ -348,3 +348,10 @@ body.flx-has-audio-bar {
     right: 10px;
   }
 }
+.flx-uplayer .hidden {
+  display: none !important;
+}
+.flx-uplayer-skip:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
