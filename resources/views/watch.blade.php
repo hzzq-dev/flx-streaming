@@ -257,11 +257,11 @@
 
     @if($showAds)
     <!-- Coluna Direita: Publicidade (400x200 no mobile / 400x600 no desktop) -->
+    <style id="flx-watch-ad-radius">#ad-slot-watch-sidebar, #ad-slot-watch-sidebar iframe, #ad-slot-watch-sidebar ins, #ad-slot-watch-sidebar img { border-radius: 10px !important; overflow: hidden !important; }</style>
     <aside id="ad-watch-aside" class="w-full lg:w-[400px] flex flex-col items-center justify-center">
       <div class="w-full max-w-[400px] flex flex-col items-center">
-        <span class="text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-1.5">Publicidade</span>
 
-        <div id="ad-slot-watch-sidebar"
+        <div id="ad-slot-watch-sidebar" style="border-radius: 10px; overflow: hidden;"
              class="w-full max-w-[400px] h-[200px] lg:h-[600px] bg-zinc-900/80 border border-white/10 rounded-xl flex items-center justify-center overflow-hidden">
           @if(filled($settings->ad_watch_sidebar_code))
             {!! $settings->ad_watch_sidebar_code !!}

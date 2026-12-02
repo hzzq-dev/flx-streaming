@@ -83,8 +83,101 @@
       max-height: 360px !important;
     }
   }
+
+  @media (max-width: 1023px) {
+    #promo-carousel .promo-slide[data-slide-type="video"] > div.relative.z-10 {
+      padding-top: 3.75rem !important;
+      padding-bottom: 3.5rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] > div.relative.z-10 {
+      padding-bottom: 2.85rem !important;
+    }
+  }
+
+  @media (max-width: 639px) {
+    #promo-carousel .promo-slide {
+      min-height: 275px !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] > div.relative.z-10 {
+      padding: 1.15rem 1rem 2.85rem 1rem !important;
+      gap: 0.75rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] h2 {
+      font-size: 1.125rem !important;
+      line-height: 1.2 !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline {
+      font-size: 1.25rem !important;
+      line-height: 1.12 !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
+      font-size: 0.8125rem !important;
+      line-height: 1.3 !important;
+    }
+
+    /* 1 card no mobile: texto à esquerda + pôster compacto à direita */
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] > div.relative.z-10 {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 0.85rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-text-col {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-col {
+      width: 122px !important;
+      flex: 0 0 122px !important;
+      align-items: flex-end !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-grid {
+      width: 122px !important;
+      max-width: 122px !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item {
+      aspect-ratio: 3 / 4 !important;
+      max-height: 164px !important;
+    }
+
+    /* 2 cards no mobile */
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-cards-grid {
+      max-width: 100% !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.625rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-card-item {
+      aspect-ratio: 4 / 3.8 !important;
+      max-height: 138px !important;
+    }
+
+    /* 3 cards no mobile: proporção mais equilibrada sem esticar */
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-cards-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 0.5rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-card-item {
+      aspect-ratio: 1 / 1.06 !important;
+      max-height: 122px !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-radio-badge {
+      top: 0.375rem !important;
+      left: 0.375rem !important;
+      padding: 0.125rem 0.4rem !important;
+      font-size: 8px !important;
+    }
+
+    /* Slide de vídeo direto no mobile */
+    #promo-carousel .promo-slide[data-slide-type="video"] > div.relative.z-10 {
+      padding: 3.5rem 1.15rem 3.75rem 1.15rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="video"] h1 {
+      font-size: 1.375rem !important;
+      line-height: 1.12 !important;
+    }
+  }
 </style>
-<section class="px-4 md:px-14 pt-2 pb-6 md:pb-8">
+<section class="px-4 md:px-14 pt-2 pb-1 md:pb-2" style="padding-bottom: 0.35rem;">
   <div id="promo-carousel" class="relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85)] bg-zinc-900 select-none">
 
     <!-- Trilho deslizante horizontal -->
@@ -164,7 +257,7 @@
           $bannerShadowOpacity = $resolveShadowOpacity($bannerObj->hero_shadow ?? null);
         @endphp
 
-        <div class="promo-slide w-full shrink-0 flex relative  items-center overflow-hidden"
+        <div class="promo-slide w-full shrink-0 flex relative items-center overflow-hidden" data-card-count="{{ $videoCount }}"
              data-slide-type="promo"
              style="background: linear-gradient(115deg, {{ $fromColor }} 0%, {{ $fromColor }} 55%, {{ $toColor }} 100%);">
 
@@ -179,19 +272,19 @@
 
           <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pt-6 pb-11 sm:py-8 lg:py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 lg:gap-8">
             <!-- Lado Esquerdo: Chamada + Botão -->
-            <div class="max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5">
+            <div class="promo-text-col max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5">
               <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
                 {{ $bannerTitle }}
               </h2>
 
               @if($bannerHeadline)
-                <p class="text-2xl sm:text-5xl lg:text-6xl font-black leading-[1.04] tracking-tight text-white drop-shadow-md">
+                <p class="promo-headline text-2xl sm:text-5xl lg:text-6xl font-black leading-[1.04] tracking-tight text-white drop-shadow-md">
                   {{ $bannerHeadline }}
                 </p>
               @endif
 
               @if($bannerSubtitle)
-                <p class="text-sm sm:text-xl font-medium text-white/95 pt-0.5">
+                <p class="promo-subtitle text-sm sm:text-xl font-medium text-white/95 pt-0.5">
                   {{ $bannerSubtitle }}
                 </p>
               @endif
@@ -214,11 +307,11 @@
 
             <!-- Lado Direito: Pôsteres Verticais -->
             @if($videoCount > 0)
-              <div class="w-full lg:w-auto lg:shrink-0 flex flex-col items-start lg:items-end gap-2.5 sm:gap-3.5">
-                <div class="grid {{ $mobileGridClass }} gap-2.5 sm:max-w-none sm:flex sm:flex-nowrap sm:justify-start lg:justify-end sm:gap-4 xl:gap-5 w-full lg:w-auto">
+              <div class="promo-cards-col w-full lg:w-auto lg:shrink-0 flex flex-col items-start lg:items-end gap-2.5 sm:gap-3.5">
+                <div class="promo-cards-grid grid {{ $mobileGridClass }} gap-2.5 sm:max-w-none sm:flex sm:flex-nowrap sm:justify-start lg:justify-end sm:gap-4 xl:gap-5 w-full lg:w-auto">
                                     @foreach($bannerCards as $card)
                     <a href="{{ $card->url }}"
-                       class="group relative {{ $cardSizeClass }} max-h-[340px] sm:max-h-[390px] shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
+                       class="promo-card-item group relative {{ $cardSizeClass }} max-h-[340px] sm:max-h-[390px] shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
                        @if($card->type === 'radio' && !$card->thumb) style="background: linear-gradient(145deg, {{ $card->accent }} 0%, #18181b 100%);" @endif>
                       @if($card->thumb)
                         <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
@@ -226,7 +319,7 @@
                       @endif
 
                       @if($card->type === 'radio')
-                        <div class="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
+                        <div class="promo-radio-badge absolute top-2 left-2 sm:top-3 sm:left-3 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
                           @if($card->is_live)
                             <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse"></span>
                             Ao Vivo

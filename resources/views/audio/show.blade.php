@@ -161,11 +161,33 @@
     </section>
 
     <main class="flx-container">
+        <style id="flx-audio-ad-polish">
+            .flx-ad-banner {
+                margin-top: 12px !important;
+                margin-bottom: 14px !important;
+                padding: 0 !important;
+            }
+            .flx-radio-mid-ad-wrap {
+                margin-top: 12px !important;
+                margin-bottom: 12px !important;
+            }
+            .flx-ad-banner iframe,
+            .flx-ad-banner ins,
+            .flx-ad-banner img,
+            .flx-ad-banner > div,
+            .flx-radio-mid-ad-slot,
+            .flx-radio-mid-ad-slot iframe,
+            .flx-radio-mid-ad-slot ins,
+            .flx-radio-mid-ad-slot img,
+            .flx-radio-mid-ad-slot > div {
+                border-radius: 10px !important;
+                overflow: hidden !important;
+            }
+        </style>
 
         {{-- PUBLICIDADE HORIZONTAL (MESMO SLOT DA HOME) --}}
         @if ($showAds && filled($settings->ad_radio_banner_code))
             <div class="flx-ad-banner">
-                <span class="flx-ad-label">Publicidade</span>
                 {!! $settings->ad_radio_banner_code !!}
             </div>
         @endif
@@ -297,7 +319,6 @@
                         }
                     </style>
                     <div class="flx-radio-mid-ad-wrap">
-                        <span style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:#6b7280; margin-bottom:6px;">Publicidade</span>
                         <div class="flx-radio-mid-ad-slot">
                             {!! $settings->ad_radio_middle_banner_code !!}
                         </div>

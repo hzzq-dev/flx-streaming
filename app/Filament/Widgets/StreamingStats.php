@@ -2,8 +2,10 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\User;
+use App\Models\Playlist;
+use App\Models\PlaylistTrack;
 use App\Models\RadioListener;
+use App\Models\User;
 use App\Models\Video;
 use Carbon\Carbon;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
@@ -18,6 +20,11 @@ class StreamingStats extends StatsOverviewWidget
     protected ?string $pollingInterval = '10s';
 
     protected static ?int $sort = 1;
+
+    protected function getColumns(): int
+    {
+        return 4;
+    }
 
     protected function resolveDateRange(): array
     {
@@ -42,6 +49,10 @@ class StreamingStats extends StatsOverviewWidget
 
     protected function getStats(): array
     {
+        $compactAttrs = [
+            'style' => 'padding: 0.85rem 1rem;',
+        ];
+
         $cutoff = now()->subSeconds(45);
 
         $onlineTotal = DB::table('active_viewers')
@@ -64,8 +75,8 @@ class StreamingStats extends StatsOverviewWidget
             ->count('radio_station_id');
 
         $radioDesc = $radioListenersNow > 0
-            ? 'Em ' . $activeRadioStations . ($activeRadioStations === 1 ? ' emissora neste momento' : ' emissoras neste momento')
-            : 'Nenhuma emissora sendo ouvida agora';
+            ? 'Em ' . $activeRadioStations . ($activeRadioStations === 1 ? ' emissora agora' : ' emissoras agora')
+            : 'Nenhuma emissora agora';
 
         [$start, $end, $periodLabel] = $this->resolveDateRange();
 
@@ -80,7 +91,7 @@ class StreamingStats extends StatsOverviewWidget
             $subscribersCount = User::where('is_admin', false)
                 ->whereBetween('created_at', [$start, $end])
                 ->count();
-            $viewsDesc = "Reproduções ({$periodLabel})";
+            $viewsDesc = "Vídeos ({$periodLabel})";
             $timeDesc = "Assistido ({$periodLabel})";
             $subsLabel = 'Novos assinantes';
             $subsDesc = "Cadastros ({$periodLabel})";
@@ -88,13 +99,31 @@ class StreamingStats extends StatsOverviewWidget
             $totalViews = (int) Video::sum('views_count');
             $totalSeconds = (int) Video::sum('watch_seconds');
             $subscribersCount = User::where('is_admin', false)->count();
-            $viewsDesc = 'Reproduções iniciadas';
-            $timeDesc = 'Total acumulado no catálogo';
-            $subsLabel = 'Assinantes cadastrados';
-            $subsDesc = 'Total de contas gratuitas';
+            $viewsDesc = 'Reproduções de vídeo';
+            $timeDesc = 'Acumulado no catálogo';
+            $subsLabel = 'Assinantes';
+            $subsDesc = 'Contas gratuitas';
         }
 
         $publishedVideos = Video::where('is_published', true)->count();
+
+        $publishedPlaylists = Playlist::where('is_published', true)->count();
+        $publishedTracks = PlaylistTrack::where('is_published', true)->count();
+        $aiTracks = PlaylistTrack::where('is_published', true)
+            ->where('is_ai_generated', true)
+            ->count();
+
+        $trackPlays = (int) PlaylistTrack::sum('plays_count');
+        $playlistPlays = (int) Playlist::sum('plays_count');
+        $totalPlaylistPlays = $trackPlays > 0 ? $trackPlays : $playlistPlays;
+
+        $playlistPlaysDesc = ($trackPlays > 0 && $playlistPlays > 0 && $playlistPlays !== $trackPlays)
+            ? number_format($playlistPlays, 0, ',', '.') . ' sessões nas playlists'
+            : 'Reproduções acumuladas';
+
+        $playlistsCatalogDesc = $aiTracks > 0
+            ? number_format($publishedTracks, 0, ',', '.') . " faixas ({$aiTracks} IA)"
+            : number_format($publishedTracks, 0, ',', '.') . ' faixas publicadas';
 
         $hours = intdiv($totalSeconds, 3600);
         $minutes = intdiv($totalSeconds % 3600, 60);
@@ -104,34 +133,52 @@ class StreamingStats extends StatsOverviewWidget
 
         return [
             Stat::make('Online agora', number_format($onlineTotal, 0, ',', '.'))
-                ->description("{$watchingNow} assistindo vídeo neste momento")
+                ->description("{$watchingNow} assistindo vídeo")
                 ->descriptionIcon('heroicon-m-signal')
-                ->color($onlineTotal > 0 ? 'success' : 'gray'),
+                ->color($onlineTotal > 0 ? 'success' : 'gray')
+                ->extraAttributes($compactAttrs),
 
-            Stat::make('Ouvintes nas rádios', number_format($radioListenersNow, 0, ',', '.'))
+            Stat::make('Ouvintes rádios', number_format($radioListenersNow, 0, ',', '.'))
                 ->description($radioDesc)
                 ->descriptionIcon('heroicon-m-radio')
-                ->color($radioListenersNow > 0 ? 'success' : 'gray'),
+                ->color($radioListenersNow > 0 ? 'success' : 'gray')
+                ->extraAttributes($compactAttrs),
 
             Stat::make('Visualizações', number_format($totalViews, 0, ',', '.'))
                 ->description($viewsDesc)
                 ->descriptionIcon('heroicon-m-eye')
-                ->color('info'),
+                ->color('info')
+                ->extraAttributes($compactAttrs),
 
             Stat::make('Tempo assistido', $formattedWatchTime)
                 ->description($timeDesc)
                 ->descriptionIcon('heroicon-m-clock')
-                ->color('warning'),
+                ->color('warning')
+                ->extraAttributes($compactAttrs),
+
+            Stat::make('Plays playlists', number_format($totalPlaylistPlays, 0, ',', '.'))
+                ->description($playlistPlaysDesc)
+                ->descriptionIcon('heroicon-m-musical-note')
+                ->color('info')
+                ->extraAttributes($compactAttrs),
+
+            Stat::make('Playlists ativas', number_format($publishedPlaylists, 0, ',', '.'))
+                ->description($playlistsCatalogDesc)
+                ->descriptionIcon('heroicon-m-queue-list')
+                ->color('primary')
+                ->extraAttributes($compactAttrs),
 
             Stat::make('Vídeos publicados', number_format($publishedVideos, 0, ',', '.'))
-                ->description('Títulos ativos na vitrine')
+                ->description('Títulos na vitrine')
                 ->descriptionIcon('heroicon-m-film')
-                ->color('primary'),
+                ->color('primary')
+                ->extraAttributes($compactAttrs),
 
             Stat::make($subsLabel, number_format($subscribersCount, 0, ',', '.'))
                 ->description($subsDesc)
                 ->descriptionIcon('heroicon-m-users')
-                ->color('success'),
+                ->color('success')
+                ->extraAttributes($compactAttrs),
         ];
     }
 }

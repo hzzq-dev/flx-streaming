@@ -299,6 +299,32 @@
     </p>
   </section>
 
+    <style id="flx-ad-slots-polish">
+    #home-default-content > section.flx-home-ad-section {
+      margin-top: 0.85rem !important;
+      margin-bottom: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    #home-default-content > section.flx-home-ad-section + * {
+      margin-top: 1.15rem !important;
+    }
+    .flx-ad-rounded {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      border-radius: 10px !important;
+      overflow: hidden !important;
+    }
+    .flx-ad-rounded iframe,
+    .flx-ad-rounded ins,
+    .flx-ad-rounded img,
+    .flx-ad-rounded > div {
+      border-radius: 10px !important;
+      overflow: hidden !important;
+    }
+  </style>
   <!-- Conteúdo Padrão da Home (ocultado durante a busca) -->
   <div id="home-default-content" class="space-y-8 pb-28">
     @foreach($sectionsList as $section)
@@ -312,10 +338,11 @@
         @include('partials.promo-carousel')
       @elseif($secType === 'ad_slot')
         @if($settings->ads_enabled && ! $isVip && filled($secAdCode))
-          <section class="px-4 md:px-14 pb-2 flex flex-col items-center">
-            <span class="text-[10px] uppercase tracking-[0.2em] text-[#8a8377] dark:text-gray-500 mb-1.5">Publicidade</span>
+          <section class="flx-home-ad-section px-4 md:px-14 flex flex-col items-center">
             <div class="w-full flex justify-center overflow-hidden">
-              {!! $secAdCode !!}
+              <div class="flx-ad-rounded">
+                {!! $secAdCode !!}
+              </div>
             </div>
           </section>
         @endif
@@ -681,10 +708,11 @@
     @endforeach
 
     @if(! $hasCustomAdSlot && $settings->ads_enabled && ! $isVip && filled($settings->ad_home_banner_code))
-      <section class="px-4 md:px-14 pb-2 flex flex-col items-center">
-        <span class="text-[10px] uppercase tracking-[0.2em] text-[#8a8377] dark:text-gray-500 mb-1.5">Publicidade</span>
+      <section class="flx-home-ad-section px-4 md:px-14 flex flex-col items-center">
         <div class="w-full flex justify-center overflow-hidden">
-          {!! $settings->ad_home_banner_code !!}
+          <div class="flx-ad-rounded">
+            {!! $settings->ad_home_banner_code !!}
+          </div>
         </div>
       </section>
     @endif
