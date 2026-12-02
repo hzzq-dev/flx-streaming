@@ -12,22 +12,23 @@
 
 <link rel="stylesheet" href="{{ asset('css/audio-player-bar.css') }}?v={{ filemtime(public_path('css/audio-player-bar.css')) }}">
 
-<div id="flx-audio-bar" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999; background:rgba(15,17,23,0.97); backdrop-filter:blur(12px); border-top:1px solid rgba(255,255,255,0.12); color:#fff; padding:10px 20px; box-shadow:0 -10px 30px rgba(0,0,0,0.6);">
-    <div style="max-width:1280px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+{{-- Layout da barra vive em public/css/audio-player-bar.css. O JS só alterna display/background/is-visible. --}}
+<div id="flx-audio-bar" style="display:none;">
+    <div class="flx-ab-inner">
         {{-- Info da faixa / anúncio --}}
-        <div style="display:flex; align-items:center; gap:12px; min-width:220px; flex:1;">
-            <img id="flx-audio-cover" src="" alt="" style="width:48px; height:48px; border-radius:8px; object-fit:cover; background:#1f2430; display:none;">
-            <div style="min-width:0;">
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
-                    <span id="flx-audio-badge" style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:2px 8px; border-radius:999px; background:#e11d48; color:#fff;">
+        <div class="flx-ab-info">
+            <img id="flx-audio-cover" class="flx-ab-cover" src="" alt="" style="display:none;">
+            <div class="flx-ab-text">
+                <div class="flx-ab-meta">
+                    <span id="flx-audio-badge" class="flx-ab-badge">
                         AO VIVO
                     </span>
-                    <span id="flx-audio-station" style="font-size:12px; color:#9ca3af; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+                    <span id="flx-audio-station" class="flx-ab-station"></span>
                 </div>
-                <div id="flx-audio-title" style="font-size:14px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                <div id="flx-audio-title" class="flx-ab-title">
                     Selecione uma emissora ou episódio
                 </div>
-                <a id="flx-audio-ad-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none; font-size:12px; color:#fbbf24; text-decoration:underline; margin-top:2px;">
+                <a id="flx-audio-ad-link" class="flx-ab-adlink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">
                     Saiba mais sobre o anunciante →
                 </a>
             </div>
@@ -58,27 +59,27 @@
         @endif
 
         {{-- Controles principais --}}
-        <div style="display:flex; align-items:center; gap:12px; flex:1; justify-content:center; min-width:260px;">
-            <button id="flx-audio-playpause" type="button" aria-label="Reproduzir ou pausar" title="Reproduzir ou pausar" style="width:40px; height:40px; border-radius:999px; border:none; background:#fff; color:#0f1117; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+        <div class="flx-ab-controls">
+            <button id="flx-audio-playpause" class="flx-ab-play" type="button" aria-label="Reproduzir ou pausar" title="Reproduzir ou pausar">
                 ❚❚
             </button>
 
-            <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:360px;">
-                <span id="flx-audio-current" style="font-size:11px; color:#9ca3af; min-width:36px; text-align:right;">0:00</span>
-                <input id="flx-audio-seek" type="range" aria-label="Progresso do áudio" min="0" max="100" value="0" style="flex:1; accent-color:#e11d48; cursor:pointer;">
-                <span id="flx-audio-duration" style="font-size:11px; color:#9ca3af; min-width:36px;">AO VIVO</span>
+            <div class="flx-ab-seekrow">
+                <span id="flx-audio-current" class="flx-ab-time flx-ab-time--current">0:00</span>
+                <input id="flx-audio-seek" class="flx-ab-seek" type="range" aria-label="Progresso do áudio" min="0" max="100" value="0">
+                <span id="flx-audio-duration" class="flx-ab-time">AO VIVO</span>
             </div>
 
-            <button id="flx-audio-skip" type="button" aria-label="Pular anúncio" style="display:none; padding:6px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.1); color:#fff; font-size:12px; font-weight:600; cursor:pointer;">
+            <button id="flx-audio-skip" class="flx-ab-skip" type="button" aria-label="Pular anúncio" style="display:none;">
                 Pular anúncio
             </button>
         </div>
 
         {{-- Volume e Fechar --}}
-        <div style="display:flex; align-items:center; gap:10px; justify-content:flex-end;">
-            <span aria-hidden="true" style="font-size:13px; color:#9ca3af;">🔊</span>
-            <input id="flx-audio-volume" type="range" aria-label="Volume do áudio" min="0" max="1" step="0.05" value="1" style="width:80px; accent-color:#fff; cursor:pointer;">
-            <button id="flx-audio-close" type="button" aria-label="Fechar player" title="Fechar player" style="background:transparent; border:none; color:#9ca3af; font-size:18px; cursor:pointer; padding:4px 8px;">✕</button>
+        <div class="flx-ab-side">
+            <span class="flx-ab-vol-icon" aria-hidden="true">🔊</span>
+            <input id="flx-audio-volume" class="flx-ab-vol" type="range" aria-label="Volume do áudio" min="0" max="1" step="0.05" value="1">
+            <button id="flx-audio-close" class="flx-ab-close" type="button" aria-label="Fechar player" title="Fechar player">✕</button>
         </div>
     </div>
 
