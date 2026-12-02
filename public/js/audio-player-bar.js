@@ -18,6 +18,9 @@
     const adCompanionEl = document.getElementById('flx-audio-ad-companion');
     const adCompanionTitleEl = document.getElementById('flx-audio-ad-companion-title');
     const playPauseBtn = document.getElementById('flx-audio-playpause');
+    const FLX_SVG_PLAY = '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>';
+    const FLX_SVG_PAUSE = '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+
     const seekEl = document.getElementById('flx-audio-seek');
     const currentEl = document.getElementById('flx-audio-current');
     const durationEl = document.getElementById('flx-audio-duration');
@@ -192,15 +195,15 @@
                 syncMediaSession(data.track);
                 if (!data.paused) {
                     audio.play().then(() => {
-                        playPauseBtn.textContent = "❚❚";
+                        playPauseBtn.innerHTML = FLX_SVG_PAUSE;
                         if (activeStationId) startHeartbeatLoop();
                         isRestoringSession = false;
                     }).catch(() => {
-                        playPauseBtn.textContent = "▶";
+                        playPauseBtn.innerHTML = FLX_SVG_PLAY;
                         isRestoringSession = false;
                     });
                 } else {
-                    playPauseBtn.textContent = "▶";
+                    playPauseBtn.innerHTML = FLX_SVG_PLAY;
                     isRestoringSession = false;
                 }
             };
@@ -441,7 +444,7 @@
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, (adEvent) => {
                 isPlayingGamAd = true;
                 gamPaused = false;
-                playPauseBtn.textContent = '❚❚';
+                playPauseBtn.innerHTML = FLX_SVG_PAUSE;
                 seekEl.disabled = true;
                 seekEl.value = 0;
                 skipBtn.style.display = 'none';
@@ -508,7 +511,7 @@
 
     audio.addEventListener('play', () => {
         if (!isPlayingGamAd) {
-            playPauseBtn.textContent = '❚❚';
+            playPauseBtn.innerHTML = FLX_SVG_PAUSE;
             if (!isRestoringSession) saveAudioSession({ paused: false });
             if (activeStationId && !isPlayingPreroll) {
                 startHeartbeatLoop();
@@ -518,7 +521,7 @@
 
     audio.addEventListener('pause', () => {
         if (!isPlayingGamAd) {
-            playPauseBtn.textContent = '▶';
+            playPauseBtn.innerHTML = FLX_SVG_PLAY;
             if (!isRestoringSession) saveAudioSession({ paused: true });
         }
         stopHeartbeatLoop();
@@ -591,7 +594,7 @@
             return;
         }
         if (!audio.src) return;
-        playPauseBtn.textContent = '▶';
+        playPauseBtn.innerHTML = FLX_SVG_PLAY;
         showAudioError('Não foi possível reproduzir o áudio. Verifique sua conexão ou tente novamente.');
     });
 
@@ -615,11 +618,11 @@
             if (gamPaused) {
                 imaAdsManager.resume();
                 gamPaused = false;
-                playPauseBtn.textContent = '❚❚';
+                playPauseBtn.innerHTML = FLX_SVG_PAUSE;
             } else {
                 imaAdsManager.pause();
                 gamPaused = true;
-                playPauseBtn.textContent = '▶';
+                playPauseBtn.innerHTML = FLX_SVG_PLAY;
             }
             return;
         }

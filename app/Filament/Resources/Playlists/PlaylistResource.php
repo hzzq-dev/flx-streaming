@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Filament\Resources\Playlists;
+
+use App\Filament\Resources\Playlists\Pages\CreatePlaylist;
+use App\Filament\Resources\Playlists\Pages\EditPlaylist;
+use App\Filament\Resources\Playlists\Pages\ListPlaylists;
+use App\Models\Playlist;
+use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Support\Str;
+
+class PlaylistResource extends Resource
+{
+    protected static ?string $model = Playlist::class;
+
+    protected static \UnitEnum|string|null $navigationGroup = 'Conteúdo';
+
+    protected static ?int $navigationSort = 6;
+
+    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-musical-note';
+
+    protected static ?string $recordTitleAttribute = 'title';
+
+    protected static ?string $modelLabel = 'Playlist';
+
+    protected static ?string $pluralModelLabel = 'Playlists';
+
+    protected static ?string $navigationLabel = 'Playlists';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Informações da Playlist')
+                    ->schema([
+                        TextInput::make('title')
+                            ->label('Título')
+                            ->required()
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug((string) $state))),
+
+                        TextInput::make('slug')
+                            ->label('Slug (URL)')
+                            ->required()
+                            ->unique(ignoreRecord: true),
+
+                        Textarea::make('description')
+                            ->label('Descrição')
+                            ->rows(3)
+                            ->columnSpanFull(),
+
+                        FileUpload::make('cover_path')
+                            ->label('Capa da Playlist')
+                            ->image()
+                            ->disk('public')
+                            ->directory('playlists/covers')
+                            ->imageEditor(),
+
+                        ColorPicker::make('accent_color')
+                            ->label('Cor de Destaque')
+                            ->default('#e50914'),
+
+                        TextInput::make('sort_order')
+                            ->label('Ordem')
+                            ->numeric()
+                            ->default(0),
+
+                        Toggle::make('is_published')
+                            ->label('Publicada')
+                            ->default(true),
+                    ])
+                    ->columns(2),
+
+                Section::make('Monetização de Áudio (Pre-roll & Mid-roll)')
+                    ->description('Prioridade: Tag VAST da Playlist → Tag VAST de Áudio global (Configurações do Site) → fallback para Pre-rolls de Áudio locais.')
+                    ->schema([
+                        Toggle::make('enable_preroll')
+                            ->label('Ativar Pre-roll')
+                            ->helperText('Toca um anúncio de áudio antes da primeira faixa.')
+                            ->default(true),
+
+                        Toggle::make('enable_midroll')
+                            ->label('Ativar Mid-roll')
+                            ->helperText('Insere anúncio automaticamente entre as músicas.')
+                            ->live()
+                            ->default(true),
+
+                        TextInput::make('midroll_every_n_tracks')
+                            ->label('Mid-roll a cada quantas músicas?')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(20)
+                            ->default(2)
+                            ->visible(fn (Get $get): bool => (bool) $get('enable_midroll')),
+
+                        Textarea::make('vast_tag_url')
+                            ->label('Tag VAST específica (GAM — opcional)')
+                            ->helperText('Se ficar em branco, usa automaticamente a Tag VAST de Áudio global de Configurações do Site (com fallback para Pre-rolls de Áudio locais).')
+                            ->rows(2)
+                            ->placeholder('https://pubads.g.doubleclick.net/gampad/ads?...')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(3),
+
+                Section::make('Faixas da Playlist (com Controle ECAD / IA)')
+                    ->schema([
+                        Repeater::make('tracks')
+                            ->label('Músicas')
+                            ->relationship()
+                            ->orderColumn('sort_order')
+                            ->reorderable()
+                            ->collapsible()
+                            ->itemLabel(fn (array $state): ?string => trim(($state['title'] ?? 'Nova faixa') . (! empty($state['is_ai_generated']) ? ' [IA]' : '')))
+                            ->schema([
+                                TextInput::make('title')
+                                    ->label('Título da Faixa')
+                                    ->required(),
+
+                                TextInput::make('artist')
+                                    ->label('Artista / Projeto')
+                                    ->placeholder('Ex: Fluxo Originals'),
+
+                                TextInput::make('duration')
+                                    ->label('Duração')
+                                    ->placeholder('03:20'),
+
+                                Toggle::make('is_published')
+                                    ->label('Ativa')
+                                    ->default(true),
+
+                                FileUpload::make('audio_file')
+                                    ->label('Upload do Áudio (MP3/OGG/AAC)')
+                                    ->disk('public')
+                                    ->directory('playlists/tracks')
+                                    ->acceptedFileTypes(['audio/mpeg', 'audio/mp3', 'audio/ogg', 'audio/aac', 'audio/mp4', 'audio/wav']),
+
+                                TextInput::make('audio_url')
+                                    ->label('ou URL Externa do Áudio (R2 / CDN)')
+                                    ->url()
+                                    ->placeholder('https://...'),
+
+                                FileUpload::make('cover_path')
+                                    ->label('Capa da Faixa (opcional)')
+                                    ->image()
+                                    ->disk('public')
+                                    ->directory('playlists/track-covers'),
+
+                                Toggle::make('is_ai_generated')
+                                    ->label('Gerada por IA (Controle ECAD)')
+                                    ->helperText('Marca a faixa como produzida por IA para transparência e controle de direitos autorais/ECAD.')
+                                    ->live()
+                                    ->default(false),
+
+                                TextInput::make('ai_tool')
+                                    ->label('Ferramenta de IA (opcional)')
+                                    ->placeholder('Ex: Suno, Udio, Produção Própria IA')
+                                    ->visible(fn (Get $get): bool => (bool) $get('is_ai_generated')),
+
+                                TextInput::make('ecad_notes')
+                                    ->label('Observação de Licença / ECAD')
+                                    ->placeholder('Ex: Fonograma gerado por IA sob plano comercial')
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(2),
+                    ]),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                ImageColumn::make('cover_path')
+                    ->label('Capa')
+                    ->disk('public')
+                    ->square(),
+
+                TextColumn::make('title')
+                    ->label('Playlist')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('tracks_count')
+                    ->label('Faixas')
+                    ->counts('tracks')
+                    ->sortable(),
+
+                IconColumn::make('enable_preroll')
+                    ->label('Pre-roll')
+                    ->boolean(),
+
+                IconColumn::make('enable_midroll')
+                    ->label('Mid-roll')
+                    ->boolean(),
+
+                TextColumn::make('plays_count')
+                    ->label('Plays')
+                    ->numeric()
+                    ->sortable(),
+
+                IconColumn::make('is_published')
+                    ->label('Publicada')
+                    ->boolean()
+                    ->sortable(),
+            ])
+            ->defaultSort('sort_order')
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListPlaylists::route('/'),
+            'create' => CreatePlaylist::route('/create'),
+            'edit' => EditPlaylist::route('/{record}/edit'),
+        ];
+    }
+}

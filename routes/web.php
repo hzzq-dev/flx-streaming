@@ -10,6 +10,7 @@ use App\Http\Controllers\VideoProgressController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AudioController;
+use App\Http\Controllers\PlaylistController;
 
 // Rotas públicas (visitantes e assinantes)
 Route::get('/', [CatalogController::class, 'index'])->name('home');
@@ -31,6 +32,12 @@ Route::post('/radios/preroll/{preroll}/clique', [AudioController::class, 'trackC
 Route::post('/radios/heartbeat', [AudioController::class, 'heartbeat'])->middleware('throttle:60,1')->name('audio.heartbeat');
 Route::post('/radios/play', [AudioController::class, 'trackPlay'])->middleware('throttle:60,1')->name('audio.track.play');
 Route::get('/radios/{station:slug}', [AudioController::class, 'show'])->name('audio.show');
+
+// Playlists musicais (com pre-roll, mid-roll e controle de faixas IA/ECAD)
+Route::get('/playlists', [PlaylistController::class, 'index'])->name('playlists.index');
+Route::get('/playlists/anuncio', [PlaylistController::class, 'ad'])->name('playlists.ad');
+Route::post('/playlists/play', [PlaylistController::class, 'trackPlay'])->middleware('throttle:60,1')->name('playlists.play');
+Route::get('/playlists/{playlist:slug}', [PlaylistController::class, 'show'])->name('playlists.show');
 
 // Integração Looker Studio (protegida por token no controller)
 Route::get('/integracao/looker/videos.csv', [LookerExportController::class, 'videos']);

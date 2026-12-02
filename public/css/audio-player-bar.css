@@ -1,40 +1,350 @@
 body.flx-has-audio-bar {
-        padding-bottom: var(--audio-bar-height, 0px) !important;
-    }
-    #flx-audio-ad-slot {
-        display: none;
-        align-items: center;
-        justify-content: center;
-        width: 320px;
-        max-width: 100%;
-        height: 50px;
-        overflow: hidden;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px dashed rgba(255, 255, 255, 0.12);
-        padding: 0 4px;
-        flex-shrink: 0;
-    }
-    #flx-audio-ad-slot.is-visible {
-        display: flex;
-    }
-    #flx-audio-ad-gam-companion img,
-    #flx-audio-ad-gam-companion iframe {
-        max-width: 320px;
-        max-height: 50px;
-        display: block;
-    }
-    @media (min-width: 1024px) {
-        #flx-audio-ad-slot {
-            width: auto;
-            min-width: 320px;
-            max-width: 468px;
-            height: 60px;
-            padding: 0 6px;
-        }
-        #flx-audio-ad-gam-companion img,
-        #flx-audio-ad-gam-companion iframe {
-            max-width: 468px;
-            max-height: 60px;
-        }
-    }
+  padding-bottom: var(--audio-bar-height, 0px) !important;
+}
+
+/* Container fixo unificado (Rádios + Playlists) */
+.flx-uplayer {
+  --flx-uplayer-accent: var(--flx-accent, #e50914);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  color: #ffffff;
+  background: rgba(14, 15, 20, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Gaveta superior de publicidade (320x50 mobile / 468x60 ou 465x60 desktop) */
+.flx-uplayer-ad-drawer {
+  width: 100%;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 11, 15, 0.92);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* Regras de visibilidade compatíveis com ambos os motores */
+#flx-audio-ad-slot {
+  display: none;
+}
+#flx-audio-ad-slot.is-visible {
+  display: flex;
+}
+#pl-companion-wrap.hidden {
+  display: none;
+}
+
+.flx-uplayer-ad-slot-inner,
+#pl-companion-slot,
+#flx-audio-ad-default,
+#flx-audio-ad-gam-companion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.flx-uplayer-ad-drawer img,
+.flx-uplayer-ad-drawer iframe {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* Card de anúncio local (AudioPreroll com link) dentro da gaveta */
+#flx-audio-ad-companion {
+  max-width: 468px;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+/* Miolo principal da barra */
+.flx-uplayer-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+}
+
+.flx-uplayer-inner--playlist {
+  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr);
+}
+
+.flx-uplayer-inner--radio {
+  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr) 36px;
+}
+
+/* Info da faixa / emissora */
+.flx-uplayer-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.flx-uplayer-cover {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #71717a;
+}
+
+.flx-uplayer-cover img,
+.flx-uplayer-cover-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.flx-uplayer-cover img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.flx-uplayer-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.flx-uplayer-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.flx-uplayer-meta-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.flx-uplayer-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flx-uplayer-artist {
+  margin: 0;
+  font-size: 12px;
+  color: #a1a1aa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flx-uplayer-badge-live {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--flx-uplayer-accent);
+  color: #ffffff;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.flx-uplayer-badge-ad {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #09090b;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.flx-uplayer-ad-link {
+  font-size: 11px;
+  color: #fbbf24;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.flx-uplayer-ad-link:hover {
+  text-decoration: underline;
+}
+
+/* Controles + Barra de progresso */
+.flx-uplayer-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
+.flx-uplayer-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.flx-uplayer-ctrl-btn {
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.flx-uplayer-ctrl-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.flx-uplayer-ctrl-btn.is-on {
+  color: var(--flx-uplayer-accent);
+}
+
+.flx-uplayer-play-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: 0;
+  background: #ffffff;
+  color: #09090b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.flx-uplayer-play-btn:hover {
+  transform: scale(1.06);
+}
+
+.flx-uplayer-skip {
+  font-size: 11px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 0;
+  background: #f59e0b;
+  color: #09090b;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.flx-uplayer-progress {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #a1a1aa;
+}
+
+.flx-uplayer-time {
+  min-width: 36px;
+  white-space: nowrap;
+}
+.flx-uplayer-time--start { text-align: right; }
+.flx-uplayer-time--end { text-align: left; }
+
+.flx-uplayer-range {
+  width: 100%;
+  flex: 1;
+  accent-color: var(--flx-uplayer-accent);
+  cursor: pointer;
+  height: 4px;
+}
+
+.flx-uplayer-close-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.flx-uplayer-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.flx-uplayer-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 768px) {
+  .flx-uplayer-inner--playlist,
+  .flx-uplayer-inner--radio {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .flx-uplayer-inner--radio .flx-uplayer-now {
+    padding-right: 36px;
+  }
+
+  .flx-uplayer-inner--radio .flx-uplayer-close-wrap {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+}
