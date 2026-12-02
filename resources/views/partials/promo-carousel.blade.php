@@ -495,8 +495,9 @@
             </div>
 
             <div class="hidden lg:flex items-center gap-2">
-              <span class="bg-black/60 backdrop-blur-md border border-white/10 text-xs text-gray-200 px-3.5 py-1.5 rounded-full">
-                &#10024; Destaque no Fluxo
+              <span class="inline-flex items-center gap-1.5 bg-black/60 backdrop-blur-md border border-white/10 text-xs text-gray-200 px-3.5 py-1.5 rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:#fbbf24;flex-shrink:0;" aria-hidden="true"><path d="M10 3Q10 12 19 12Q10 12 10 21Q10 12 1 12Q10 12 10 3Z"/><path d="M19 1.5Q19 5 22.5 5Q19 5 19 8.5Q19 5 15.5 5Q19 5 19 1.5Z"/></svg>
+                Destaque no Fluxo
               </span>
             </div>
           </div>
