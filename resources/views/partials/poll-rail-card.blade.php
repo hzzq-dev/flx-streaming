@@ -21,6 +21,7 @@
 <div class="poll-card flex-none w-64 md:w-72 aspect-video rounded-lg bg-[#141418] border border-white/15 p-3 flex flex-col justify-between overflow-hidden shadow-md dark:shadow-lg relative"{!! $cardStyleAttr !!}
      data-poll-id="{{ $poll->id }}"
      data-vote-url="{{ route('polls.vote', $poll, false) }}"
+     data-csrf-token="{{ csrf_token() }}"
      data-show-results="{{ $poll->show_results_before_vote ? '1' : '0' }}"
      data-voted-option="{{ $votedOptionId ?? '' }}">
 
@@ -104,3 +105,7 @@
     @endif
   </p>
 </div>
+
+@once
+  <script src="{{ asset('js/poll-voting.js') }}?v={{ filemtime(public_path('js/poll-voting.js')) }}" defer></script>
+@endonce

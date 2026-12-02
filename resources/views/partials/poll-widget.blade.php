@@ -36,6 +36,7 @@
         <div class="poll-card rounded-2xl bg-[#141418] border border-white/10 p-5 sm:p-6 shadow-xl space-y-4"{!! $cardStyleAttr !!}
              data-poll-id="{{ $poll->id }}"
              data-vote-url="{{ route('polls.vote', $poll, false) }}"
+             data-csrf-token="{{ csrf_token() }}"
              data-show-results="{{ $poll->show_results_before_vote ? '1' : '0' }}"
              data-voted-option="{{ $votedOptionId ?? '' }}">
 
@@ -148,134 +149,7 @@
       @endforeach
   </section>
 
-  <script>
-    (function () {
-      if (window.__fluxoPollsInitialized) return;
-      window.__fluxoPollsInitialized = true;
-
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
-
-      const getVisitorId = () => {
-        try {
-          let vid = localStorage.getItem('fluxo_vid');
-          if (!vid) {
-            vid = (window.crypto && crypto.randomUUID)
-              ? crypto.randomUUID()
-              : 'v_' + Math.random().toString(36).slice(2) + Date.now();
-            localStorage.setItem('fluxo_vid', vid);
-          }
-          return vid;
-        } catch (e) {
-          return null;
-        }
-      };
-
-      const renderPollResults = (card, results, feedbackMsg) => {
-        if (!card || !results) return;
-
-        const totalVotes = Number(results.total_votes || 0);
-        const selectedId = Number(results.selected_option_id || 0);
-        const options = Array.isArray(results.options) ? results.options : [];
-
-        const totalCountEl = card.querySelector('.poll-total-count');
-        const totalBadgeEl = card.querySelector('.poll-total-badge');
-        if (totalCountEl) totalCountEl.textContent = String(totalVotes);
-        if (totalBadgeEl && totalBadgeEl.lastChild) {
-          totalBadgeEl.lastChild.textContent = ' ' + (totalVotes === 1 ? 'voto' : 'votos');
-        }
-
-        const optionMap = new Map(options.map((o) => [Number(o.id), o]));
-
-        card.querySelectorAll('.poll-option-btn').forEach((btn) => {
-          const optId = Number(btn.dataset.optionId);
-          const optData = optionMap.get(optId);
-          const isSelected = selectedId > 0 && optId === selectedId;
-          const pct = optData ? Number(optData.percent || 0) : 0;
-          const count = optData ? Number(optData.votes_count || 0) : 0;
-
-          btn.classList.toggle('border-red-500', isSelected);
-          btn.classList.toggle('bg-red-600/15', isSelected);
-          btn.classList.toggle('border-white/10', !isSelected);
-          btn.classList.toggle('bg-white/[0.03]', !isSelected);
-
-          const bar = btn.querySelector('.poll-bar-fill');
-          if (bar) {
-            bar.style.opacity = '1';
-            bar.style.width = pct + '%';
-            bar.classList.toggle('bg-red-600/30', isSelected);
-            bar.classList.toggle('bg-white/10', !isSelected);
-          }
-
-          const dot = btn.querySelector('.poll-check-dot');
-          if (dot) {
-            dot.classList.toggle('border-red-400', isSelected);
-            dot.classList.toggle('bg-red-600', isSelected);
-            dot.classList.toggle('text-white', isSelected);
-            dot.classList.toggle('border-gray-500', !isSelected);
-            dot.classList.toggle('text-transparent', !isSelected);
-          }
-
-          const statEl = btn.querySelector('.poll-stat-text');
-          if (statEl) {
-            statEl.classList.remove('hidden');
-            const pctEl = statEl.querySelector('.poll-percent');
-            if (pctEl) pctEl.textContent = pct + '%';
-            const countSpan = statEl.querySelector('span:last-child');
-            if (countSpan) countSpan.textContent = '(' + count + ')';
-          }
-        });
-
-        const feedbackEl = card.querySelector('.poll-feedback');
-        if (feedbackEl && feedbackMsg) {
-          feedbackEl.textContent = feedbackMsg;
-        }
-      };
-
-      document.addEventListener('click', async (e) => {
-        const btn = e.target.closest('.poll-option-btn');
-        if (!btn) return;
-
-        const card = btn.closest('.poll-card');
-        if (!card || card.dataset.submitting === '1') return;
-
-        const voteUrl = card.dataset.voteUrl;
-        const optionId = Number(btn.dataset.optionId);
-        if (!voteUrl || !optionId) return;
-
-        card.dataset.submitting = '1';
-        const feedbackEl = card.querySelector('.poll-feedback');
-        if (feedbackEl) feedbackEl.textContent = 'Registrando voto...';
-
-        try {
-          const res = await fetch(voteUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': csrfToken,
-              'Accept': 'application/json',
-            },
-            body: JSON.stringify({
-              option_id: optionId,
-              visitor_id: getVisitorId(),
-            }),
-          });
-
-          const data = await res.json().catch(() => ({}));
-
-          if (!res.ok) {
-            if (feedbackEl) feedbackEl.textContent = data.message || 'Não foi possível computar o voto.';
-            card.dataset.submitting = '0';
-            return;
-          }
-
-          renderPollResults(card, data.results, data.message || 'Voto registrado!');
-        } catch (err) {
-          if (feedbackEl) feedbackEl.textContent = 'Erro de conexão ao enviar o voto.';
-        }
-
-        card.dataset.submitting = '0';
-      });
-    })();
-  </script>
+  @once
+  <script src="{{ asset('js/poll-voting.js') }}?v={{ filemtime(public_path('js/poll-voting.js')) }}" defer></script>
+@endonce
 @endif
