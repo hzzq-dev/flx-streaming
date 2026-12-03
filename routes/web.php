@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AudioController;
 use App\Http\Controllers\PlaylistController;
+use App\Http\Controllers\NewspaperController;
 
 // Rotas públicas (visitantes e assinantes)
 Route::get('/', [CatalogController::class, 'index'])->name('home');
@@ -133,6 +134,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/notificacoes/marcar-todas', [\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
     Route::post('/notificacoes/limpar', [\App\Http\Controllers\NotificationController::class, 'clearAll'])->name('notifications.clearAll');
 });
+
+// Edição Digital — Jornal O Sul (Edição do Dia + Edições Anteriores)
+Route::get('/jornal', [NewspaperController::class, 'index'])->name('jornal.index');
+Route::get('/jornal/{edition:slug}', [NewspaperController::class, 'show'])->name('jornal.show');
 
 Route::get('/privacidade', fn () => view('privacy', ['settings' => \App\Models\SiteSetting::current()]))->name('privacy');
 

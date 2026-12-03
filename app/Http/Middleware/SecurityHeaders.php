@@ -35,7 +35,7 @@ class SecurityHeaders
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://vjs.zencdn.net",
             "media-src 'self' blob: https: http:",
-            "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://imasdk.googleapis.com https://*.doubleclick.net https://*.googlesyndication.com https://*.onesignal.com https://*.navdmp.com",
+            "frame-src 'self' https://flip.osul.com.br https://www.youtube.com https://www.youtube-nocookie.com https://imasdk.googleapis.com https://*.doubleclick.net https://*.googlesyndication.com https://*.onesignal.com https://*.navdmp.com",
             "connect-src 'self' https: wss:",
             "worker-src 'self' blob:",
             "object-src 'none'",
