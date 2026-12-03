@@ -198,6 +198,32 @@
       line-height: 1.12 !important;
     }
   }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] {
+    aspect-ratio: 3 / 4.45 !important;
+  }
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] img {
+    object-fit: cover !important;
+    object-position: top center !important;
+  }
+  @media (min-width: 1024px) {
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item[data-card-type="jornal"] {
+      width: 245px !important;
+      aspect-ratio: 3 / 4.45 !important;
+      max-height: 365px !important;
+      margin-left: auto !important;
+    }
+  }
+  @media (max-width: 639px) {
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-card-item[data-card-type="jornal"] {
+      aspect-ratio: 3 / 4 !important;
+      max-height: 185px !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-card-item[data-card-type="jornal"] {
+      aspect-ratio: 3 / 4 !important;
+      max-height: 155px !important;
+    }
+  }
 </style>
 <section class="px-4 md:px-14 pt-2 pb-1 md:pb-2" style="padding-bottom: 0.35rem;">
   <div id="promo-carousel" class="relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85)] bg-zinc-900 select-none">
@@ -214,6 +240,21 @@
 
           $rawRadios = $bannerObj->resolvedRadios ?? ($bannerObj->resolved_radios ?? []);
           $radios = $normalizeCollection($rawRadios);
+
+          $rawJornal = $bannerObj->resolvedJornal ?? ($bannerObj->resolved_jornal ?? []);
+          $jornalItems = $normalizeCollection($rawJornal);
+          $jornalCountCfg = min(3, max(0, (int) ($bannerObj->jornal_count ?? 0)));
+          if (count($jornalItems) === 0 && $jornalCountCfg > 0) {
+            $jornalItems = \App\Models\NewspaperEdition::published()
+              ->orderByDesc('edition_date')
+              ->orderByDesc('id')
+              ->take($jornalCountCfg)
+              ->get()
+              ->all();
+          }
+          $promoJornalBoxColor = (isset($settings) && method_exists($settings, 'theme'))
+            ? ($settings->theme()['jornal_title_color'] ?? '#0074e8')
+            : (\App\Models\SiteSetting::current()->theme()['jornal_title_color'] ?? '#0074e8');
 
           $resolveMediaPath = static function (?string $path): ?string {
             if (! $path) return null;
@@ -251,6 +292,33 @@
             ];
           }
 
+                    foreach ($jornalItems as $j) {
+            if (count($bannerCards) >= 3) break;
+            $jCover = (is_object($j) && method_exists($j, 'coverUrl'))
+              ? $j->coverUrl()
+              : $resolveMediaPath(is_object($j) ? ($j->cover_path ?? null) : ($j['cover_path'] ?? null));
+            $jTitle = (is_object($j) && method_exists($j, 'displayTitle'))
+              ? $j->displayTitle()
+              : ((is_object($j) ? ($j->title ?? '') : ($j['title'] ?? '')) ?: 'Jornal O Sul');
+            $jDate = (is_object($j) && method_exists($j, 'formattedDate'))
+              ? $j->formattedDate()
+              : '';
+            $jSlug = is_object($j) ? ($j->slug ?? null) : ($j['slug'] ?? null);
+            $jPages = (int) (is_object($j) ? ($j->pages_count ?? 0) : ($j['pages_count'] ?? 0));
+            $bannerCards[] = (object) [
+              'type' => 'jornal',
+              'title' => $jTitle,
+              'url' => $jSlug ? route('jornal.show', $jSlug) : route('jornal.index'),
+              'thumb' => $jCover,
+              'logo' => null,
+              'accent' => $promoJornalBoxColor,
+              'box_color' => $promoJornalBoxColor,
+              'date' => $jDate,
+              'pages' => $jPages,
+              'is_live' => false,
+              'is_yt' => false,
+            ];
+          }
           $videoCount = count($bannerCards);
 
           $mobileGridClass = match ($videoCount) {
@@ -277,9 +345,10 @@
           $bannerFootnoteTop = $bannerObj->footnote_top ?? null;
           $bannerFootnoteBottom = $bannerObj->footnote_bottom ?? null;
           $bannerShadowOpacity = $resolveShadowOpacity($bannerObj->hero_shadow ?? null);
+          $bannerDurationSec = max(2, min(120, (int) (($bannerObj->display_seconds ?? 0) ?: 8)));
         @endphp
 
-        <div class="promo-slide w-full shrink-0 flex relative items-center overflow-hidden" data-card-count="{{ $videoCount }}"
+        <div class="promo-slide w-full shrink-0 flex relative items-center overflow-hidden" data-card-count="{{ $videoCount }}" data-duration="{{ $bannerDurationSec }}"
              data-slide-type="promo"
              style="background: linear-gradient(115deg, {{ $fromColor }} 0%, {{ $fromColor }} 55%, {{ $toColor }} 100%);">
 
@@ -332,43 +401,76 @@
               <div class="promo-cards-col w-full lg:w-auto lg:shrink-0 flex flex-col items-start lg:items-end gap-2.5 sm:gap-3.5">
                 <div class="promo-cards-grid grid {{ $mobileGridClass }} gap-2.5 sm:max-w-none sm:flex sm:flex-nowrap sm:justify-start lg:justify-end sm:gap-4 xl:gap-5 w-full lg:w-auto">
                                     @foreach($bannerCards as $card)
-                    <a href="{{ $card->url }}"
-                       class="promo-card-item group relative {{ $cardSizeClass }} max-h-[340px] sm:max-h-[390px] shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
-                       @if($card->type === 'radio' && !$card->thumb) style="background: linear-gradient(145deg, {{ $card->accent }} 0%, #18181b 100%);" @endif>
-                      @if($card->thumb)
-                        <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
-                             class="w-full h-full object-cover object-center {{ $card->is_yt ? 'scale-[1.35]' : '' }}">
-                      @endif
-
-                      @if($card->type === 'radio')
-                        <div class="promo-radio-badge absolute top-2 left-2 sm:top-3 sm:left-3 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
-                          @if($card->is_live)
-                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse"></span>
-                            Ao Vivo
-                          @else
-                            Rádio
+                    @if($card->type === 'jornal')
+                      <a href="{{ $card->url }}"
+                         data-card-type="jornal"
+                         class="promo-card-item group relative {{ $cardSizeClass }} max-h-[340px] sm:max-h-[390px] shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-[#141821] shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/20 hover:scale-[1.03] hover:border-white/50 transition duration-300 flex flex-col"
+                         style="text-decoration: none;">
+                        <div class="relative flex-1 min-h-0 overflow-hidden bg-[#0f131a]">
+                          @if($card->thumb)
+                            <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
+                                 class="w-full h-full transition duration-500 group-hover:scale-105" style="object-fit: cover; object-position: top center;">
+                          @endif
+                          @if(!empty($card->date))
+                            <span style="position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border-radius: 6px; background: {{ $card->box_color }} !important; color: #ffffff !important; font-size: 11px; font-weight: 700; line-height: 1.2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);">
+                              {{ $card->date }}
+                            </span>
+                          @endif
+                          @if(!empty($card->pages))
+                            <span style="position: absolute; bottom: 8px; right: 8px; z-index: 2; padding: 3px 7px; border-radius: 6px; background: rgba(10, 10, 12, 0.85) !important; color: #ffffff !important; font-size: 10px; font-weight: 600; line-height: 1.2;">
+                              {{ $card->pages }} págs.
+                            </span>
                           @endif
                         </div>
-                      @endif
-
-                      <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent"></div>
-
-                      <div class="absolute inset-x-0 bottom-0 p-2 sm:p-4 flex flex-col items-center text-center gap-1 sm:gap-1.5">
-                        @if(!empty($card->logo))
-                          <img src="{{ $card->logo }}" alt="{{ $card->title }}"
-                               class="max-h-7 sm:max-h-12 max-w-[85%] object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                        @endif
-                        <span class="text-[11px] sm:text-sm font-bold text-white line-clamp-1 drop-shadow">
-                          {{ $card->title }}
-                        </span>
-                        @if($card->type === 'radio')
-                          <span class="inline-flex items-center gap-1 mt-0.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/15 group-hover:bg-red-600 text-white text-[10px] sm:text-xs font-semibold backdrop-blur-sm transition">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                            Ouvir
+                        <div class="px-2.5 py-2 sm:px-3 sm:py-2.5 shrink-0 flex items-center justify-between gap-2" style="background: {{ $card->box_color }} !important;">
+                          <span class="text-[11px] sm:text-sm font-bold line-clamp-1" style="color: #ffffff !important;">
+                            {{ $card->title }}
                           </span>
+                          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wide shrink-0">
+                            Ler
+                          </span>
+                        </div>
+                      </a>
+                    @else
+                      <a href="{{ $card->url }}"
+                         data-card-type="{{ $card->type }}"
+                         class="promo-card-item group relative {{ $cardSizeClass }} max-h-[340px] sm:max-h-[390px] shrink-0 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-900 shadow-[0_14px_35px_rgba(0,0,0,0.75)] border border-white/15 hover:scale-[1.03] hover:border-white/45 transition duration-300"
+                         @if($card->type === 'radio' && !$card->thumb) style="background: linear-gradient(145deg, {{ $card->accent }} 0%, #18181b 100%);" @endif>
+                        @if($card->thumb)
+                          <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
+                               class="w-full h-full object-cover object-center {{ $card->is_yt ? 'scale-[1.35]' : '' }}">
                         @endif
-                      </div>
-                    </a>
+
+                        @if($card->type === 'radio')
+                          <div class="promo-radio-badge absolute top-2 left-2 sm:top-3 sm:left-3 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
+                            @if($card->is_live)
+                              <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse"></span>
+                              Ao Vivo
+                            @else
+                              Rádio
+                            @endif
+                          </div>
+                        @endif
+
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent"></div>
+
+                        <div class="absolute inset-x-0 bottom-0 p-2 sm:p-4 flex flex-col items-center text-center gap-1 sm:gap-1.5">
+                          @if(!empty($card->logo))
+                            <img src="{{ $card->logo }}" alt="{{ $card->title }}"
+                                 class="max-h-7 sm:max-h-12 max-w-[85%] object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                          @endif
+                          <span class="text-[11px] sm:text-sm font-bold text-white line-clamp-1 drop-shadow">
+                            {{ $card->title }}
+                          </span>
+                          @if($card->type === 'radio')
+                            <span class="inline-flex items-center gap-1 mt-0.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/15 group-hover:bg-red-600 text-white text-[10px] sm:text-xs font-semibold backdrop-blur-sm transition">
+                              <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                              Ouvir
+                            </span>
+                          @endif
+                        </div>
+                      </a>
+                    @endif
                   @endforeach
                 </div>
 
@@ -718,14 +820,28 @@
       startSlidePreview(slides[current], current);
     };
 
-    const startAuto = () => {
-      if (slides.length <= 1) return;
-      stopAuto();
-      carouselTimer = setInterval(() => goTo(current + 1), 8000);
+    let isHovered = false;
+
+    const getSlideDurationMs = (index) => {
+      const slide = slides[index];
+      const sec = parseInt(slide?.dataset?.duration || '8', 10);
+      return (Number.isFinite(sec) && sec >= 2 ? sec : 8) * 1000;
     };
 
     const stopAuto = () => {
-      if (carouselTimer) clearInterval(carouselTimer);
+      if (carouselTimer) {
+        clearTimeout(carouselTimer);
+        carouselTimer = null;
+      }
+    };
+
+    const startAuto = () => {
+      if (slides.length <= 1 || isHovered) return;
+      stopAuto();
+      carouselTimer = setTimeout(() => {
+        goTo(current + 1);
+        startAuto();
+      }, getSlideDurationMs(current));
     };
 
     prevBtn?.addEventListener('click', () => { goTo(current - 1); startAuto(); });
@@ -781,8 +897,8 @@
       startAuto();
     }, { passive: true });
 
-    root.addEventListener('mouseenter', stopAuto);
-    root.addEventListener('mouseleave', startAuto);
+    root.addEventListener('mouseenter', () => { isHovered = true; stopAuto(); });
+    root.addEventListener('mouseleave', () => { isHovered = false; startAuto(); });
 
     applyTransform(0, false);
     startSlidePreview(slides[0], 0);

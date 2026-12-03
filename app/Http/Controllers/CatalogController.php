@@ -32,13 +32,14 @@ class CatalogController
                 ->latest()
                 ->get();
 
-            $promoBanners = HeroBanner::where('is_active', true)
+            $promoBanners = HeroBanner::visibleNow()
                 ->orderBy('sort_order')
                 ->latest()
                 ->get()
                 ->map(function (HeroBanner $banner) use ($user) {
                     $banner->setRelation('resolvedVideos', $banner->resolveVideos($user));
                     $banner->setRelation('resolvedRadios', $banner->resolveRadios());
+                    $banner->setRelation('resolvedJornal', $banner->resolveJornalEditions());
 
                     return $banner;
                 });

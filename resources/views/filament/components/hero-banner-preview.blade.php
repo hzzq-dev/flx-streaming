@@ -1,4 +1,5 @@
 @php
+    use App\Models\NewspaperEdition;
     use App\Models\RadioStation;
     use App\Models\SiteSetting;
     use App\Models\Video;
@@ -111,6 +112,29 @@
                 'accent' => '#18181b',
                 'is_live' => false,
                 'is_yt' => $thumbSrc && str_contains($thumbSrc, 'i.ytimg.com'),
+            ];
+        }
+    }
+
+        $jornalBoxColor = SiteSetting::current()->theme()['jornal_title_color'] ?? '#0074e8';
+    $jornalCount = min(3, max(0, (int) $val('jornal_count', 0)));
+    if ($jornalCount > 0) {
+        $editions = NewspaperEdition::published()
+            ->orderByDesc('edition_date')
+            ->orderByDesc('id')
+            ->take($jornalCount)
+            ->get();
+        foreach ($editions as $ed) {
+            $cards[] = (object) [
+                'type' => 'jornal',
+                'title' => $ed->displayTitle(),
+                'thumb' => $ed->coverUrl(),
+                'logo' => null,
+                'accent' => $jornalBoxColor,
+                'box_color' => $jornalBoxColor,
+                'date' => $ed->formattedDate(),
+                'is_live' => false,
+                'is_yt' => false,
             ];
         }
     }
@@ -257,6 +281,53 @@
         }
         .flx-bp-stage[data-card-count="1"] .flx-bp-cards {
             width: 100%;
+        }
+                .flx-bp-stage[data-card-count="1"] .flx-bp-card[data-card-type="jornal"] {
+            width: 195px !important;
+            aspect-ratio: 3 / 4.45 !important;
+            max-height: 285px !important;
+            margin-left: auto;
+        }
+        .flx-bp-card[data-card-type="jornal"] {
+            display: flex;
+            flex-direction: column;
+            aspect-ratio: 3 / 4.45;
+        }
+        .flx-bp-card[data-card-type="jornal"] .flx-bp-jornal-cover {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            background: #0f131a;
+        }
+        .flx-bp-card[data-card-type="jornal"] .flx-bp-jornal-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            display: block;
+        }
+        .flx-bp-jornal-date {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 3;
+            padding: 3px 7px;
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+        .flx-bp-jornal-bar {
+            padding: 7px 9px;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-shrink: 0;
         }
         .flx-bp-stage[data-card-count="1"] .flx-bp-card {
             width: 100% !important;
@@ -435,41 +506,57 @@
                 @if($cardCount > 0)
                     <div class="flx-bp-cards">
                         @foreach($cards as $card)
-                            <div class="flx-bp-card"
-                                 style="width: {{ $cardWidth }}; @if($card->type === 'radio' && ! $card->thumb) background: linear-gradient(145deg, {{ e($card->accent) }} 0%, #18181b 100%); @endif">
-                                @if($card->thumb)
-                                    <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
-                                         class="flx-bp-thumb {{ $card->is_yt ? 'is-yt' : '' }}">
-                                @endif
-
-                                @if($card->type === 'radio')
-                                    <div class="flx-bp-badge">
-                                        @if($card->is_live)
-                                            <span class="flx-bp-dot"></span>
-                                            Ao Vivo
-                                        @else
-                                            Rádio
+                            @if($card->type === 'jornal')
+                                <div class="flx-bp-card" data-card-type="jornal" style="width: {{ $cardWidth }};">
+                                    <div class="flx-bp-jornal-cover">
+                                        @if($card->thumb)
+                                            <img src="{{ $card->thumb }}" alt="{{ $card->title }}">
+                                        @endif
+                                        @if(! empty($card->date))
+                                            <span class="flx-bp-jornal-date" style="background: {{ e($card->box_color) }};">{{ $card->date }}</span>
                                         @endif
                                     </div>
-                                @endif
-
-                                <div class="flx-bp-card-grad"></div>
-
-                                <div class="flx-bp-card-footer">
-                                    @if(! empty($card->logo))
-                                        <img src="{{ $card->logo }}" alt="{{ $card->title }}" class="flx-bp-card-logo">
-                                    @endif
-                                    <span class="flx-bp-card-title">{{ $card->title }}</span>
-                                    @if($card->type === 'radio')
-                                        <span class="flx-bp-listen-pill">▶ Ouvir</span>
-                                    @endif
+                                    <div class="flx-bp-jornal-bar" style="background: {{ e($card->box_color) }};">
+                                        {{ $card->title }}
+                                    </div>
                                 </div>
-                            </div>
+                            @else
+                                <div class="flx-bp-card" data-card-type="{{ $card->type }}"
+                                     style="width: {{ $cardWidth }}; @if($card->type === 'radio' && ! $card->thumb) background: linear-gradient(145deg, {{ e($card->accent) }} 0%, #18181b 100%); @endif">
+                                    @if($card->thumb)
+                                        <img src="{{ $card->thumb }}" alt="{{ $card->title }}"
+                                             class="flx-bp-thumb {{ $card->is_yt ? 'is-yt' : '' }}">
+                                    @endif
+
+                                    @if($card->type === 'radio')
+                                        <div class="flx-bp-badge">
+                                            @if($card->is_live)
+                                                <span class="flx-bp-dot"></span>
+                                                Ao Vivo
+                                            @else
+                                                Rádio
+                                            @endif
+                                        </div>
+                                    @endif
+
+                                    <div class="flx-bp-card-grad"></div>
+
+                                    <div class="flx-bp-card-footer">
+                                        @if(! empty($card->logo))
+                                            <img src="{{ $card->logo }}" alt="{{ $card->title }}" class="flx-bp-card-logo">
+                                        @endif
+                                        <span class="flx-bp-card-title">{{ $card->title }}</span>
+                                        @if($card->type === 'radio')
+                                            <span class="flx-bp-listen-pill">▶ Ouvir</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
                         @endforeach
                     </div>
                 @else
                     <div class="flx-bp-empty-cards">
-                        Selecione até 3 vídeos ou rádios acima para pré-visualizar os cards aqui
+                        Selecione até 3 vídeos, rádios ou edições do Jornal O Sul acima para pré-visualizar os cards aqui
                     </div>
                 @endif
 
