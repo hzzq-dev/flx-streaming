@@ -533,6 +533,113 @@
             </div>
           </section>
         @endif
+      @elseif($secType === 'jornal_rail')
+        @php
+          $jornalEditions = \App\Models\NewspaperEdition::published()
+            ->orderByDesc('edition_date')
+            ->orderByDesc('id')
+            ->limit(12)
+            ->get();
+
+          $jornalTitle = trim((string) ($secObj->name ?? '')) !== '' ? trim((string) $secObj->name) : 'Jornal O Sul';
+          $jornalIcon = trim((string) ($secObj->icon ?? ''));
+          $jornalBoxColor = \App\Models\SiteSetting::current()->theme()['jornal_title_color'] ?? '#0074e8';
+          $jornalRailDomId = 'home-jornal-rail-' . (int) ($secObj->id ?? 0);
+
+          $jornalPollById = collect($activePolls ?? [])->keyBy(fn ($p) => (int) ($p->id ?? 0));
+          $jornalPollId = (int) ($secObj->poll_id ?? 0);
+          $jornalPollPos = max(1, (int) ($secObj->poll_position ?? 2));
+          $jornalRailEntries = [];
+          $insertedJornalPoll = false;
+          $jornalIdxCounter = 0;
+
+          foreach ($jornalEditions as $edItem) {
+            $jornalIdxCounter++;
+            if ($jornalPollId > 0 && $jornalPollById->has($jornalPollId) && ! $insertedJornalPoll && $jornalIdxCounter === $jornalPollPos) {
+              $jornalRailEntries[] = ['kind' => 'poll', 'poll' => $jornalPollById->get($jornalPollId)];
+              $insertedJornalPoll = true;
+            }
+            $jornalRailEntries[] = ['kind' => 'edition', 'edition' => $edItem];
+          }
+
+          if ($jornalPollId > 0 && $jornalPollById->has($jornalPollId) && ! $insertedJornalPoll) {
+            $jornalRailEntries[] = ['kind' => 'poll', 'poll' => $jornalPollById->get($jornalPollId)];
+          }
+        @endphp
+
+        @if(count($jornalRailEntries) > 0)
+          <section class="px-4 md:px-14 space-y-3">
+            <div class="flex items-center justify-between gap-4">
+              <h2 class="text-base md:text-lg font-bold text-[#24211c] dark:text-gray-100">
+                {{ $jornalIcon !== '' ? $jornalIcon . ' ' : '' }}{{ $jornalTitle }}
+              </h2>
+              <a href="{{ route('jornal.index') }}" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline">
+                Ver acervo →
+              </a>
+            </div>
+
+            <div class="relative group/jornal">
+              <button
+                type="button"
+                onclick="const rail = document.getElementById('{{ $jornalRailDomId }}'); if (rail) rail.scrollBy({ left: -420, behavior: 'smooth' });"
+                aria-label="Edições anteriores"
+                class="hidden md:flex items-center justify-center w-9 h-9 rounded-full bg-[#faf8f3]/95 dark:bg-[#18181b]/95 hover:bg-red-600 text-[#24211c] dark:text-white hover:text-white border border-[#dcd5c7] dark:border-white/15 shadow-lg transition cursor-pointer absolute left-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/jornal:opacity-100"
+              >
+                &#8249;
+              </button>
+
+              <div id="{{ $jornalRailDomId }}" class="flex gap-3.5 overflow-x-auto no-scrollbar py-1 scroll-smooth items-stretch">
+                @foreach($jornalRailEntries as $jEntry)
+                  @if($jEntry['kind'] === 'poll')
+                    @include('partials.poll-rail-card', ['poll' => $jEntry['poll']])
+                    @continue
+                  @endif
+                  @php $ed = $jEntry['edition']; @endphp
+                  <a
+                    href="{{ route('jornal.show', $ed) }}"
+                    class="flex-none w-44 sm:w-48 md:w-52 rounded-xl overflow-hidden border border-white/15 bg-[#141821] shadow-lg group/jcard hover:border-white/35 transition flex flex-col"
+                    style="text-decoration: none;"
+                  >
+                    <div class="relative aspect-[3/4] bg-[#0f131a] overflow-hidden">
+                      @if($ed->coverUrl())
+                        <img
+                          src="{{ $ed->coverUrl() }}"
+                          alt="{{ $ed->displayTitle() }}"
+                          loading="lazy"
+                          class="w-full h-full object-cover transition duration-500 group-hover/jcard:scale-105"
+                        >
+                      @endif
+                      @if($ed->formattedDate() !== '')
+                        <span style="position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border-radius: 6px; background: {{ $jornalBoxColor }} !important; color: #ffffff !important; font-size: 11px; font-weight: 700; line-height: 1.2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);">
+                          {{ $ed->formattedDate() }}
+                        </span>
+                      @endif
+                      @if($ed->pages_count > 0)
+                        <span style="position: absolute; bottom: 10px; right: 10px; z-index: 2; padding: 3px 8px; border-radius: 6px; background: rgba(10, 10, 12, 0.85) !important; color: #ffffff !important; font-size: 11px; font-weight: 600; line-height: 1.2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);">
+                          {{ $ed->pages_count }} págs.
+                        </span>
+                      @endif
+                    </div>
+                    <div class="px-3 py-2.5 mt-auto" style="background: {{ $jornalBoxColor }} !important;">
+                      <h3 class="text-sm font-bold leading-snug line-clamp-1" style="color: #ffffff !important;">
+                        {{ $ed->displayTitle() }}
+                      </h3>
+                    </div>
+                  </a>
+                @endforeach
+              </div>
+
+              <button
+                type="button"
+                onclick="const rail = document.getElementById('{{ $jornalRailDomId }}'); if (rail) rail.scrollBy({ left: 420, behavior: 'smooth' });"
+                aria-label="Próximas edições"
+                class="hidden md:flex items-center justify-center w-9 h-9 rounded-full bg-[#faf8f3]/95 dark:bg-[#18181b]/95 hover:bg-red-600 text-[#24211c] dark:text-white hover:text-white border border-[#dcd5c7] dark:border-white/15 shadow-lg transition cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 z-10 opacity-0 group-hover/jornal:opacity-100"
+              >
+                &#8250;
+              </button>
+            </div>
+          </section>
+        @endif
       @elseif($secType === 'continue_watching')
         @include('partials.continue-watching-rail')
       @elseif($secType === 'spotlight_rail')
@@ -707,7 +814,7 @@
       @endif
     @endforeach
 
-    @if(! $hasCustomAdSlot && $settings->ads_enabled && ! $isVip && filled($settings->ad_home_banner_code))
+        @if(! $hasCustomAdSlot && $settings->ads_enabled && ! $isVip && filled($settings->ad_home_banner_code))
       <section class="flx-home-ad-section px-4 md:px-14 flex flex-col items-center">
         <div class="w-full flex justify-center overflow-hidden">
           <div class="flx-ad-rounded">

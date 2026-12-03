@@ -425,8 +425,11 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                             ->default(false),
 
                                         ColorPicker::make('radio_progress_color')
-                                            ->label('Cor padrão da barra')
+->label('Cor padrão da barra')
                                             ->default('#f59e0b'),
+                                        ColorPicker::make('jornal_title_color')
+                                            ->label('Cor do Box do Jornal (Acervo)')
+                                            ->default('#0074e8'),
 
                                         Select::make('radio_progress_height')
                                             ->label('Espessura da barra')
@@ -445,26 +448,6 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                     ])
                     ->columnSpanFull(),
             ]);
-    }
-    public static function savedPresets(): array
-    {
-        $raw = SiteSetting::current()->theme_settings;
-        if (! is_array($raw) || ! is_array($raw['saved_presets'] ?? null)) {
-            return [];
-        }
-
-        return $raw['saved_presets'];
-    }
-
-    public static function presetOptions(): array
-    {
-        $builtIn = [
-            'custom' => 'Personalizado (manual)',
-            'cinema_dark' => 'Cinema Dark (Preto + Vermelho)',
-            'glass_modern' => 'Glass Moderno (Azul + Vidro)',
-            'emerald_night' => 'Noite Esmeralda (Verde + Escuro)',
-            'editorial_light' => 'Editorial Claro (Papel + Vermelho)',
-        ];
 
         $saved = self::savedPresets();
         $savedGroup = [];

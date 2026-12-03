@@ -74,6 +74,7 @@ class SiteSetting extends Model
         public static function defaultTheme(): array
     {
         return [
+            'jornal_title_color' => '#0074e8',
             'enabled' => false,
             'preset' => 'custom',
             'bg_color' => '#0a0a0c',

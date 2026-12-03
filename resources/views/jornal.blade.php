@@ -921,8 +921,10 @@
                 <span class="flx-archive-date-tag">{{ $item->formattedDate() }}</span>
                 <span class="flx-archive-pages-tag">{{ $item->pages_count }} págs.</span>
               </div>
-              <div class="flx-archive-info">
-                <h3 class="flx-archive-card-title">{{ $item->displayTitle() }}</h3>
+              @php $jornalBoxColor = \App\Models\SiteSetting::current()->theme()['jornal_title_color'] ?? '#0074e8'; @endphp
+<div class="flx-archive-info" style="background: {{ $jornalBoxColor }} !important;">
+                @php $jornalTitleColor = \App\Models\SiteSetting::current()->theme()['jornal_title_color'] ?? '#0074e8'; @endphp
+<h3 class="flx-archive-card-title" style="color: #ffffff !important;">{{ $item->displayTitle() }}</h3>
               </div>
             </a>
           @endforeach

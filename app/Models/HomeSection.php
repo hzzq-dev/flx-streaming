@@ -15,6 +15,7 @@ class HomeSection extends Model
         'promo_carousel' => 'Carrossel Principal (Promo + Destaques)',
         'live_rail' => 'Trilho: Ao Vivo Agora',
         'live_radios' => 'Trilho: Rádios ao Vivo',
+        'jornal_rail' => 'Trilho: Jornal O Sul (Edições)',
         'continue_watching' => 'Trilho: Continuar Assistindo',
         'spotlight_rail' => 'Trilho: Originais e Exclusivos',
         'polls' => 'Bloco: Enquetes da Comunidade',
