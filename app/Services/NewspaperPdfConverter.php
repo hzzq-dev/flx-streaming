@@ -133,7 +133,22 @@ class NewspaperPdfConverter
 
                     foreach ($jpgFiles as $offset => $jpgPath) {
                         $pageNumber = $start + $offset;
-                        $this->convertJpgToWebp($jpgPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                                                $this->convertJpgToWebp($jpgPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                        if ($this->isImageNearlyBlank($pagesAbsDir . '/' . str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT) . '.webp')) {
+                            $retryPattern = $tmpDir . '/retry-' . $pageNumber . '.jpg';
+                            $retryCmd = sprintf(
+                                '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=jpeg -dJPEGQ=90 -r135 -dUseTrimBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
+                                $pageNumber,
+                                $pageNumber,
+                                escapeshellarg($retryPattern),
+                                escapeshellarg($pdfAbsPath)
+                            );
+                            @exec($retryCmd);
+                            if (is_file($retryPattern)) {
+                                $this->convertJpgToWebp($retryPattern, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                                @unlink($retryPattern);
+                            }
+                        }
                         @unlink($jpgPath);
                         $count++;
 
@@ -192,7 +207,22 @@ class NewspaperPdfConverter
 
                 foreach ($jpgFiles as $index => $jpgPath) {
                     $pageNumber = $index + 1;
-                    $this->convertJpgToWebp($jpgPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                                            $this->convertJpgToWebp($jpgPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                        if ($this->isImageNearlyBlank($pagesAbsDir . '/' . str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT) . '.webp')) {
+                            $retryPattern = $tmpDir . '/retry-' . $pageNumber . '.jpg';
+                            $retryCmd = sprintf(
+                                '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=jpeg -dJPEGQ=90 -r135 -dUseTrimBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
+                                $pageNumber,
+                                $pageNumber,
+                                escapeshellarg($retryPattern),
+                                escapeshellarg($pdfAbsPath)
+                            );
+                            @exec($retryCmd);
+                            if (is_file($retryPattern)) {
+                                $this->convertJpgToWebp($retryPattern, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                                @unlink($retryPattern);
+                            }
+                        }
                     @unlink($jpgPath);
                     $count++;
 
@@ -266,29 +296,58 @@ class NewspaperPdfConverter
         return 0;
     }
 
-    private function convertJpgToWebp(string $jpgPath, string $pagesAbsDir, string $thumbsAbsDir, int $pageNumber): void
+        private function convertJpgToWebp(string $jpgPath, string $pagesAbsDir, string $thumbsAbsDir, int $pageNumber): void
     {
         $num = str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT);
 
         $img = new Imagick($jpgPath);
-        $img->stripImage();
-
-        if ($img->getImageWidth() > 1600) {
-            $img->resizeImage(1600, 0, Imagick::FILTER_TRIANGLE, 1);
+        if ($img->getImageAlphaChannel()) {
+            $img->setImageBackgroundColor(new ImagickPixel('#ffffff'));
+            $img->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
         }
-
-        $img->setImageFormat('webp');
-        $img->setOption('webp:method', '2');
-        $img->setImageCompressionQuality(80);
-        $img->writeImage($pagesAbsDir . '/' . $num . '.webp');
-
-        if ($img->getImageWidth() > 380) {
-            $img->thumbnailImage(380, 0);
-        }
-        $img->setImageCompressionQuality(76);
-        $img->writeImage($thumbsAbsDir . '/' . $num . '.webp');
-
+        $flattened = $img->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
         $img->clear();
         $img->destroy();
+
+        $flattened->setImageColorspace(Imagick::COLORSPACE_SRGB);
+        $flattened->stripImage();
+
+        if ($flattened->getImageWidth() > 1600) {
+            $flattened->resizeImage(1600, 0, Imagick::FILTER_TRIANGLE, 1);
+        }
+
+        $flattened->setImageFormat('webp');
+        $flattened->setOption('webp:method', '2');
+        $flattened->setImageCompressionQuality(80);
+        $flattened->writeImage($pagesAbsDir . '/' . $num . '.webp');
+
+        if ($flattened->getImageWidth() > 380) {
+            $flattened->thumbnailImage(380, 0);
+        }
+        $flattened->setImageCompressionQuality(76);
+        $flattened->writeImage($thumbsAbsDir . '/' . $num . '.webp');
+
+        $flattened->clear();
+        $flattened->destroy();
+    }
+
+    private function isImageNearlyBlank(string $webpPath): bool
+    {
+        if (! is_file($webpPath) || filesize($webpPath) < 2500) {
+            return true;
+        }
+        try {
+            $img = new Imagick($webpPath);
+            $img->resizeImage(120, 160, Imagick::FILTER_POINT, 1);
+            $img->setImageType(Imagick::IMGTYPE_GRAYSCALE);
+            $stats = $img->getImageChannelStatistics(Imagick::CHANNEL_GRAY);
+            $img->clear();
+            $img->destroy();
+
+            $stdDev = (float) ($stats['standardDeviation'] ?? 0);
+            return $stdDev < 6.0;
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

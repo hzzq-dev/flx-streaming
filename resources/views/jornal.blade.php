@@ -744,35 +744,35 @@
     }
   }
 
-  /* FLX_FULLSCREEN_STABLE */
-  .flx-jornal-hero:fullscreen,
-  .flx-jornal-hero:-webkit-full-screen {
-    display: flex !important;
-    flex-direction: column !important;
+  /* FLX_PSEUDO_FULLSCREEN */
+  .flx-jornal-hero.is-pseudo-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
     max-width: 100vw !important;
     max-height: 100vh !important;
+    z-index: 9999 !important;
+    margin: 0 !important;
     border-radius: 0 !important;
     border: 0 !important;
     background: #0e0e13 !important;
+    display: flex !important;
+    flex-direction: column !important;
     overflow: hidden !important;
   }
-  .flx-jornal-hero:fullscreen .flx-jornal-topbar,
-  .flx-jornal-hero:-webkit-full-screen .flx-jornal-topbar {
+  .flx-jornal-hero.is-pseudo-fullscreen .flx-jornal-topbar {
     flex: 0 0 auto;
-    z-index: 30;
     background: #14141b;
+    z-index: 30;
   }
-  .flx-jornal-hero:fullscreen .flx-flip-shell,
-  .flx-jornal-hero:-webkit-full-screen .flx-flip-shell {
+  .flx-jornal-hero.is-pseudo-fullscreen .flx-flip-shell {
     flex: 1 1 auto !important;
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
   }
-  .flx-jornal-hero:fullscreen .flx-flip-viewport,
-  .flx-jornal-hero:-webkit-full-screen .flx-flip-viewport {
+  .flx-jornal-hero.is-pseudo-fullscreen .flx-flip-viewport {
     width: 100% !important;
     height: 100% !important;
     min-height: 0 !important;
@@ -1449,23 +1449,22 @@
 
     fsBtn?.addEventListener('click', () => {
       if (!document.fullscreenElement) {
-        (heroEl.requestFullscreen || heroEl.webkitRequestFullscreen || (() => {})).call(heroEl);
+        togglePseudoFullscreen();
       } else {
         (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
       }
     });
 
             const heroEl = document.querySelector('.flx-jornal-hero');
+    let isPseudoFs = false;
 
-    function syncFullscreenScale() {
-      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      const inFs = Boolean(fsEl);
+    function syncFsButtonAndScale() {
       if (fsBtn) {
-        fsBtn.textContent = inFs ? '✕' : '⛶';
-        fsBtn.title = inFs ? 'Sair da tela cheia' : 'Tela cheia';
+        fsBtn.textContent = isPseudoFs ? '✕' : '⛶';
+        fsBtn.title = isPseudoFs ? 'Sair da tela cheia' : 'Tela cheia';
         fsBtn.setAttribute('aria-label', fsBtn.title);
       }
-      if (!inFs) {
+      if (!isPseudoFs) {
         centerShift.style.scale = '';
         updateCoverCentering();
         return;
@@ -1480,16 +1479,21 @@
       updateCoverCentering();
     }
 
-    function onFullscreenChange() {
+    function togglePseudoFullscreen() {
+      if (!heroEl) return;
+      isPseudoFs = !isPseudoFs;
+      heroEl.classList.toggle('is-pseudo-fullscreen', isPseudoFs);
+      document.documentElement.style.overflow = isPseudoFs ? 'hidden' : '';
       resetZoom(false);
       requestAnimationFrame(() => {
-        syncFullscreenScale();
-        setTimeout(syncFullscreenScale, 120);
+        syncFsButtonAndScale();
+        setTimeout(syncFsButtonAndScale, 80);
       });
     }
 
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    window.flxExitJornalFullscreen = function () {
+      if (isPseudoFs) togglePseudoFullscreen();
+    };
 
 document.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -1504,7 +1508,7 @@ document.addEventListener('keydown', (e) => {
       } else if (e.key === '-') {
         setZoomAt(zoom - 0.4, null, null, true);
       } else if (e.key === '0' || e.key === 'Escape') {
-        if (zoom > 1.02) resetZoom(true);
+        if (zoom > 1.02) resetZoom(true); else if (isPseudoFs) togglePseudoFullscreen();
         else if (!thumbsBar.classList.contains('is-hidden')) thumbsToggle.click();
       }
     });
