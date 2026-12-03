@@ -249,6 +249,20 @@
             gap: 12px;
             flex-shrink: 0;
         }
+        .flx-bp-stage[data-card-count="1"] .flx-bp-right {
+            flex: 1 1 320px;
+            max-width: 520px;
+            min-width: 0;
+            width: 100%;
+        }
+        .flx-bp-stage[data-card-count="1"] .flx-bp-cards {
+            width: 100%;
+        }
+        .flx-bp-stage[data-card-count="1"] .flx-bp-card {
+            width: 100% !important;
+            aspect-ratio: 16 / 9;
+            max-height: 250px;
+        }
         .flx-bp-cards {
             display: flex;
             align-items: center;
@@ -377,7 +391,7 @@
         }
     </style>
 
-    <div class="flx-bp-stage"
+    <div class="flx-bp-stage" data-card-count="{{ $cardCount }}"
          style="background: linear-gradient(115deg, {{ e($fromColor) }} 0%, {{ e($fromColor) }} 55%, {{ e($toColor) }} 100%);">
 
         @if($bgSrc)

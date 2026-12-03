@@ -145,6 +145,50 @@ class SiteSettingForm
                                     })
                                     ->copyable()
                                     ->copyMessage('Fórmula de Vídeos copiada!')
+                                    
+                                    ->belowContent(new \Illuminate\Support\HtmlString('<div x-data="{ copied: false }" style="margin-top: 8px; display: inline-flex; align-items: center; gap: 10px;">
+    <button type="button" data-endpoint="videos.csv"
+        x-on:click.prevent="
+            const ep = $el.dataset.endpoint;
+            const q = String.fromCharCode(34);
+            const txt = document.body.innerText || \'\';
+            const idx = txt.indexOf(\'/integracao/looker/\' + ep);
+            if (idx === -1) return;
+            const start = txt.lastIndexOf(\'=IMPORTDATA(\' + q, idx);
+            const end = txt.indexOf(q + \')\', idx);
+            if (start === -1 || end === -1) return;
+            const val = txt.slice(start, end + 2);
+            const done = () => { copied = true; setTimeout(() => { copied = false; }, 2000); };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(val).then(done).catch(() => {
+                    const ta = document.createElement(\'textarea\');
+                    ta.value = val;
+                    ta.style.position = \'fixed\';
+                    ta.style.opacity = \'0\';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand(\'copy\');
+                    document.body.removeChild(ta);
+                    done();
+                });
+            } else {
+                const ta = document.createElement(\'textarea\');
+                ta.value = val;
+                ta.style.position = \'fixed\';
+                ta.style.opacity = \'0\';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand(\'copy\');
+                document.body.removeChild(ta);
+                done();
+            }
+        "
+        style="display: inline-flex; align-items: center; gap: 6px; background-color: #d97706; color: #ffffff; font-size: 12px; font-weight: 600; line-height: 1; padding: 7px 12px; border-radius: 8px; border: 1px solid #b45309; box-shadow: 0 1px 2px rgba(0,0,0,0.08); cursor: pointer;">
+        <span x-show="!copied">Copiar</span>
+        <span x-show="copied" x-cloak>Copiado!</span>
+    </button>
+    <span x-show="copied" x-cloak style="font-size: 12px; font-weight: 500; color: #059669;">Fórmula de Vídeos copiada!</span>
+</div>'))
                                     ->columnSpanFull(),
 
                                 TextEntry::make('looker_subscribers_formula')
@@ -164,6 +208,50 @@ class SiteSettingForm
                                     })
                                     ->copyable()
                                     ->copyMessage('Fórmula de Assinantes copiada!')
+                                    
+                                    ->belowContent(new \Illuminate\Support\HtmlString('<div x-data="{ copied: false }" style="margin-top: 8px; display: inline-flex; align-items: center; gap: 10px;">
+    <button type="button" data-endpoint="assinantes.csv"
+        x-on:click.prevent="
+            const ep = $el.dataset.endpoint;
+            const q = String.fromCharCode(34);
+            const txt = document.body.innerText || \'\';
+            const idx = txt.indexOf(\'/integracao/looker/\' + ep);
+            if (idx === -1) return;
+            const start = txt.lastIndexOf(\'=IMPORTDATA(\' + q, idx);
+            const end = txt.indexOf(q + \')\', idx);
+            if (start === -1 || end === -1) return;
+            const val = txt.slice(start, end + 2);
+            const done = () => { copied = true; setTimeout(() => { copied = false; }, 2000); };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(val).then(done).catch(() => {
+                    const ta = document.createElement(\'textarea\');
+                    ta.value = val;
+                    ta.style.position = \'fixed\';
+                    ta.style.opacity = \'0\';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand(\'copy\');
+                    document.body.removeChild(ta);
+                    done();
+                });
+            } else {
+                const ta = document.createElement(\'textarea\');
+                ta.value = val;
+                ta.style.position = \'fixed\';
+                ta.style.opacity = \'0\';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand(\'copy\');
+                document.body.removeChild(ta);
+                done();
+            }
+        "
+        style="display: inline-flex; align-items: center; gap: 6px; background-color: #d97706; color: #ffffff; font-size: 12px; font-weight: 600; line-height: 1; padding: 7px 12px; border-radius: 8px; border: 1px solid #b45309; box-shadow: 0 1px 2px rgba(0,0,0,0.08); cursor: pointer;">
+        <span x-show="!copied">Copiar</span>
+        <span x-show="copied" x-cloak>Copiado!</span>
+    </button>
+    <span x-show="copied" x-cloak style="font-size: 12px; font-weight: 500; color: #059669;">Fórmula de Assinantes copiada!</span>
+</div>'))
                                     ->columnSpanFull(),
 
                                 TextEntry::make('looker_polls_formula')
@@ -183,6 +271,50 @@ class SiteSettingForm
                                     })
                                     ->copyable()
                                     ->copyMessage('Fórmula de Enquetes copiada!')
+                                    
+                                    ->belowContent(new \Illuminate\Support\HtmlString('<div x-data="{ copied: false }" style="margin-top: 8px; display: inline-flex; align-items: center; gap: 10px;">
+    <button type="button" data-endpoint="enquetes.csv"
+        x-on:click.prevent="
+            const ep = $el.dataset.endpoint;
+            const q = String.fromCharCode(34);
+            const txt = document.body.innerText || \'\';
+            const idx = txt.indexOf(\'/integracao/looker/\' + ep);
+            if (idx === -1) return;
+            const start = txt.lastIndexOf(\'=IMPORTDATA(\' + q, idx);
+            const end = txt.indexOf(q + \')\', idx);
+            if (start === -1 || end === -1) return;
+            const val = txt.slice(start, end + 2);
+            const done = () => { copied = true; setTimeout(() => { copied = false; }, 2000); };
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(val).then(done).catch(() => {
+                    const ta = document.createElement(\'textarea\');
+                    ta.value = val;
+                    ta.style.position = \'fixed\';
+                    ta.style.opacity = \'0\';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand(\'copy\');
+                    document.body.removeChild(ta);
+                    done();
+                });
+            } else {
+                const ta = document.createElement(\'textarea\');
+                ta.value = val;
+                ta.style.position = \'fixed\';
+                ta.style.opacity = \'0\';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand(\'copy\');
+                document.body.removeChild(ta);
+                done();
+            }
+        "
+        style="display: inline-flex; align-items: center; gap: 6px; background-color: #d97706; color: #ffffff; font-size: 12px; font-weight: 600; line-height: 1; padding: 7px 12px; border-radius: 8px; border: 1px solid #b45309; box-shadow: 0 1px 2px rgba(0,0,0,0.08); cursor: pointer;">
+        <span x-show="!copied">Copiar</span>
+        <span x-show="copied" x-cloak>Copiado!</span>
+    </button>
+    <span x-show="copied" x-cloak style="font-size: 12px; font-weight: 500; color: #059669;">Fórmula de Enquetes copiada!</span>
+</div>'))
                                     ->columnSpanFull(),
                             ]),
 

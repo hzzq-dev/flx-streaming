@@ -15,7 +15,7 @@ class LookerExportController
     {
         $settings = SiteSetting::current();
         $expected = (string) ($settings->looker_api_token ?? '');
-        $provided = (string) ($request->bearerToken() ?? '');
+        $provided = trim((string) ($request->query('token') ?? $request->bearerToken() ?? ''));
 
         abort_if(
             ! $settings->looker_enabled || $expected === '' || $provided === '' || ! hash_equals($expected, $provided),
@@ -46,6 +46,7 @@ class LookerExportController
 
         return response()->stream(function () {
             $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, $this->sanitizeCsvRow([
                 'video_id',
@@ -94,6 +95,7 @@ class LookerExportController
 
         return response()->stream(function () {
             $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
 
             // Dados estritamente anonimizados para BI (LGPD)
             fputcsv($out, $this->sanitizeCsvRow([
@@ -143,6 +145,7 @@ class LookerExportController
 
         return response()->stream(function () {
             $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, $this->sanitizeCsvRow([
                 'enquete_id',

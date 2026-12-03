@@ -84,6 +84,28 @@
     }
   }
 
+  @media (min-width: 1024px) {
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] > div.relative.z-10 {
+      align-items: center !important;
+      gap: 2rem !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-col {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: auto !important;
+      max-width: 680px !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-grid {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item {
+      width: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      max-height: 380px !important;
+    }
+  }
+
   @media (max-width: 1023px) {
     #promo-carousel .promo-slide[data-slide-type="video"] > div.relative.z-10 {
       padding-top: 3.75rem !important;
