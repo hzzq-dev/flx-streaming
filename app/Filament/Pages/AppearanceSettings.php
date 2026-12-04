@@ -472,6 +472,49 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
         ];
     }
 
+    public static function savedPresets(): array
+    {
+        $raw = SiteSetting::current()->theme_settings;
+        if (! is_array($raw) || ! is_array($raw['saved_presets'] ?? null)) {
+            return [];
+        }
+
+        return $raw['saved_presets'];
+    }
+
+    public static function presetOptions(): array
+    {
+        $builtIn = [
+            'custom' => 'Personalizado (manual)',
+            'cinema_dark' => 'Cinema Dark (Preto + Vermelho)',
+            'glass_modern' => 'Glass Moderno (Azul + Vidro)',
+            'emerald_night' => 'Noite Esmeralda (Verde + Escuro)',
+            'editorial_light' => 'Editorial Claro (Papel + Vermelho)',
+        ];
+
+        $saved = self::savedPresets();
+        $savedGroup = [];
+
+        foreach ($saved as $key => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $label = trim((string) ($item['label'] ?? $key));
+            if ($label !== '') {
+                $savedGroup[(string) $key] = $label;
+            }
+        }
+
+        if ($savedGroup === []) {
+            return $builtIn;
+        }
+
+        return [
+            'Meus Presets Salvos' => $savedGroup,
+            'Presets Prontos' => $builtIn,
+        ];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
