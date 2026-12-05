@@ -19,7 +19,7 @@ class TopVideosWidget extends BaseWidget
 
     protected int | string | array $columnSpan = 'full';
 
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 10;
 
     protected function resolveDateRange(): array
     {

@@ -1556,5 +1556,78 @@ document.addEventListener('keydown', (e) => {
     setTimeout(startOnce, 600);
   })();
 </script>
+<script>
+  (function () {
+    const pingUrl = @json(route('jornal.ping', $edition));
+    const csrfToken = @json(csrf_token());
+    const storageKey = 'flx_jornal_reader_key';
+
+    let readerKey = '';
+    try {
+      readerKey = localStorage.getItem(storageKey) || '';
+      if (!/^[a-zA-Z0-9_-]{8,48}$/.test(readerKey)) {
+        readerKey = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID().replace(/-/g, '')
+          : (Date.now().toString(36) + Math.random().toString(36).slice(2, 14));
+        localStorage.setItem(storageKey, readerKey);
+      }
+    } catch (_) {}
+
+    let pendingSeconds = 0;
+    let lastActivity = Date.now();
+    const IDLE_LIMIT_MS = 90000;
+
+    function markActivity() {
+      lastActivity = Date.now();
+    }
+
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((evt) => {
+      window.addEventListener(evt, markActivity, { passive: true });
+    });
+
+    function flush(useBeacon) {
+      if (pendingSeconds < 1) return;
+      const secs = Math.min(60, pendingSeconds);
+      pendingSeconds = 0;
+
+      const fd = new FormData();
+      fd.append('_token', csrfToken);
+      fd.append('seconds', String(secs));
+      if (readerKey) fd.append('reader_key', readerKey);
+
+      if (useBeacon && navigator.sendBeacon) {
+        navigator.sendBeacon(pingUrl, fd);
+        return;
+      }
+
+      fetch(pingUrl, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      }).catch(() => {});
+    }
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && (Date.now() - lastActivity) < IDLE_LIMIT_MS) {
+        pendingSeconds += 1;
+        if (pendingSeconds >= 15) {
+          flush(false);
+        }
+      }
+    }, 1000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flush(true);
+      } else {
+        markActivity();
+      }
+    });
+
+    window.addEventListener('pagehide', () => flush(true));
+  })();
+</script>
 @endpush
 @endif

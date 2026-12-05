@@ -25,6 +25,7 @@ class NewspaperEdition extends Model
         'processing_error',
         'allow_download',
         'views_count',
+        'read_seconds',
         'processed_at',
     ];
 
@@ -36,6 +37,7 @@ class NewspaperEdition extends Model
         'processed_pages' => 'integer',
         'progress_percent' => 'integer',
         'views_count' => 'integer',
+        'read_seconds' => 'integer',
         'processed_at' => 'datetime',
     ];
 

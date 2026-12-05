@@ -138,6 +138,7 @@ Route::middleware('auth')->group(function () {
 // Edição Digital — Jornal O Sul (Edição do Dia + Edições Anteriores)
 Route::get('/jornal', [NewspaperController::class, 'index'])->name('jornal.index');
 Route::get('/jornal/{edition:slug}', [NewspaperController::class, 'show'])->name('jornal.show');
+Route::post('/jornal/{edition:slug}/ping', [NewspaperController::class, 'ping'])->middleware('throttle:60,1')->name('jornal.ping');
 
 Route::get('/privacidade', fn () => view('privacy', ['settings' => \App\Models\SiteSetting::current()]))->name('privacy');
 
