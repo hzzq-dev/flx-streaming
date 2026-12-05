@@ -4,7 +4,7 @@
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (_) {}
 
 // O admin reescreve esta linha (syncPwaIcons) para invalidar o cache quando o ícone muda.
-const CACHE_NAME = 'fluxo-pwa-v1796391763';
+const CACHE_NAME = 'fluxo-pwa-v1796490969';
 
 // Sem precache: o layout e o manifest pedem ícones/manifest/favicon sempre com "?v=<versão>",
 // então URLs sem query nunca eram usadas (só custavam ~200 KB a cada atualização do SW).
@@ -18,10 +18,10 @@ const OFFLINE_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Fluxo — Sem conexão</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0a0a0c; color: #fff; font-family: system-ui, sans-serif; text-align: center; padding: 24px; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; text-align: center; padding: 24px; }
     h1 { color: #e50914; letter-spacing: 0.08em; margin: 0 0 8px; }
     p { color: #a1a1aa; font-size: 14px; margin: 0 0 20px; }
-    button { background: #fff; color: #000; border: 0; padding: 10px 22px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+    button { background: #f4f4f5; color: #09090b; border: 0; padding: 10px 22px; border-radius: 999px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>

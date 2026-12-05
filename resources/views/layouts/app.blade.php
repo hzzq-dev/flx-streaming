@@ -15,17 +15,25 @@
   <title>@yield('title', 'Fluxo Streaming')</title>
   @php
     $pwaIconVer = @filemtime(public_path('icons/icon-192.png')) ?: 1;
+    $pwaManifestVer = max($pwaIconVer, @filemtime(public_path('manifest.webmanifest')) ?: 1);
     $appleTouchIcon = file_exists(public_path('icons/apple-touch-icon.png'))
       ? '/icons/apple-touch-icon.png'
       : '/icons/icon-192.png';
+    $pwaTheme = ($settings ?? \App\Models\SiteSetting::current())->theme();
+    $pwaThemeColor = ! empty($pwaTheme['enabled'])
+      ? ($pwaTheme['nav_bg_color'] ?? $pwaTheme['bg_color'] ?? '#0a0a0c')
+      : '#0a0a0c';
+    if (! is_string($pwaThemeColor) || ! preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', trim($pwaThemeColor))) {
+      $pwaThemeColor = '#0a0a0c';
+    }
   @endphp
   <link rel="icon" type="image/png" href="/favicon.png?v={{ $pwaIconVer }}">
   <link rel="shortcut icon" href="/favicon.ico?v={{ $pwaIconVer }}">
-  <link rel="manifest" href="/manifest.webmanifest?v={{ $pwaIconVer }}">
-  <meta id="meta-theme-color" name="theme-color" content="#0a0a0c">
+  <link rel="manifest" href="/manifest.webmanifest?v={{ $pwaManifestVer }}">
+  <meta id="meta-theme-color" name="theme-color" content="{{ $pwaThemeColor }}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Fluxo">
   <link rel="apple-touch-icon" href="{{ $appleTouchIcon }}?v={{ $pwaIconVer }}">
   @stack('meta')

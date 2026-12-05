@@ -377,6 +377,10 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                             ->label('Ícone do App / Favicon (512x512)')
                                             ->image()
                                             ->acceptedFileTypes(['image/png', 'image/webp', 'image/jpeg'])
+                                            ->rules(['dimensions:min_width=512,min_height=512'])
+                                            ->validationMessages([
+                                                'dimensions' => 'O ícone precisa ter no mínimo 512×512 pixels.',
+                                            ])
                                             ->disk('public')
                                             ->directory('branding')
                                             ->helperText('Atualiza automaticamente icon-512/192, icon-maskable-512/192, apple-touch-icon, favicon.png, favicon.ico, manifest e cache do Service Worker.')
@@ -672,6 +676,8 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
             $iconsUpdated = $this->syncPwaIcons($newPwaIcon);
         }
 
+        $this->syncPwaTheme($settings->theme());
+
         Notification::make()
             ->title($iconsUpdated ? 'Personalização salva e ícones do PWA atualizados!' : 'Personalização salva com sucesso!')
             ->success()
@@ -928,6 +934,89 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
         return (bool) $ok;
     }
 
+    public function syncPwaTheme(array $theme): array
+    {
+        $hex = static function ($value, string $fallback): string {
+            if (! is_string($value)) {
+                return $fallback;
+            }
+            $v = strtolower(trim($value));
+
+            return preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/', $v) ? $v : $fallback;
+        };
+
+        $enabled = ! empty($theme['enabled']);
+        $bgColor = $enabled ? $hex($theme['bg_color'] ?? null, '#0a0a0c') : '#0a0a0c';
+        $themeColor = $enabled ? $hex($theme['nav_bg_color'] ?? ($theme['bg_color'] ?? null), $bgColor) : '#0a0a0c';
+        $textColor = $enabled ? $hex($theme['text_color'] ?? null, '#ffffff') : '#ffffff';
+        $mutedColor = $enabled ? $hex($theme['muted_text_color'] ?? null, '#a1a1aa') : '#a1a1aa';
+        $accentColor = $enabled ? $hex($theme['accent_color'] ?? null, '#ec007b') : '#ec007b';
+
+        // 1. Atualiza background_color e theme_color no manifest.webmanifest
+        $manifestPath = public_path('manifest.webmanifest');
+        if (is_file($manifestPath)) {
+            $manifestRaw = file_get_contents($manifestPath);
+            $manifest = is_string($manifestRaw) ? json_decode($manifestRaw, true) : null;
+            if (is_array($manifest)) {
+                $changed = ($manifest['background_color'] ?? null) !== $bgColor
+                    || ($manifest['theme_color'] ?? null) !== $themeColor;
+                if ($changed) {
+                    $manifest['background_color'] = $bgColor;
+                    $manifest['theme_color'] = $themeColor;
+                    $encoded = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                    if (is_string($encoded)) {
+                        $this->writeFileAtomic($manifestPath, $encoded . "\n");
+                    }
+                }
+            }
+        }
+
+        // 2. Atualiza cores da tela offline em public/sw.js (e só muda CACHE_NAME se houver alteração)
+        $swPath = public_path('sw.js');
+        if (is_file($swPath)) {
+            $swRaw = file_get_contents($swPath);
+            if (is_string($swRaw)) {
+                $swUpdated = $swRaw;
+                $swUpdated = (string) preg_replace(
+                    '/(body\s*\{[^}]*background:\s*)#[0-9a-fA-F]{3,8}(;\s*color:\s*)#[0-9a-fA-F]{3,8}(;)/',
+                    '${1}' . $bgColor . '${2}' . $textColor . '${3}',
+                    $swUpdated,
+                    1
+                );
+                $swUpdated = (string) preg_replace(
+                    '/(h1\s*\{\s*color:\s*)#[0-9a-fA-F]{3,8}(;)/',
+                    '${1}' . $accentColor . '${2}',
+                    $swUpdated,
+                    1
+                );
+                $swUpdated = (string) preg_replace(
+                    '/(p\s*\{\s*color:\s*)#[0-9a-fA-F]{3,8}(;)/',
+                    '${1}' . $mutedColor . '${2}',
+                    $swUpdated,
+                    1
+                );
+                $swUpdated = (string) preg_replace(
+                    '/(button\s*\{\s*background:\s*)#[0-9a-fA-F]{3,8}(;\s*color:\s*)#[0-9a-fA-F]{3,8}(;)/',
+                    '${1}' . $textColor . '${2}' . $bgColor . '${3}',
+                    $swUpdated,
+                    1
+                );
+
+                if ($swUpdated !== $swRaw) {
+                    $ver = time();
+                    $swUpdated = (string) preg_replace(
+                        "/const CACHE_NAME = '[^']+';/",
+                        "const CACHE_NAME = 'fluxo-pwa-v{$ver}';",
+                        $swUpdated,
+                        1
+                    );
+                    $this->writeFileAtomic($swPath, $swUpdated);
+                }
+            }
+        }
+
+        return compact('enabled', 'bgColor', 'themeColor', 'textColor', 'mutedColor', 'accentColor');
+    }
     public function resetDefaults(): void
     {
         $settings = SiteSetting::current();
@@ -943,6 +1032,7 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
 
         $settings->update(['theme_settings' => $defaults]);
         $this->form->fill($defaults);
+        $this->syncPwaTheme($settings->theme());
 
         Notification::make()
             ->title('Visual restaurado para o padrão.')
