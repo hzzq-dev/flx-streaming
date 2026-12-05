@@ -369,6 +369,20 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                     ])
                                     ->columns(3)
                                     ->columnSpanFull(),
+
+                                Section::make('Ícone do App (PWA) e Favicon')
+                                    ->description('Envie uma imagem quadrada (recomendado 512x512 PNG, sem cantos arredondados). Ao salvar, todos os ícones do PWA e o favicon são gerados automaticamente.')
+                                    ->schema([
+                                        FileUpload::make('pwa_icon')
+                                            ->label('Ícone do App / Favicon (512x512)')
+                                            ->image()
+                                            ->acceptedFileTypes(['image/png', 'image/webp', 'image/jpeg'])
+                                            ->disk('public')
+                                            ->directory('branding')
+                                            ->helperText('Atualiza automaticamente icon-512.png, icon-192.png, apple-touch-icon.png, favicon.png, favicon.ico, manifest e cache do Service Worker.')
+                                            ->nullable(),
+                                    ])
+                                    ->columnSpanFull(),
                             ]),
 
                         Tab::make('Players e Rádios')
@@ -646,14 +660,146 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
 
         $settings = SiteSetting::current();
         $existing = is_array($settings->theme_settings) ? $settings->theme_settings : [];
-        $merged = array_merge($existing, $state);
+        $previousPwaIcon = is_string($existing['pwa_icon'] ?? null) ? $existing['pwa_icon'] : null;
 
+        $merged = array_merge($existing, $state);
         $settings->update(['theme_settings' => $merged]);
 
+        $newPwaIcon = is_string($merged['pwa_icon'] ?? null) ? $merged['pwa_icon'] : null;
+        $iconsUpdated = false;
+
+        if (filled($newPwaIcon) && $newPwaIcon !== $previousPwaIcon) {
+            $iconsUpdated = $this->syncPwaIcons($newPwaIcon);
+        }
+
         Notification::make()
-            ->title('Personalização salva com sucesso!')
+            ->title($iconsUpdated ? 'Personalização salva e ícones do PWA atualizados!' : 'Personalização salva com sucesso!')
             ->success()
             ->send();
+    }
+
+    protected function syncPwaIcons(string $relativePath): bool
+    {
+        $sourcePath = \Illuminate\Support\Facades\Storage::disk('public')->path($relativePath);
+        if (! is_file($sourcePath)) {
+            return false;
+        }
+
+        $iconsDir = public_path('icons');
+        if (! is_dir($iconsDir)) {
+            @mkdir($iconsDir, 0755, true);
+        }
+
+        $generate = static function (string $src, string $dest, int $size, string $format = 'png'): bool {
+            if (class_exists(\Imagick::class)) {
+                try {
+                    $img = new \Imagick($src);
+                    $img->setImageBackgroundColor(new \ImagickPixel('transparent'));
+                    $w = $img->getImageWidth();
+                    $h = $img->getImageHeight();
+                    if ($w > 0 && $h > 0 && $w !== $h) {
+                        $side = min($w, $h);
+                        $img->cropImage($side, $side, (int) floor(($w - $side) / 2), (int) floor(($h - $side) / 2));
+                        $img->setImagePage(0, 0, 0, 0);
+                    }
+                    $img->resizeImage($size, $size, \Imagick::FILTER_LANCZOS, 1);
+                    $img->stripImage();
+                    $img->setImageFormat($format === 'ico' ? 'ico' : 'png');
+                    $ok = $img->writeImage($dest);
+                    $img->clear();
+                    $img->destroy();
+
+                    return (bool) $ok;
+                } catch (\Throwable $e) {
+                    // Fallback para GD abaixo
+                }
+            }
+
+            $raw = @file_get_contents($src);
+            if ($raw === false) {
+                return false;
+            }
+            $srcImg = @imagecreatefromstring($raw);
+            if (! $srcImg) {
+                return false;
+            }
+
+            $w = imagesx($srcImg);
+            $h = imagesy($srcImg);
+            $side = min($w, $h);
+            $srcX = (int) floor(($w - $side) / 2);
+            $srcY = (int) floor(($h - $side) / 2);
+
+            $dstImg = imagecreatetruecolor($size, $size);
+            imagealphablending($dstImg, false);
+            imagesavealpha($dstImg, true);
+            $transparent = imagecolorallocatealpha($dstImg, 0, 0, 0, 127);
+            imagefill($dstImg, 0, 0, $transparent);
+            imagecopyresampled($dstImg, $srcImg, 0, 0, $srcX, $srcY, $size, $size, $side, $side);
+
+            if ($format === 'ico') {
+                ob_start();
+                imagepng($dstImg);
+                $pngData = (string) ob_get_clean();
+                $dimByte = $size >= 256 ? 0 : $size;
+                $icoHeader = pack('vvvCCCCvvVV', 0, 1, 1, $dimByte, $dimByte, 0, 0, 1, 32, strlen($pngData), 22);
+                $ok = file_put_contents($dest, $icoHeader . $pngData) !== false;
+            } else {
+                $ok = imagepng($dstImg, $dest, 6);
+            }
+
+            imagedestroy($srcImg);
+            imagedestroy($dstImg);
+
+            return (bool) $ok;
+        };
+
+        $ok512 = $generate($sourcePath, public_path('icons/icon-512.png'), 512, 'png');
+        $ok192 = $generate($sourcePath, public_path('icons/icon-192.png'), 192, 'png');
+        $generate($sourcePath, public_path('icons/apple-touch-icon.png'), 180, 'png');
+        $generate($sourcePath, public_path('favicon.png'), 64, 'png');
+        $generate($sourcePath, public_path('favicon.ico'), 32, 'ico');
+
+        if (! $ok512 || ! $ok192) {
+            return false;
+        }
+
+        $ver = time();
+
+        // Atualiza query string de versão nos ícones do manifest.webmanifest
+        $manifestPath = public_path('manifest.webmanifest');
+        if (is_file($manifestPath)) {
+            $manifestRaw = file_get_contents($manifestPath);
+            if ($manifestRaw !== false) {
+                $manifestUpdated = preg_replace(
+                    '/(\/icons\/icon-(?:192|512)\.png)(\?v=\d+)?/',
+                    '$1?v=' . $ver,
+                    $manifestRaw
+                );
+                if (is_string($manifestUpdated)) {
+                    file_put_contents($manifestPath, $manifestUpdated);
+                }
+            }
+        }
+
+        // Incrementa CACHE_NAME no Service Worker para invalidar cache antigo do PWA
+        $swPath = public_path('sw.js');
+        if (is_file($swPath)) {
+            $swRaw = file_get_contents($swPath);
+            if ($swRaw !== false) {
+                $swUpdated = preg_replace(
+                    "/const CACHE_NAME = '[^']+';/",
+                    "const CACHE_NAME = 'fluxo-pwa-v{$ver}';",
+                    $swRaw,
+                    1
+                );
+                if (is_string($swUpdated)) {
+                    file_put_contents($swPath, $swUpdated);
+                }
+            }
+        }
+
+        return true;
     }
 
     public function resetDefaults(): void

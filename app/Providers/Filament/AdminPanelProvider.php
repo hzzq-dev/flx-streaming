@@ -28,7 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(fn () => redirect()->route('login'))
-            ->favicon(asset('favicon.png'))
+            ->favicon(asset('favicon.png') . '?v=' . (@filemtime(public_path('favicon.png')) ?: 1))
             ->maxContentWidth('full')
             ->sidebarCollapsibleOnDesktop()
             ->colors([

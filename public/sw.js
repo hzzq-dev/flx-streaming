@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fluxo-pwa-v2';
+const CACHE_NAME = 'fluxo-pwa-v1796391763';
 
 const PRECACHE_URLS = [
   '/manifest.webmanifest',

@@ -13,15 +13,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>@yield('title', 'Fluxo Streaming')</title>
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="shortcut icon" href="/favicon.ico">
-  <link rel="manifest" href="/manifest.webmanifest">
+  @php
+    $pwaIconVer = @filemtime(public_path('icons/icon-192.png')) ?: 1;
+    $appleTouchIcon = file_exists(public_path('icons/apple-touch-icon.png'))
+      ? '/icons/apple-touch-icon.png'
+      : '/icons/icon-192.png';
+  @endphp
+  <link rel="icon" type="image/png" href="/favicon.png?v={{ $pwaIconVer }}">
+  <link rel="shortcut icon" href="/favicon.ico?v={{ $pwaIconVer }}">
+  <link rel="manifest" href="/manifest.webmanifest?v={{ $pwaIconVer }}">
   <meta id="meta-theme-color" name="theme-color" content="#0a0a0c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fluxo">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="{{ $appleTouchIcon }}?v={{ $pwaIconVer }}">
   @stack('meta')
 
 
