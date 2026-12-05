@@ -1025,7 +1025,8 @@
     const viewport = document.getElementById('flx-flip-viewport');
     const panLayer = document.getElementById('flx-flip-pan-layer');
     const centerShift = document.getElementById('flx-flip-center-shift');
-    const bookEl = document.getElementById('flx-flip-book');
+    // let: o container é recriado a cada rebuild (StPageFlip.destroy() remove o elemento do DOM)
+    let bookEl = document.getElementById('flx-flip-book');
     const pageJump = document.getElementById('flx-page-jump');
     const prevBtn = document.getElementById('flx-prev-btn');
     const nextBtn = document.getElementById('flx-next-btn');
@@ -1202,7 +1203,15 @@
         pageFlip = null;
       }
 
-      bookEl.innerHTML = '';
+      // pageFlip.destroy() faz block.remove(): o #flx-flip-book sai do DOM e reutilizá-lo
+      // deixava o jornal invisível após qualquer rebuild (resize, rotação, 1/2 páginas).
+      // Por isso o container é sempre recriado do zero.
+      if (bookEl && bookEl.isConnected) bookEl.remove();
+      bookEl = document.createElement('div');
+      bookEl.id = 'flx-flip-book';
+      bookEl.className = 'flx-flip-book';
+      centerShift.appendChild(bookEl);
+
       const frag = document.createDocumentFragment();
       pages.forEach((p, idx) => {
         const div = document.createElement('div');
@@ -1431,6 +1440,7 @@
     spreadToggle?.addEventListener('click', () => {
       forceSinglePage = !forceSinglePage;
       buildFlipbook();
+      syncFsButtonAndScale();
     });
 
     thumbsToggle?.addEventListener('click', () => {
@@ -1521,6 +1531,8 @@ document.addEventListener('keydown', (e) => {
       resizeTimer = setTimeout(() => {
         syncNavbarHeight();
         buildFlipbook();
+        // em tela cheia, a escala (fitScale) depende de bookW/bookH, que o rebuild acabou de mudar
+        syncFsButtonAndScale();
       }, 180);
     });
 

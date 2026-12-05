@@ -1,11 +1,15 @@
+// Push (OneSignal) mora NESTE arquivo: só um service worker controla o escopo "/".
+// Se o OneSignal registrasse /OneSignalSDKWorker.js à parte, ele e este arquivo
+// se substituiriam a cada visita (PWA perde o offline, ou o push para de funcionar).
+try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (_) {}
+
+// O admin reescreve esta linha (syncPwaIcons) para invalidar o cache quando o ícone muda.
 const CACHE_NAME = 'fluxo-pwa-v1796391763';
 
-const PRECACHE_URLS = [
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/favicon.png'
-];
+// Sem precache: o layout e o manifest pedem ícones/manifest/favicon sempre com "?v=<versão>",
+// então URLs sem query nunca eram usadas (só custavam ~200 KB a cada atualização do SW).
+// A tela offline é inline (OFFLINE_HTML) e os ícones entram no cache sob demanda abaixo.
+const PRECACHE_URLS = [];
 
 const OFFLINE_HTML = `<!DOCTYPE html>
 <html lang="pt-BR">

@@ -371,7 +371,7 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                     ->columnSpanFull(),
 
                                 Section::make('Ícone do App (PWA) e Favicon')
-                                    ->description('Envie uma imagem quadrada (recomendado 512x512 PNG, sem cantos arredondados). Ao salvar, todos os ícones do PWA e o favicon são gerados automaticamente.')
+                                    ->description('Envie uma imagem quadrada (recomendado 512x512 PNG ou maior). Ao salvar, o ícone do app, o ícone adaptável do Android (com margem de segurança), o ícone do iPhone (sem transparência) e o favicon são gerados automaticamente. Dica: prefira um símbolo/monograma; logotipos largos (palavra inteira) perdem as bordas nos ícones circulares do Android.')
                                     ->schema([
                                         FileUpload::make('pwa_icon')
                                             ->label('Ícone do App / Favicon (512x512)')
@@ -379,7 +379,7 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                             ->acceptedFileTypes(['image/png', 'image/webp', 'image/jpeg'])
                                             ->disk('public')
                                             ->directory('branding')
-                                            ->helperText('Atualiza automaticamente icon-512.png, icon-192.png, apple-touch-icon.png, favicon.png, favicon.ico, manifest e cache do Service Worker.')
+                                            ->helperText('Atualiza automaticamente icon-512/192, icon-maskable-512/192, apple-touch-icon, favicon.png, favicon.ico, manifest e cache do Service Worker.')
                                             ->nullable(),
                                     ])
                                     ->columnSpanFull(),
@@ -756,13 +756,22 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
 
         $ok512 = $generate($sourcePath, public_path('icons/icon-512.png'), 512, 'png');
         $ok192 = $generate($sourcePath, public_path('icons/icon-192.png'), 192, 'png');
-        $generate($sourcePath, public_path('icons/apple-touch-icon.png'), 180, 'png');
         $generate($sourcePath, public_path('favicon.png'), 64, 'png');
         $generate($sourcePath, public_path('favicon.ico'), 32, 'ico');
 
         if (! $ok512 || ! $ok192) {
             return false;
         }
+
+        // Derivados do icon-512 já gerado (GD): opacos e com a arte dentro da zona segura.
+        // - apple-touch-icon: o iOS pinta transparência de preto e aplica a própria máscara.
+        // - maskable: máscaras circulares do Android cortam o que está fora de ~80% centrais.
+        $icon512 = public_path('icons/icon-512.png');
+        if (! $this->makeSafeIcon($icon512, public_path('icons/apple-touch-icon.png'), 180, 1.0)) {
+            $generate($sourcePath, public_path('icons/apple-touch-icon.png'), 180, 'png'); // sem GD: comportamento antigo
+        }
+        $this->makeSafeIcon($icon512, public_path('icons/icon-maskable-512.png'), 512, 0.80);
+        $this->makeSafeIcon($icon512, public_path('icons/icon-maskable-192.png'), 192, 0.80);
 
         $ver = time();
 
@@ -772,12 +781,12 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
             $manifestRaw = file_get_contents($manifestPath);
             if ($manifestRaw !== false) {
                 $manifestUpdated = preg_replace(
-                    '/(\/icons\/icon-(?:192|512)\.png)(\?v=\d+)?/',
+                    '/(\/icons\/icon-(?:maskable-)?(?:192|512)\.png)(\?v=\d+)?/',
                     '$1?v=' . $ver,
                     $manifestRaw
                 );
                 if (is_string($manifestUpdated)) {
-                    file_put_contents($manifestPath, $manifestUpdated);
+                    $this->writeFileAtomic($manifestPath, $manifestUpdated);
                 }
             }
         }
@@ -794,12 +803,129 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                     1
                 );
                 if (is_string($swUpdated)) {
-                    file_put_contents($swPath, $swUpdated);
+                    $this->writeFileAtomic($swPath, $swUpdated);
                 }
             }
         }
 
         return true;
+    }
+
+    /**
+     * Grava em arquivo temporário e renomeia: uma requisição simultânea nunca lê
+     * manifest.webmanifest / sw.js pela metade (um sw.js truncado quebra o PWA inteiro).
+     */
+    protected function writeFileAtomic(string $path, string $contents): bool
+    {
+        $tmp = $path . '.tmp' . getmypid();
+        if (@file_put_contents($tmp, $contents, LOCK_EX) === false) {
+            return @file_put_contents($path, $contents) !== false;
+        }
+        @chmod($tmp, 0644);
+        if (! @rename($tmp, $path)) {
+            @unlink($tmp);
+
+            return @file_put_contents($path, $contents) !== false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Gera um ícone OPACO a partir de um PNG (o icon-512.png já gerado):
+     *  - apara as margens transparentes e recorta o centro quadrado;
+     *  - monta um fundo em gradiente vertical com as cores das bordas de cima/baixo da arte
+     *    (cai para $fallbackBg se a arte não tiver pixels opacos nas bordas);
+     *  - centraliza a arte ocupando $contentRatio do lado (1.0 = até a borda; 0.80 = zona segura do maskable).
+     */
+    protected function makeSafeIcon(string $srcPng, string $dest, int $size, float $contentRatio, string $fallbackBg = '#0a0a0c'): bool
+    {
+        if (! function_exists('imagecreatefrompng') || ! is_file($srcPng)) {
+            return false;
+        }
+
+        $src = @imagecreatefrompng($srcPng);
+        if (! $src) {
+            return false;
+        }
+        if (function_exists('imagepalettetotruecolor')) {
+            imagepalettetotruecolor($src);
+        }
+
+        if (function_exists('imagecropauto')) {
+            $trimmed = @imagecropauto($src, IMG_CROP_TRANSPARENT);
+            if ($trimmed !== false) {
+                imagedestroy($src);
+                $src = $trimmed;
+            }
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $side = min($w, $h);
+        if ($side < 16) {
+            imagedestroy($src);
+
+            return false;
+        }
+        $srcX = (int) floor(($w - $side) / 2);
+        $srcY = (int) floor(($h - $side) / 2);
+
+        // média das cores OPACAS numa faixa (x0..x1, y0..y1) da área recortada
+        $sample = static function ($img, int $x0, int $x1, int $y0, int $y1): ?array {
+            $r = $g = $b = $n = 0;
+            for ($y = $y0; $y < $y1; $y++) {
+                for ($x = $x0; $x < $x1; $x++) {
+                    $c = imagecolorat($img, $x, $y);
+                    if ((($c >> 24) & 0x7F) > 8) {
+                        continue; // transparente ou borda suavizada
+                    }
+                    $r += ($c >> 16) & 0xFF;
+                    $g += ($c >> 8) & 0xFF;
+                    $b += $c & 0xFF;
+                    $n++;
+                }
+            }
+
+            return $n > 0 ? [intdiv($r, $n), intdiv($g, $n), intdiv($b, $n)] : null;
+        };
+
+        $band = max(2, (int) round($side * 0.05));
+        $inset = (int) round($side * 0.02);
+        $x0 = $srcX + (int) round($side * 0.25);
+        $x1 = $srcX + (int) round($side * 0.75);
+        $top = $sample($src, $x0, $x1, $srcY + $inset, $srcY + $inset + $band);
+        $bottom = $sample($src, $x0, $x1, $srcY + $side - $inset - $band, $srcY + $side - $inset);
+
+        $fallback = sscanf(ltrim($fallbackBg, '#'), '%2x%2x%2x') ?: [10, 10, 12];
+        $top = $top ?? $bottom ?? $fallback;
+        $bottom = $bottom ?? $top;
+
+        $target = max(1, (int) round($size * max(0.1, min(1.0, $contentRatio))));
+        $offset = intdiv($size - $target, 2);
+
+        // O degradê acompanha a arte: começa na borda de cima dela, termina na de baixo e fica
+        // constante fora (sem "retângulo" visível quando a arte é reduzida para a zona segura).
+        $canvas = imagecreatetruecolor($size, $size);
+        for ($y = 0; $y < $size; $y++) {
+            $t = $target > 1 ? max(0.0, min(1.0, ($y - $offset) / ($target - 1))) : 0.0;
+            $color = imagecolorallocate(
+                $canvas,
+                (int) round($top[0] + ($bottom[0] - $top[0]) * $t),
+                (int) round($top[1] + ($bottom[1] - $top[1]) * $t),
+                (int) round($top[2] + ($bottom[2] - $top[2]) * $t)
+            );
+            imagefilledrectangle($canvas, 0, $y, $size - 1, $y, $color);
+        }
+
+        imagealphablending($canvas, true);
+        imagecopyresampled($canvas, $src, $offset, $offset, $srcX, $srcY, $target, $target, $side, $side);
+
+        $ok = imagepng($canvas, $dest, 6);
+        imagedestroy($src);
+        imagedestroy($canvas);
+
+        return (bool) $ok;
     }
 
     public function resetDefaults(): void

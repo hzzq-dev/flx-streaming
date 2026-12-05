@@ -81,5 +81,32 @@
       }
     </script>
   @endif
+
+  {{-- Botão "Instalar App" da navbar (#btn-install-pwa): o JS foi removido em 30/11 e o botão ficou sempre oculto --}}
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-install-pwa');
+      if (!btn) return;
+      var deferred = null;
+      function show() { btn.classList.remove('hidden'); btn.classList.add('inline-flex'); }
+      function hide() { btn.classList.add('hidden'); btn.classList.remove('inline-flex'); }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferred = e;
+        show();
+      });
+
+      btn.addEventListener('click', async function () {
+        if (!deferred) return;
+        deferred.prompt();
+        try { await deferred.userChoice; } catch (_) {}
+        deferred = null;
+        hide();
+      });
+
+      window.addEventListener('appinstalled', function () { deferred = null; hide(); });
+    })();
+  </script>
 </body>
 </html>

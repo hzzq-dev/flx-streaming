@@ -48,6 +48,9 @@
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: @json(trim($settings->onesignal_app_id)),
+        // Usa o MESMO service worker do PWA (public/sw.js já importa o OneSignal)
+        serviceWorkerPath: 'sw.js',
+        serviceWorkerParam: { scope: '/' },
         notifyButton: { enable: true },
         allowLocalhostAsSecureOrigin: false,
       });
