@@ -395,22 +395,73 @@
         startMainTrack(track);
     }
 
-    function renderGamCompanion(ad) {
-        if (!ad || !adSlotEl || !adGamCompanionEl) return;
-        const isMobile = window.innerWidth < 1024;
-        let companions = [];
-        try {
-            companions = isMobile
-                ? (ad.getCompanionAds(320, 50) || ad.getCompanionAds(468, 60) || [])
-                : (ad.getCompanionAds(468, 60) || ad.getCompanionAds(320, 50) || []);
-        } catch (e) {}
+    function logImaDebug(msg) {
+        if (!/[?&]addebug=1(&|$)/.test(window.location.search)) return;
+        let box = document.getElementById('flx-ima-debug-box');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'flx-ima-debug-box';
+            box.style.cssText = 'position:fixed; top:8px; left:8px; right:8px; z-index:999999; background:rgba(15,23,42,0.95); color:#fde047; font:11px/1.4 monospace; padding:8px 10px; border-radius:8px; border:1px solid #facc15; max-height:40vh; overflow:auto; white-space:pre-wrap;';
+            document.body.appendChild(box);
+        }
+        box.textContent += (box.textContent ? '\n' : '') + '[' + new Date().toLocaleTimeString() + '] ' + msg;
+    }
 
-        if (companions.length > 0 && companions[0].getContent()) {
+    function renderGamCompanion(ad) {
+        if (!ad || !adSlotEl || !adGamCompanionEl || !window.google || !window.google.ima) return;
+        const isMobile = window.innerWidth < 1024;
+        const targets = isMobile
+            ? [[320, 50], [300, 50], [320, 100], [468, 60]]
+            : [[468, 60], [465, 60], [728, 90], [320, 50]];
+
+        const Settings = google.ima.CompanionAdSelectionSettings;
+        let html = '';
+
+        try {
+            const exact = new Settings();
+            exact.resourceType = Settings.ResourceType.ALL;
+            exact.creativeType = Settings.CreativeType.ALL;
+            exact.sizeCriteria = Settings.SizeCriteria.SELECT_EXACT_MATCH;
+
+            for (const [w, h] of targets) {
+                const list = ad.getCompanionAds(w, h, exact) || [];
+                if (list.length > 0 && list[0].getContent()) {
+                    html = list[0].getContent();
+                    logImaDebug('Companion exato: ' + w + 'x' + h);
+                    break;
+                }
+            }
+
+            if (!html) {
+                const near = new Settings();
+                near.resourceType = Settings.ResourceType.ALL;
+                near.creativeType = Settings.CreativeType.ALL;
+                near.sizeCriteria = Settings.SizeCriteria.SELECT_NEAR_MATCH;
+                const [pw, ph] = isMobile ? [320, 50] : [468, 60];
+                const nearList = ad.getCompanionAds(pw, ph, near) || [];
+                if (nearList.length > 0 && nearList[0].getContent()) {
+                    html = nearList[0].getContent();
+                    logImaDebug('Companion aproximado: ' + pw + 'x' + ph);
+                }
+            }
+        } catch (e) {
+            logImaDebug('Erro companion: ' + (e && e.message ? e.message : e));
+        }
+
+        if (html) {
             if (adDefaultEl) adDefaultEl.style.display = 'none';
             if (adCompanionEl) adCompanionEl.style.display = 'none';
-            adGamCompanionEl.innerHTML = companions[0].getContent();
+            adGamCompanionEl.innerHTML = html;
+            adGamCompanionEl.querySelectorAll('script').forEach((oldScript) => {
+                const s = document.createElement('script');
+                Array.from(oldScript.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
+                s.textContent = oldScript.textContent;
+                oldScript.parentNode.replaceChild(s, oldScript);
+            });
             adGamCompanionEl.style.display = 'flex';
             adSlotEl.classList.add('is-visible');
+        } else {
+            logImaDebug('Nenhum companion retornado pelo VAST');
         }
     }
 
@@ -422,11 +473,21 @@
         if (!imaDisplayContainer) {
             imaDisplayContainer = new google.ima.AdDisplayContainer(imaContainer, audio);
         }
-        imaDisplayContainer.initialize();
+        try {
+            imaDisplayContainer.initialize();
+        } catch (e) {
+            logImaDebug('Init container falhou: ' + (e && e.message ? e.message : e));
+        }
 
         imaAdsLoader = new google.ima.AdsLoader(imaDisplayContainer);
 
-        const fallback = () => {
+        const fallback = (errEvent) => {
+            if (errEvent && typeof errEvent.getError === 'function') {
+                const err = errEvent.getError();
+                logImaDebug('IMA AD_ERROR ' + err.getErrorCode() + ' (' + err.getVastErrorCode() + '): ' + err.getMessage());
+            } else if (errEvent) {
+                logImaDebug('IMA fallback: ' + (errEvent.message || errEvent));
+            }
             destroyGamManager();
             tryLocalPrerollOrMain(track);
         };
@@ -434,16 +495,20 @@
         imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, fallback);
 
         imaAdsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event) => {
+            logImaDebug('IMA ADS_MANAGER_LOADED');
             try {
-                imaAdsManager = event.getAdsManager(audio);
+                const renderingSettings = new google.ima.AdsRenderingSettings();
+                renderingSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
+                imaAdsManager = event.getAdsManager(audio, renderingSettings);
             } catch (e) {
-                fallback();
+                fallback(e);
                 return;
             }
 
             imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, fallback);
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, (adEvent) => {
+                logImaDebug('IMA STARTED');
                 isPlayingGamAd = true;
                 gamPaused = false;
                 playPauseBtn.innerHTML = FLX_SVG_PAUSE;
@@ -509,21 +574,24 @@
 
             try {
                 imaAdsManager.setVolume((volumeEl ? Number(volumeEl.value) : 1));
-                imaAdsManager.init(1, 1, google.ima.ViewMode.NORMAL);
+                imaAdsManager.init(640, 360, google.ima.ViewMode.NORMAL);
                 imaAdsManager.start();
             } catch (e) {
-                fallback();
+                fallback(e);
             }
         });
 
         const isMobile = window.innerWidth < 1024;
         const adsRequest = new google.ima.AdsRequest();
         adsRequest.adTagUrl = buildGamVastUrl();
-        adsRequest.linearAdSlotWidth = 1;
-        adsRequest.linearAdSlotHeight = 1;
+        adsRequest.linearAdSlotWidth = 640;
+        adsRequest.linearAdSlotHeight = 360;
         adsRequest.nonLinearAdSlotWidth = isMobile ? 320 : 468;
         adsRequest.nonLinearAdSlotHeight = isMobile ? 50 : 60;
+        if (typeof adsRequest.setAdWillAutoPlay === 'function') adsRequest.setAdWillAutoPlay(false);
+        if (typeof adsRequest.setAdWillPlayMuted === 'function') adsRequest.setAdWillPlayMuted(false);
 
+        logImaDebug('IMA requestAds disparado');
         imaAdsLoader.requestAds(adsRequest);
     }
 
@@ -532,11 +600,15 @@
         bar.style.display = 'block';
         pendingMainTrack = track;
 
-        if (showAds && gamVastTemplate && window.google && window.google.ima) {
+        const hasIma = Boolean(window.google && window.google.ima);
+        logImaDebug('Play: showAds=' + Boolean(showAds) + ' vast=' + Boolean(gamVastTemplate) + ' ima=' + hasIma);
+
+        if (showAds && gamVastTemplate && hasIma) {
             requestGamAudioAd(track);
             return;
         }
 
+        logImaDebug('Pulou GAM -> local/main');
         tryLocalPrerollOrMain(track);
     };
 
