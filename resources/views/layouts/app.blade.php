@@ -46,39 +46,89 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 
-  @stack('styles')
   @stack('head_scripts')
 
   @include('partials.tracking-head')
+  <meta name="flx-head-styles-start">
+  @stack('styles')
   @if($includeThemeStyles)
     @include('partials.theme-styles')
   @endif
+  <meta name="flx-head-styles-end">
 </head>
 <body class="@yield('body_class', 'bg-[#0a0a0c] text-white antialiased selection:bg-red-600 selection:text-white min-h-screen')">
-  @if($showNavbar)
-    @include('partials.navbar', ['darkOnly' => true])
-  @endif
+  {{-- Hook leve para capturar e limpar timers/listeners das páginas ao trocar de rota no App Shell --}}
+  <script>
+    (function () {
+      if (window.__flxShellHookReady) return;
+      window.__flxShellHookReady = true;
+      var origWinAdd = window.addEventListener.bind(window);
+      var origDocAdd = document.addEventListener.bind(document);
+      var origSetInterval = window.setInterval.bind(window);
+      var capturing = false;
+      var trackedListeners = [];
+      var trackedIntervals = [];
 
-  @if($showHubMenu)
-    @include('partials.hub-menu')
-  @endif
+      window.addEventListener = function (type, fn, opts) {
+        if (capturing) trackedListeners.push([window, type, fn, opts]);
+        return origWinAdd(type, fn, opts);
+      };
+      document.addEventListener = function (type, fn, opts) {
+        if (capturing) trackedListeners.push([document, type, fn, opts]);
+        return origDocAdd(type, fn, opts);
+      };
+      window.setInterval = function () {
+        var id = origSetInterval.apply(window, arguments);
+        if (capturing) trackedIntervals.push(id);
+        return id;
+      };
 
-  @yield('content')
+      window.__flxShellBeginCapture = function () { capturing = true; };
+      window.__flxShellEndCapture = function () { capturing = false; };
+      window.__flxShellCleanup = function () {
+        trackedListeners.forEach(function (item) {
+          try { item[0].removeEventListener(item[1], item[2], item[3]); } catch (_) {}
+        });
+        trackedListeners = [];
+        trackedIntervals.forEach(function (id) {
+          try { clearInterval(id); } catch (_) {}
+        });
+        trackedIntervals = [];
+      };
 
-  @if($showFooter)
-    @include('partials.footer')
-  @endif
+      window.__flxShellBeginCapture();
+    })();
+  </script>
+
+  <div id="flx-app-shell" data-shell-audio="{{ $showAudioBar ? '1' : '0' }}">
+    @if($showNavbar)
+      @include('partials.navbar', ['darkOnly' => true])
+    @endif
+
+    @if($showHubMenu)
+      @include('partials.hub-menu')
+    @endif
+
+    @yield('content')
+
+    @if($showFooter)
+      @include('partials.footer')
+    @endif
+
+    @if($showAuthModal)
+      @include('partials.auth-prompt-modal')
+    @endif
+
+    @stack('modals')
+    @stack('scripts')
+  </div>
+
+  <script>window.__flxShellEndCapture && window.__flxShellEndCapture();</script>
 
   @if($showAudioBar)
     @include('partials.audio-player-bar')
+    <script src="{{ asset('js/app-shell.js') }}?v={{ filemtime(public_path('js/app-shell.js')) }}" defer></script>
   @endif
-
-  @if($showAuthModal)
-    @include('partials.auth-prompt-modal')
-  @endif
-
-  @stack('modals')
-  @stack('scripts')
 
   @if($registerSw)
     <script>
@@ -93,27 +143,39 @@
   {{-- Botão "Instalar App" da navbar (#btn-install-pwa): o JS foi removido em 30/11 e o botão ficou sempre oculto --}}
   <script>
     (function () {
-      var btn = document.getElementById('btn-install-pwa');
-      if (!btn) return;
       var deferred = null;
-      function show() { btn.classList.remove('hidden'); btn.classList.add('inline-flex'); }
-      function hide() { btn.classList.add('hidden'); btn.classList.remove('inline-flex'); }
+      function syncInstallBtn() {
+        var btn = document.getElementById('btn-install-pwa');
+        if (!btn) return;
+        if (deferred) {
+          btn.classList.remove('hidden');
+          btn.classList.add('inline-flex');
+        } else {
+          btn.classList.add('hidden');
+          btn.classList.remove('inline-flex');
+        }
+      }
+      window.__flxSyncInstallBtn = syncInstallBtn;
 
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferred = e;
-        show();
+        syncInstallBtn();
       });
 
-      btn.addEventListener('click', async function () {
-        if (!deferred) return;
+      document.addEventListener('click', async function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('#btn-install-pwa') : null;
+        if (!btn || !deferred) return;
         deferred.prompt();
         try { await deferred.userChoice; } catch (_) {}
         deferred = null;
-        hide();
+        syncInstallBtn();
       });
 
-      window.addEventListener('appinstalled', function () { deferred = null; hide(); });
+      window.addEventListener('appinstalled', function () {
+        deferred = null;
+        syncInstallBtn();
+      });
     })();
   </script>
 </body>
