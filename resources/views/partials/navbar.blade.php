@@ -55,6 +55,22 @@
 <style>
   #flx-main-header a { text-decoration: none; }
   #flx-main-header button { border: 0; }
+  /* FLX_IOS_SAFE_AREA_TOP: cobre a faixa da barra de status no iPhone (PWA e Safari) sem afetar Android/Desktop */
+  #flx-main-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  #flx-main-header::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 120px;
+    background-color: inherit;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    pointer-events: none;
+  }
   @media (max-width: 767px) {
     header#flx-main-header.flx-mobile-scroll-collapse nav.flx-mobile-cat-nav {
       max-height: 52px;

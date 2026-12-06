@@ -11,7 +11,7 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>@yield('title', 'Fluxo Streaming')</title>
   @php
     $pwaIconVer = @filemtime(public_path('icons/icon-192.png')) ?: 1;
@@ -33,7 +33,7 @@
   <meta id="meta-theme-color" name="theme-color" content="{{ $pwaThemeColor }}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fluxo">
   <link rel="apple-touch-icon" href="{{ $appleTouchIcon }}?v={{ $pwaIconVer }}">
   @stack('meta')

@@ -654,8 +654,15 @@
   }
 
   function clearCompanionAd() {
-    if (companionSlot) companionSlot.innerHTML = '';
-    if (companionWrap) companionWrap.classList.add('hidden');
+    if (companionSlot) {
+      companionSlot.innerHTML = '';
+      companionSlot.style.display = 'none';
+    }
+    if (companionWrap) {
+      companionWrap.classList.add('hidden');
+      companionWrap.classList.remove('is-visible');
+      companionWrap.style.display = 'none';
+    }
   }
 
   function mountCompanionHtml(html) {
@@ -668,7 +675,10 @@
       s.textContent = oldScript.textContent;
       oldScript.parentNode.replaceChild(s, oldScript);
     });
+    companionSlot.style.display = 'flex';
     companionWrap.classList.remove('hidden');
+    companionWrap.classList.add('is-visible');
+    companionWrap.style.display = 'flex';
     return true;
   }
 
@@ -676,35 +686,50 @@
     clearCompanionAd();
     if (!ad || typeof ad.getCompanionAds !== 'function' || !window.google || !window.google.ima) return;
 
-    const isMobile = window.matchMedia('(max-width: 767px)').matches;
+    const dbg = typeof logPlImaDebug === 'function' ? logPlImaDebug : () => {};
+    const isMobile = window.innerWidth < 1024;
     const targets = isMobile
-      ? [[320, 50], [300, 50], [320, 100]]
+      ? [[320, 50], [300, 50], [320, 100], [468, 60], [465, 60]]
       : [[468, 60], [465, 60], [728, 90], [320, 50]];
 
     const Settings = window.google.ima.CompanionAdSelectionSettings;
-    const exactCriteria = new Settings();
-    exactCriteria.resourceType = Settings.ResourceType.ALL;
-    exactCriteria.creativeType = Settings.CreativeType.ALL;
-    exactCriteria.sizeCriteria = Settings.SizeCriteria.SELECT_EXACT_MATCH;
 
-    for (const [w, h] of targets) {
-      const list = ad.getCompanionAds(w, h, exactCriteria) || [];
-      if (list.length > 0 && list[0].getContent()) {
-        mountCompanionHtml(list[0].getContent());
-        return;
+    try {
+      const exactCriteria = new Settings();
+      exactCriteria.resourceType = Settings.ResourceType.ALL;
+      exactCriteria.creativeType = Settings.CreativeType.ALL;
+      exactCriteria.sizeCriteria = Settings.SizeCriteria.SELECT_EXACT_MATCH;
+
+      for (const [w, h] of targets) {
+        const list = ad.getCompanionAds(w, h, exactCriteria) || [];
+        if (list.length > 0 && list[0].getContent()) {
+          dbg('PL Companion exato: ' + w + 'x' + h);
+          mountCompanionHtml(list[0].getContent());
+          return;
+        }
       }
-    }
 
-    // Fallback por tamanho próximo caso o GAM envie dimensão levemente diferente
-    const nearCriteria = new Settings();
-    nearCriteria.resourceType = Settings.ResourceType.ALL;
-    nearCriteria.creativeType = Settings.CreativeType.ALL;
-    nearCriteria.sizeCriteria = Settings.SizeCriteria.SELECT_NEAR_MATCH;
+      const nearCriteria = new Settings();
+      nearCriteria.resourceType = Settings.ResourceType.ALL;
+      nearCriteria.creativeType = Settings.CreativeType.ALL;
+      nearCriteria.sizeCriteria = Settings.SizeCriteria.SELECT_NEAR_MATCH;
 
-    const [prefW, prefH] = isMobile ? [320, 50] : [468, 60];
-    const fallbackList = ad.getCompanionAds(prefW, prefH, nearCriteria) || [];
-    if (fallbackList.length > 0 && fallbackList[0].getContent()) {
-      mountCompanionHtml(fallbackList[0].getContent());
+      const nearTargets = isMobile
+        ? [[320, 50], [468, 60], [728, 90]]
+        : [[468, 60], [728, 90], [320, 50]];
+
+      for (const [pw, ph] of nearTargets) {
+        const fallbackList = ad.getCompanionAds(pw, ph, nearCriteria) || [];
+        if (fallbackList.length > 0 && fallbackList[0].getContent()) {
+          dbg('PL Companion aproximado: ' + pw + 'x' + ph);
+          mountCompanionHtml(fallbackList[0].getContent());
+          return;
+        }
+      }
+
+      dbg('PL Nenhum companion retornado pelo VAST');
+    } catch (e) {
+      dbg('PL Erro companion: ' + (e && e.message ? e.message : e));
     }
   }
 
@@ -999,12 +1024,13 @@
           false
         );
 
+        const isMobilePl = window.innerWidth < 1024;
         const adsRequest = new window.google.ima.AdsRequest();
         adsRequest.adTagUrl = buildVastUrl(VAST_TAG_URL);
         adsRequest.linearAdSlotWidth = 640;
         adsRequest.linearAdSlotHeight = 360;
-        adsRequest.nonLinearAdSlotWidth = 640;
-        adsRequest.nonLinearAdSlotHeight = 150;
+        adsRequest.nonLinearAdSlotWidth = isMobilePl ? 320 : 468;
+        adsRequest.nonLinearAdSlotHeight = isMobilePl ? 50 : 60;
         imaAdsLoader.requestAds(adsRequest);
       } catch (e) {
         failToFallback();
