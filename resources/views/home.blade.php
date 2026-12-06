@@ -161,18 +161,15 @@
     }
     @media (max-width: 767px) {
       header#flx-main-header.flx-mobile-scroll-collapse nav.flx-mobile-cat-nav {
-        max-height: 52px;
+        max-height: 56px;
         opacity: 1;
-        overflow: hidden;
-        transition: max-height 0.22s ease, opacity 0.16s ease, padding-bottom 0.22s ease;
-        will-change: max-height, opacity;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        transition: opacity 0.15s ease;
       }
       header#flx-main-header.flx-mobile-scroll-collapse.is-scrolled:not(.is-cat-expanded) nav.flx-mobile-cat-nav {
-        max-height: 0 !important;
-        opacity: 0 !important;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        pointer-events: none;
+        display: none !important;
       }
       #flx-mobile-cat-toggle {
         display: none;
@@ -181,12 +178,18 @@
         display: flex;
       }
       header#flx-main-header.flx-mobile-scroll-collapse.is-scrolled.is-cat-expanded nav.flx-mobile-cat-nav {
+        display: flex !important;
         max-height: 64px !important;
         opacity: 1 !important;
         padding-bottom: 0.75rem !important;
         overflow-x: auto !important;
-        overflow-y: visible !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
         pointer-events: auto !important;
+      }
+      .flx-home-ad-section .flx-ad-rounded img {
+        max-width: 100% !important;
+        height: auto !important;
       }
     }
   </style>
@@ -314,25 +317,52 @@
       align-items: center;
       justify-content: center;
       max-width: 100%;
-      border-radius: 10px !important;
+      line-height: 0;
+      border-radius: 14px !important;
+      overflow: hidden !important;
+    }
+    .flx-ad-rounded > div {
+      min-width: 0 !important;
+      min-height: 0 !important;
+      max-width: 100% !important;
+      line-height: 0;
+      border-radius: 14px !important;
       overflow: hidden !important;
     }
     .flx-ad-rounded iframe,
     .flx-ad-rounded ins,
-    .flx-ad-rounded img,
-    .flx-ad-rounded > div {
-      border-radius: 10px !important;
+    .flx-ad-rounded img {
+      display: block !important;
+      max-width: 100% !important;
+      border-radius: 14px !important;
       overflow: hidden !important;
     }
   </style>
   <!-- Conteúdo Padrão da Home (ocultado durante a busca) -->
   <div id="home-default-content" class="space-y-8" style="padding-bottom: 0.5rem;">
+    @php
+      $hasContinueWatching = isset($continueWatching) && $continueWatching->isNotEmpty();
+      $skipNextAdAfterContinueWatching = false;
+    @endphp
     @foreach($sectionsList as $section)
       @php
         $secObj = is_array($section) ? (object) $section : $section;
         $secType = $secObj->type ?? '';
         $secAdCode = $secObj->ad_code ?? null;
+
+        $skipThisSection = false;
+        if ($secType === 'continue_watching') {
+          $skipNextAdAfterContinueWatching = ! $hasContinueWatching;
+        } elseif ($secType === 'ad_slot' && $skipNextAdAfterContinueWatching) {
+          $skipThisSection = true;
+          $skipNextAdAfterContinueWatching = false;
+        } else {
+          $skipNextAdAfterContinueWatching = false;
+        }
       @endphp
+      @if($skipThisSection)
+        @continue
+      @endif
 
       @if($secType === 'promo_carousel')
         @include('partials.promo-carousel')

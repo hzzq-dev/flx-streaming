@@ -7,7 +7,10 @@ use App\Models\SiteSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\Process\Process;
 
 class NewspaperController
 {
@@ -105,6 +108,127 @@ class NewspaperController
         }
 
         return response()->json(['ok' => true, 'added' => $seconds]);
+    }
+
+    public function downloadPdf(Request $request, NewspaperEdition $edition): BinaryFileResponse
+    {
+        $isAdmin = (bool) auth()->user()?->is_admin;
+
+        abort_unless(
+            ($edition->status === 'published' && $edition->pages_count > 0) || $isAdmin,
+            404
+        );
+
+        abort_unless($edition->allow_download && filled($edition->pdf_path), 403);
+
+        $sourcePath = Storage::disk('public')->path((string) $edition->pdf_path);
+        abort_unless(is_file($sourcePath), 404);
+
+        $rawPages = trim((string) $request->query('pages', 'all'));
+        $baseName = preg_replace('/[^a-zA-Z0-9_-]+/', '-', (string) ($edition->slug ?: 'jornal-o-sul')) ?: 'jornal-o-sul';
+
+        if ($rawPages === '' || strtolower($rawPages) === 'all') {
+            return response()->download($sourcePath, "{$baseName}.pdf", [
+                'Content-Type' => 'application/pdf',
+            ]);
+        }
+
+        $maxPages = max(1, (int) $edition->pages_count);
+        $pageList = $this->parsePageSelection($rawPages, $maxPages);
+        abort_if($pageList === [], 422, 'Seleção de páginas inválida.');
+
+        // Se o usuário selecionou exatamente todas as páginas em ordem, entrega o original direto
+        if (count($pageList) === $maxPages && $pageList === range(1, $maxPages)) {
+            return response()->download($sourcePath, "{$baseName}.pdf", [
+                'Content-Type' => 'application/pdf',
+            ]);
+        }
+
+        $gsBin = is_executable('/usr/bin/gs') ? '/usr/bin/gs' : 'gs';
+        $tmpDir = storage_path('app/tmp-pdf');
+        if (! is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0755, true);
+        }
+
+        $tmpOut = $tmpDir . '/jornal-' . $edition->id . '-' . bin2hex(random_bytes(8)) . '.pdf';
+        $gsPageList = implode(',', $pageList);
+
+        $process = new Process([
+            $gsBin,
+            '-sDEVICE=pdfwrite',
+            '-dNOPAUSE',
+            '-dBATCH',
+            '-dSAFER',
+            '-dQUIET',
+            '-sPageList=' . $gsPageList,
+            '-sOutputFile=' . $tmpOut,
+            $sourcePath,
+        ]);
+        $process->setTimeout(60);
+        $process->run();
+
+        if (! $process->isSuccessful() || ! is_file($tmpOut) || filesize($tmpOut) < 100) {
+            @unlink($tmpOut);
+            abort(500, 'Não foi possível gerar o PDF das páginas selecionadas.');
+        }
+
+        $suffix = count($pageList) === 1
+            ? 'pag-' . $pageList[0]
+            : 'pags-' . $pageList[0] . '-a-' . end($pageList);
+
+        return response()
+            ->download($tmpOut, "{$baseName}-{$suffix}.pdf", [
+                'Content-Type' => 'application/pdf',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Converte strings como "1,2", "3-6" ou "1,4-6,10" em lista ordenada e validada de páginas.
+     *
+     * @return array<int, int>
+     */
+    private function parsePageSelection(string $input, int $maxPages): array
+    {
+        $clean = preg_replace('/\s+/', '', $input) ?? '';
+        if ($clean === '' || ! preg_match('/^[0-9,\-]+$/', $clean)) {
+            return [];
+        }
+
+        $pages = [];
+        foreach (explode(',', $clean) as $part) {
+            if ($part === '') {
+                continue;
+            }
+            if (str_contains($part, '-')) {
+                $bounds = explode('-', $part);
+                if (count($bounds) !== 2 || $bounds[0] === '' || $bounds[1] === '') {
+                    return [];
+                }
+                $start = (int) $bounds[0];
+                $end = (int) $bounds[1];
+                if ($start < 1 || $end < 1 || $start > $maxPages || $end > $maxPages) {
+                    return [];
+                }
+                if ($start > $end) {
+                    [$start, $end] = [$end, $start];
+                }
+                for ($i = $start; $i <= $end; $i++) {
+                    $pages[$i] = $i;
+                    if (count($pages) > 150) {
+                        break 2;
+                    }
+                }
+            } else {
+                $num = (int) $part;
+                if ($num < 1 || $num > $maxPages) {
+                    return [];
+                }
+                $pages[$num] = $num;
+            }
+        }
+
+        return array_values($pages);
     }
 
     private function renderEdition(Request $request, NewspaperEdition $edition, ?NewspaperEdition $latestEdition): View

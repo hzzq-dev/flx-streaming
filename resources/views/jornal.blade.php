@@ -817,9 +817,9 @@
           <button type="button" id="flx-fs-btn" class="flx-j-btn flx-icon-btn flx-fs-icon" title="Tela cheia" aria-label="Tela cheia">⛶</button>
 
           @if($edition->pdfUrl())
-            <a href="{{ $edition->pdfUrl() }}" target="_blank" rel="noopener noreferrer" download class="flx-j-btn">
+            <button type="button" id="flx-pdf-modal-open" class="flx-j-btn" title="Salvar como PDF">
               PDF ↓
-            </a>
+            </button>
           @endif
 
           @if($archiveEditions->total() > 0)
@@ -1629,5 +1629,287 @@ document.addEventListener('keydown', (e) => {
     window.addEventListener('pagehide', () => flush(true));
   })();
 </script>
+
+@if($edition->pdfUrl())
+<div id="flx-pdf-modal"
+     style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(5,6,10,0.84);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;"
+     role="dialog" aria-modal="true" aria-labelledby="flx-pdf-modal-title">
+  <div style="width:100%;max-width:680px;max-height:92vh;overflow-y:auto;background:#12141c;border:1px solid rgba(255,255,255,0.12);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,0.7);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.1);">
+      <div>
+        <h3 id="flx-pdf-modal-title" style="margin:0;font-size:16px;font-weight:800;color:#fff;">Salvar como PDF</h3>
+        <p style="margin:3px 0 0;font-size:12px;color:#94a3b8;">{{ $edition->displayTitle() }} • {{ count($pages) }} páginas</p>
+      </div>
+      <button type="button" id="flx-pdf-modal-close" aria-label="Fechar"
+              style="width:32px;height:32px;border-radius:9999px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:18px;line-height:1;cursor:pointer;">
+        &times;
+      </button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:20px;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <label id="flx-pdf-opt-left-wrap" style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:#181b25;border:1px solid rgba(255,255,255,0.1);cursor:pointer;">
+          <input type="radio" name="flx_pdf_mode" value="left" id="flx-pdf-opt-left" style="accent-color:#0074e8;width:16px;height:16px;">
+          <span style="font-size:13px;font-weight:600;color:#f1f5f9;" id="flx-pdf-opt-left-label">Salvar pág. esquerda</span>
+        </label>
+
+        <label id="flx-pdf-opt-right-wrap" style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:#181b25;border:1px solid rgba(255,255,255,0.1);cursor:pointer;">
+          <input type="radio" name="flx_pdf_mode" value="right" id="flx-pdf-opt-right" style="accent-color:#0074e8;width:16px;height:16px;">
+          <span style="font-size:13px;font-weight:600;color:#f1f5f9;" id="flx-pdf-opt-right-label">Salvar pág. direita</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:#181b25;border:1px solid rgba(255,255,255,0.1);cursor:pointer;">
+          <input type="radio" name="flx_pdf_mode" value="all" id="flx-pdf-opt-all" style="accent-color:#0074e8;width:16px;height:16px;">
+          <span style="font-size:13px;font-weight:600;color:#f1f5f9;">Salvar todas as páginas ({{ count($pages) }})</span>
+        </label>
+
+        <div style="padding:11px 14px;border-radius:12px;background:#181b25;border:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:8px;">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+            <input type="radio" name="flx_pdf_mode" value="custom" id="flx-pdf-opt-custom" style="accent-color:#0074e8;width:16px;height:16px;">
+            <span style="font-size:13px;font-weight:600;color:#f1f5f9;">Páginas</span>
+          </label>
+          <input type="text" id="flx-pdf-custom-input" placeholder="Ex.: 1,2 ou 3-8"
+                 style="width:100%;box-sizing:border-box;padding:8px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#0c0e14;color:#fff;font-size:13px;outline:none;">
+          <span style="font-size:11px;color:#94a3b8;">Use vírgulas ou intervalos (ex.: 1, 4-6, 12).</span>
+        </div>
+
+        <p id="flx-pdf-error" style="margin:2px 0 0;font-size:12px;color:#f87171;min-height:16px;"></p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;min-height:260px;">
+        <div id="flx-pdf-preview-box" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;"></div>
+        <span id="flx-pdf-preview-caption" style="font-size:12px;color:#cbd5e1;font-weight:600;"></span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid rgba(255,255,255,0.1);">
+      <button type="button" id="flx-pdf-cancel-btn"
+              style="padding:9px 16px;border-radius:9999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer;">
+        Cancelar
+      </button>
+      <button type="button" id="flx-pdf-save-btn"
+              style="padding:9px 22px;border-radius:9999px;border:none;background:#0074e8;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+        Salvar PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const openBtn = document.getElementById('flx-pdf-modal-open');
+    const modal = document.getElementById('flx-pdf-modal');
+    const closeBtn = document.getElementById('flx-pdf-modal-close');
+    const cancelBtn = document.getElementById('flx-pdf-cancel-btn');
+    const saveBtn = document.getElementById('flx-pdf-save-btn');
+    const optLeft = document.getElementById('flx-pdf-opt-left');
+    const optLeftWrap = document.getElementById('flx-pdf-opt-left-wrap');
+    const optLeftLabel = document.getElementById('flx-pdf-opt-left-label');
+    const optRight = document.getElementById('flx-pdf-opt-right');
+    const optRightWrap = document.getElementById('flx-pdf-opt-right-wrap');
+    const optRightLabel = document.getElementById('flx-pdf-opt-right-label');
+    const optAll = document.getElementById('flx-pdf-opt-all');
+    const optCustom = document.getElementById('flx-pdf-opt-custom');
+    const customInput = document.getElementById('flx-pdf-custom-input');
+    const previewBox = document.getElementById('flx-pdf-preview-box');
+    const previewCaption = document.getElementById('flx-pdf-preview-caption');
+    const errorEl = document.getElementById('flx-pdf-error');
+    const pageJump = document.getElementById('flx-page-jump');
+    const spreadToggle = document.getElementById('flx-spread-toggle');
+
+    if (!openBtn || !modal) return;
+
+    const pdfEndpoint = @json(route('jornal.pdf', $edition->slug, false));
+    const allPages = @json($pages);
+    const maxPages = allPages.length;
+    let currentLeft = null;
+    let currentRight = null;
+
+    function getCurrentSpread() {
+      const p = Math.max(1, Math.min(maxPages, parseInt(pageJump?.value || '1', 10) || 1));
+      const isSingle = window.innerWidth < 768 || (spreadToggle && spreadToggle.classList.contains('is-active'));
+
+      if (isSingle) {
+        return { isSingle: true, left: null, right: p };
+      }
+      if (p === 1) {
+        return { isSingle: false, left: null, right: 1 };
+      }
+      if (maxPages % 2 === 0 && p === maxPages) {
+        return { isSingle: false, left: maxPages, right: null };
+      }
+      if (p % 2 === 0) {
+        return { isSingle: false, left: p, right: (p + 1 <= maxPages ? p + 1 : null) };
+      }
+      return { isSingle: false, left: p - 1, right: p };
+    }
+
+    function parseCustomPages(raw) {
+      const clean = String(raw || '').replace(/\s+/g, '');
+      if (!clean || !/^[0-9,\-]+$/.test(clean)) return [];
+      const out = [];
+      const seen = new Set();
+      for (const part of clean.split(',')) {
+        if (!part) continue;
+        if (part.includes('-')) {
+          const b = part.split('-');
+          if (b.length !== 2 || !b[0] || !b[1]) return [];
+          let s = parseInt(b[0], 10);
+          let e = parseInt(b[1], 10);
+          if (s < 1 || e < 1 || s > maxPages || e > maxPages) return [];
+          if (s > e) [s, e] = [e, s];
+          for (let i = s; i <= e; i++) {
+            if (!seen.has(i)) { seen.add(i); out.push(i); }
+          }
+        } else {
+          const n = parseInt(part, 10);
+          if (n < 1 || n > maxPages) return [];
+          if (!seen.has(n)) { seen.add(n); out.push(n); }
+        }
+      }
+      return out;
+    }
+
+    function selectedMode() {
+      const checked = modal.querySelector('input[name="flx_pdf_mode"]:checked');
+      return checked ? checked.value : 'all';
+    }
+
+    function renderPreview() {
+      errorEl.textContent = '';
+      const mode = selectedMode();
+      let nums = [];
+      let caption = '';
+
+      if (mode === 'left' && currentLeft) {
+        nums = [currentLeft];
+        caption = `Página ${currentLeft} (esquerda)`;
+      } else if (mode === 'right' && currentRight) {
+        nums = [currentRight];
+        caption = `Página ${currentRight}`;
+      } else if (mode === 'all') {
+        nums = [1];
+        caption = `Edição completa (${maxPages} páginas)`;
+      } else if (mode === 'custom') {
+        const parsed = parseCustomPages(customInput.value);
+        if (parsed.length === 0) {
+          previewBox.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:24px;">Digite páginas válidas entre 1 e ' + maxPages + '</div>';
+          previewCaption.textContent = '';
+          return;
+        }
+        nums = parsed.slice(0, 2);
+        caption = parsed.length === 1
+          ? `Página ${parsed[0]}`
+          : `${parsed.length} páginas selecionadas (${parsed.slice(0, 5).join(', ')}${parsed.length > 5 ? '…' : ''})`;
+      }
+
+      previewBox.innerHTML = nums.map((n) => {
+        const pg = allPages[n - 1];
+        const src = pg ? (pg.thumb || pg.image) : '';
+        return `<img src="${src}" alt="Página ${n}" style="max-height:245px;max-width:${nums.length > 1 ? '48%' : '82%'};border-radius:8px;border:2px solid #0074e8;box-shadow:0 8px 24px rgba(0,0,0,0.45);object-fit:contain;background:#fff;">`;
+      }).join('');
+      previewCaption.textContent = caption;
+    }
+
+    function openModal() {
+      const spread = getCurrentSpread();
+      currentLeft = spread.left;
+      currentRight = spread.right;
+
+      // Configura opção esquerda
+      optLeft.disabled = !currentLeft;
+      optLeftWrap.style.opacity = currentLeft ? '1' : '0.45';
+      optLeftWrap.style.cursor = currentLeft ? 'pointer' : 'not-allowed';
+      optLeftLabel.textContent = currentLeft ? `Salvar pág. esquerda (Pág. ${currentLeft})` : 'Salvar pág. esquerda (indisponível)';
+
+      // Configura opção direita / atual
+      optRight.disabled = !currentRight;
+      optRightWrap.style.opacity = currentRight ? '1' : '0.45';
+      optRightWrap.style.cursor = currentRight ? 'pointer' : 'not-allowed';
+      optRightLabel.textContent = currentRight
+        ? (spread.isSingle ? `Salvar página atual (Pág. ${currentRight})` : `Salvar pág. direita (Pág. ${currentRight})`)
+        : 'Salvar pág. direita (indisponível)';
+
+      // Sugestão inicial no campo personalizado
+      if (currentLeft && currentRight) {
+        customInput.value = `${currentLeft},${currentRight}`;
+      } else {
+        customInput.value = String(currentRight || currentLeft || 1);
+      }
+
+      // Seleciona padrão ativo
+      if (currentRight) {
+        optRight.checked = true;
+      } else if (currentLeft) {
+        optLeft.checked = true;
+      } else {
+        optAll.checked = true;
+      }
+
+      modal.style.display = 'flex';
+      renderPreview();
+    }
+
+    function closeModal() {
+      modal.style.display = 'none';
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn?.addEventListener('click', closeModal);
+    cancelBtn?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.style.display === 'flex') closeModal();
+    });
+
+    [optLeft, optRight, optAll, optCustom].forEach((el) => {
+      el?.addEventListener('change', renderPreview);
+    });
+
+    customInput?.addEventListener('focus', () => {
+      optCustom.checked = true;
+      renderPreview();
+    });
+    customInput?.addEventListener('input', () => {
+      optCustom.checked = true;
+      renderPreview();
+    });
+
+    saveBtn?.addEventListener('click', () => {
+      const mode = selectedMode();
+      let pagesParam = 'all';
+
+      if (mode === 'left') {
+        if (!currentLeft) return;
+        pagesParam = String(currentLeft);
+      } else if (mode === 'right') {
+        if (!currentRight) return;
+        pagesParam = String(currentRight);
+      } else if (mode === 'custom') {
+        const parsed = parseCustomPages(customInput.value);
+        if (parsed.length === 0) {
+          errorEl.textContent = `Informe páginas válidas entre 1 e ${maxPages} (ex.: 1,2 ou 3-8).`;
+          customInput.focus();
+          return;
+        }
+        pagesParam = customInput.value.replace(/\s+/g, '');
+      }
+
+      const originalLabel = saveBtn.textContent;
+      saveBtn.textContent = 'Gerando PDF...';
+      saveBtn.disabled = true;
+
+      const url = `${pdfEndpoint}?pages=${encodeURIComponent(pagesParam)}`;
+      window.location.href = url;
+
+      setTimeout(() => {
+        saveBtn.textContent = originalLabel;
+        saveBtn.disabled = false;
+        closeModal();
+      }, 1600);
+    });
+  })();
+</script>
+@endif
 @endpush
 @endif
