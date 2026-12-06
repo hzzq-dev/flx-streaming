@@ -224,12 +224,18 @@
       max-height: 155px !important;
     }
   }
+  /* FLX_IOS_PROMO_LAYER: evita retângulo escuro de composição do WebKit no canto superior esquerdo */
+  #promo-carousel .promo-slide {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+  }
 </style>
 <section class="px-4 md:px-14 pt-2 pb-1 md:pb-2" style="padding-bottom: 0.35rem;">
   <div id="promo-carousel" class="relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85)] bg-zinc-900 select-none">
 
     <!-- Trilho deslizante horizontal -->
-    <div id="promo-track" class="flex items-stretch transition-transform duration-500 ease-out will-change-transform">
+    <div id="promo-track" class="flex items-stretch transition-transform duration-500 ease-out">
 
       {{-- SLIDES 1: BANNERS PROMOCIONAIS --}}
       @foreach($promoList as $pIndex => $banner)
