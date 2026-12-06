@@ -777,6 +777,11 @@
     height: 100% !important;
     min-height: 0 !important;
   }
+
+  /* FLX_MOBILE_SINGLE_SWIPE_FIX */
+  .flx-flip-shell.is-single-mode .flx-flip-book {
+    pointer-events: none;
+  }
 </style>
 @endpush
 
@@ -1229,6 +1234,7 @@
       bookEl.appendChild(frag);
 
       const dims = computePageSize();
+      shell.classList.toggle('is-single-mode', isSingleMode);
 
       if (typeof St === 'undefined' || !St.PageFlip) {
         renderFallbackPage(currentIndex);
@@ -1257,15 +1263,65 @@
       syncUI(currentIndex);
     }
 
-    function goToPage(idx) {
+    function animateSingleSlide(dir) {
+      if (!isSingleMode || !bookEl || typeof bookEl.animate !== 'function' || !dir) return;
+      const offset = dir === 'prev' ? '-26px' : '26px';
+      try {
+        bookEl.animate(
+          [
+            { transform: 'translate3d(' + offset + ', 0, 0)', opacity: 0.84 },
+            { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+          ],
+          { duration: 190, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      } catch (_) {}
+    }
+
+    function goToPage(idx, dir) {
       const safe = Math.max(0, Math.min(totalPages - 1, idx));
+      if (safe === currentIndex && pageFlip) return;
+      const slideDir = dir || (safe < currentIndex ? 'prev' : 'next');
       resetZoom(false);
       if (pageFlip) {
-        pageFlip.flip(safe);
+        if (isSingleMode) {
+          if (typeof pageFlip.turnToPage === 'function') {
+            pageFlip.turnToPage(safe);
+          } else if (safe < currentIndex && typeof pageFlip.turnToPrevPage === 'function') {
+            pageFlip.turnToPrevPage();
+          } else if (safe > currentIndex && typeof pageFlip.turnToNextPage === 'function') {
+            pageFlip.turnToNextPage();
+          } else {
+            pageFlip.flip(safe);
+          }
+          animateSingleSlide(slideDir);
+        } else {
+          pageFlip.flip(safe);
+        }
       } else {
         renderFallbackPage(safe);
+        animateSingleSlide(slideDir);
       }
       syncUI(safe);
+    }
+
+    function goPrevPage() {
+      resetZoom(false);
+      if (currentIndex <= 0) return;
+      if (pageFlip && !isSingleMode) {
+        pageFlip.flipPrev();
+      } else {
+        goToPage(currentIndex - 1, 'prev');
+      }
+    }
+
+    function goNextPage() {
+      resetZoom(false);
+      if (currentIndex >= totalPages - 1) return;
+      if (pageFlip && !isSingleMode) {
+        pageFlip.flipNext();
+      } else {
+        goToPage(currentIndex + 1, 'next');
+      }
     }
 
     // --- INTERAÇÃO PC: Duplo clique + Arraste (Pan) + Roda do mouse ---
@@ -1325,8 +1381,12 @@
     let pinchLastMidY = 0;
 
     let touchPanning = false;
+    let touchSwiping = false;
+    let touchSwipeAxis = null;
     let touchStartX = 0;
     let touchStartY = 0;
+    let touchLastX = 0;
+    let touchStartTime = 0;
     let touchPanStartX = 0;
     let touchPanStartY = 0;
     let touchMoved = false;
@@ -1338,11 +1398,21 @@
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
+    function clearSwipePreview() {
+      if (isSingleMode) {
+        centerShift.style.transition = '';
+        centerShift.style.transform = '';
+      }
+    }
+
     viewport.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) {
         e.preventDefault();
         isPinching = true;
         touchPanning = false;
+        touchSwiping = false;
+        touchSwipeAxis = null;
+        clearSwipePreview();
         shell.classList.add('is-pinching');
         pinchStartDist = touchDist(e.touches[0], e.touches[1]) || 1;
         pinchStartZoom = zoom;
@@ -1352,10 +1422,20 @@
         touchMoved = false;
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
+        touchLastX = touchStartX;
+        touchStartTime = Date.now();
+        touchSwipeAxis = null;
         if (zoom > 1.02) {
           touchPanning = true;
+          touchSwiping = false;
           touchPanStartX = panX;
           touchPanStartY = panY;
+        } else if (isSingleMode) {
+          touchPanning = false;
+          touchSwiping = true;
+        } else {
+          touchPanning = false;
+          touchSwiping = false;
         }
       }
     }, { passive: false });
@@ -1376,6 +1456,7 @@
       } else if (e.touches.length === 1) {
         const dx = e.touches[0].clientX - touchStartX;
         const dy = e.touches[0].clientY - touchStartY;
+        touchLastX = e.touches[0].clientX;
         if (Math.hypot(dx, dy) > 10) touchMoved = true;
 
         if (touchPanning && zoom > 1.02) {
@@ -1383,6 +1464,16 @@
           panX = touchPanStartX + dx;
           panY = touchPanStartY + dy;
           applyTransform(false);
+        } else if (touchSwiping && isSingleMode && zoom <= 1.02) {
+          if (!touchSwipeAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+            touchSwipeAxis = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'h' : 'v';
+          }
+          if (touchSwipeAxis === 'h') {
+            e.preventDefault();
+            const dragPx = Math.max(-85, Math.min(85, dx * 0.35));
+            centerShift.style.transition = 'none';
+            centerShift.style.transform = 'translate3d(' + dragPx.toFixed(1) + 'px, 0, 0)';
+          }
         }
       }
     }, { passive: false });
@@ -1395,7 +1486,28 @@
       }
 
       if (e.touches.length === 0) {
+        const wasHorizontalSwipe = touchSwiping && touchSwipeAxis === 'h' && isSingleMode && zoom <= 1.02;
+        const endX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : touchLastX;
+        const dx = endX - touchStartX;
+        const dt = Math.max(1, Date.now() - touchStartTime);
+        const velocity = Math.abs(dx) / dt;
+
         touchPanning = false;
+        touchSwiping = false;
+        touchSwipeAxis = null;
+        clearSwipePreview();
+
+        if (wasHorizontalSwipe) {
+          if (Math.abs(dx) >= 40 || (Math.abs(dx) >= 22 && velocity > 0.32)) {
+            if (dx < 0) {
+              goNextPage();
+            } else {
+              goPrevPage();
+            }
+          }
+          return;
+        }
+
         if (!touchMoved && e.changedTouches.length === 1) {
           const now = Date.now();
           const tx = e.changedTouches[0].clientX;
@@ -1417,15 +1529,18 @@
       }
     }, { passive: false });
 
+    viewport.addEventListener('touchcancel', () => {
+      isPinching = false;
+      touchPanning = false;
+      touchSwiping = false;
+      touchSwipeAxis = null;
+      shell.classList.remove('is-pinching');
+      clearSwipePreview();
+    }, { passive: true });
+
     // --- BOTÕES DA BARRA ---
-    prevBtn?.addEventListener('click', () => {
-      resetZoom(false);
-      pageFlip ? pageFlip.flipPrev() : goToPage(currentIndex - 1);
-    });
-    nextBtn?.addEventListener('click', () => {
-      resetZoom(false);
-      pageFlip ? pageFlip.flipNext() : goToPage(currentIndex + 1);
-    });
+    prevBtn?.addEventListener('click', () => goPrevPage());
+    nextBtn?.addEventListener('click', () => goNextPage());
 
     pageJump?.addEventListener('change', () => {
       const target = parseInt(pageJump.value, 10);
@@ -1510,11 +1625,9 @@
 document.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       if (e.key === 'ArrowRight') {
-        resetZoom(false);
-        pageFlip ? pageFlip.flipNext() : goToPage(currentIndex + 1);
+        goNextPage();
       } else if (e.key === 'ArrowLeft') {
-        resetZoom(false);
-        pageFlip ? pageFlip.flipPrev() : goToPage(currentIndex - 1);
+        goPrevPage();
       } else if (e.key === '+' || e.key === '=') {
         setZoomAt(zoom + 0.4, null, null, true);
       } else if (e.key === '-') {
