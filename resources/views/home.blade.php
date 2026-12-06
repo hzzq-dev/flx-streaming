@@ -313,17 +313,16 @@
       margin-top: 1.15rem !important;
     }
     .flx-ad-rounded {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
+      width: 100%;
       max-width: 100%;
       line-height: 0;
       border-radius: 14px !important;
       overflow: hidden !important;
     }
     .flx-ad-rounded > div {
-      min-width: 0 !important;
-      min-height: 0 !important;
       max-width: 100% !important;
       line-height: 0;
       border-radius: 14px !important;
