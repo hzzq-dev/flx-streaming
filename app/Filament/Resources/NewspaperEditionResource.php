@@ -19,7 +19,10 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -54,7 +57,24 @@ class NewspaperEditionResource extends Resource
                         ->required()
                         ->default(now())
                         ->native(false)
-                        ->displayFormat('d/m/Y'),
+                        ->displayFormat('d/m/Y')
+                        ->live()
+                        ->afterStateUpdated(function ($state, $old, Set $set, Get $get, string $operation): void {
+                            if ($operation !== 'create' || blank($state)) {
+                                return;
+                            }
+
+                            $currentSlug = trim((string) $get('slug'));
+                            $oldBase = NewspaperEdition::baseSlugForDate($old);
+
+                            $matchesOldAuto = $oldBase !== null
+                                && preg_match('/^' . preg_quote($oldBase, '/') . '(-\d+)?$/', $currentSlug) === 1;
+                            $matchesGenericAuto = preg_match('/^js-\d{2}-\d{2}-\d{4}(-\d+)?$/', $currentSlug) === 1;
+
+                            if ($currentSlug === '' || $matchesOldAuto || $matchesGenericAuto) {
+                                $set('slug', NewspaperEdition::generateSlugForDate($state));
+                            }
+                        }),
 
                     Select::make('status')
                         ->label('Status')
@@ -74,8 +94,11 @@ class NewspaperEditionResource extends Resource
 
                     TextInput::make('slug')
                         ->label('Slug na URL (automático pela data)')
-                        ->placeholder('Ex.: 2026-12-03')
+                        ->placeholder('Ex.: js-05-12-2026')
+                        ->default(fn (): string => NewspaperEdition::generateSlugForDate(now()))
+                        ->extraInputAttributes(['autocomplete' => 'off'])
                         ->maxLength(120)
+                        ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Str::slug($state) : null)
                         ->unique(ignoreRecord: true),
 
                     Toggle::make('allow_download')

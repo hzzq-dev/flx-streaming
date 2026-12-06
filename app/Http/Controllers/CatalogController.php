@@ -162,11 +162,171 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         $query = trim((string) $request->query('q', ''));
         $selectedCategory = trim((string) $request->query('categoria', ''));
 
+        $allowedTabs = ['todos', 'videos', 'radios', 'playlists', 'jornal'];
+        $requestedTab = strtolower(trim((string) $request->query('tipo', '')));
+        if (! in_array($requestedTab, $allowedTabs, true)) {
+            $activeTab = $selectedCategory !== '' ? 'videos' : 'todos';
+        } else {
+            $activeTab = $requestedTab;
+        }
+
         $categories = Category::where('is_active', true)
             ->orderBy('sort_order')
             ->get();
 
-        $videos = Video::published()
+        $videosQuery = $this->buildVideoSearchQuery($user, $query, $selectedCategory);
+        $radiosQuery = $this->buildRadioSearchQuery($query);
+        $playlistsQuery = $this->buildPlaylistSearchQuery($query);
+        $editionsQuery = $this->buildNewspaperSearchQuery($query);
+
+        $counts = [
+            'videos' => (clone $videosQuery)->count(),
+            'radios' => (clone $radiosQuery)->count(),
+            'playlists' => (clone $playlistsQuery)->count(),
+            'jornal' => (clone $editionsQuery)->count(),
+        ];
+        $counts['todos'] = $counts['videos'] + $counts['radios'] + $counts['playlists'] + $counts['jornal'];
+
+        $videos = null;
+        $radios = null;
+        $playlists = null;
+        $editions = null;
+
+        if ($activeTab === 'videos') {
+            $videos = $videosQuery->paginate(20)->withQueryString();
+        } elseif ($activeTab === 'radios') {
+            $radios = $radiosQuery->paginate(20)->withQueryString();
+        } elseif ($activeTab === 'playlists') {
+            $playlists = $playlistsQuery->paginate(20)->withQueryString();
+        } elseif ($activeTab === 'jornal') {
+            $editions = $editionsQuery->paginate(20)->withQueryString();
+        } else {
+            $videos = $videosQuery->limit(10)->get();
+            $radios = $radiosQuery->limit(8)->get();
+            $playlists = $playlistsQuery->limit(8)->get();
+            $editions = $editionsQuery->limit(8)->get();
+        }
+
+        return view('search', compact(
+            'settings',
+            'categories',
+            'query',
+            'selectedCategory',
+            'activeTab',
+            'counts',
+            'videos',
+            'radios',
+            'playlists',
+            'editions'
+        ));
+    }
+
+    public function autocomplete(Request $request)
+    {
+        $user = $request->user();
+        $query = trim((string) $request->query('q', ''));
+        $selectedCategory = trim((string) $request->query('categoria', ''));
+        $activeTab = strtolower(trim((string) $request->query('tipo', 'todos')));
+
+        if (mb_strlen($query) < 1) {
+            return response()->json(['items' => []]);
+        }
+
+        $items = collect();
+
+        if ($activeTab === 'todos' || $activeTab === 'videos') {
+            $videoLimit = $activeTab === 'videos' ? 8 : 4;
+            $videos = $this->buildVideoSearchQuery($user, $query, $selectedCategory)
+                ->limit($videoLimit)
+                ->get();
+
+            foreach ($videos as $video) {
+                $poster = $video->poster_src
+                    ?: ($video->backdrop_src ?: asset('images/placeholder-video.jpg'));
+
+                $items->push([
+                    'id' => 'video-' . $video->id,
+                    'kind' => 'video',
+                    'type' => 'Vídeo',
+                    'title' => $video->title,
+                    'category' => $video->category?->name ?? 'Vídeo',
+                    'poster' => $poster,
+                    'url' => route('watch', $video),
+                ]);
+            }
+        }
+
+        if (($activeTab === 'todos' && $selectedCategory === '') || $activeTab === 'radios') {
+            $radioLimit = $activeTab === 'radios' ? 8 : 3;
+            $radios = $this->buildRadioSearchQuery($query)
+                ->limit($radioLimit)
+                ->get();
+
+            foreach ($radios as $station) {
+                $poster = $station->cover_src
+                    ?: ($station->logo_src ?: ($station->banner_src ?: asset('images/placeholder-video.jpg')));
+
+                $items->push([
+                    'id' => 'radio-' . $station->id,
+                    'kind' => 'radio',
+                    'type' => 'Rádio',
+                    'title' => $station->name,
+                    'category' => $station->is_live_enabled ? 'Rádio ao vivo' : 'Rádio',
+                    'poster' => $poster,
+                    'url' => route('audio.show', $station->slug),
+                ]);
+            }
+        }
+
+        if (($activeTab === 'todos' && $selectedCategory === '') || $activeTab === 'playlists') {
+            $playlistLimit = $activeTab === 'playlists' ? 8 : 3;
+            $playlists = $this->buildPlaylistSearchQuery($query)
+                ->limit($playlistLimit)
+                ->get();
+
+            foreach ($playlists as $playlist) {
+                $poster = $playlist->cover_src ?: asset('images/placeholder-video.jpg');
+                $trackCount = (int) ($playlist->published_tracks_count ?? 0);
+
+                $items->push([
+                    'id' => 'playlist-' . $playlist->id,
+                    'kind' => 'playlist',
+                    'type' => 'Playlist',
+                    'title' => $playlist->title,
+                    'category' => $trackCount > 0 ? "{$trackCount} " . ($trackCount === 1 ? 'faixa' : 'faixas') : 'Playlist musical',
+                    'poster' => $poster,
+                    'url' => route('playlists.show', $playlist->slug),
+                ]);
+            }
+        }
+
+        if (($activeTab === 'todos' && $selectedCategory === '') || $activeTab === 'jornal') {
+            $editionLimit = $activeTab === 'jornal' ? 8 : 3;
+            $editions = $this->buildNewspaperSearchQuery($query)
+                ->limit($editionLimit)
+                ->get();
+
+            foreach ($editions as $edition) {
+                $poster = $edition->coverUrl() ?: asset('images/placeholder-video.jpg');
+
+                $items->push([
+                    'id' => 'jornal-' . $edition->id,
+                    'kind' => 'jornal',
+                    'type' => 'Jornal',
+                    'title' => $edition->displayTitle(),
+                    'category' => trim($edition->formattedDate() . ' • ' . $edition->pages_count . ' págs', ' •'),
+                    'poster' => $poster,
+                    'url' => route('jornal.show', $edition->slug),
+                ]);
+            }
+        }
+
+        return response()->json(['items' => $items->take(10)->values()]);
+    }
+
+    private function buildVideoSearchQuery($user, string $query, string $selectedCategory)
+    {
+        return Video::published()
             ->visibleForUser($user)
             ->with('category')
             ->when($query !== '', function ($q) use ($query) {
@@ -180,53 +340,81 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
                 $q->whereHas('category', fn ($cat) => $cat->where('slug', $selectedCategory));
             })
             ->orderBy('sort_order')
-            ->latest()
-            ->paginate(20)
-            ->withQueryString();
-
-        return view('search', compact('settings', 'videos', 'categories', 'query', 'selectedCategory'));
+            ->latest();
     }
 
-    public function autocomplete(Request $request)
+    private function buildRadioSearchQuery(string $query)
     {
-        $user = $request->user();
-        $query = trim((string) $request->query('q', ''));
-        $selectedCategory = trim((string) $request->query('categoria', ''));
-
-        if (mb_strlen($query) < 1) {
-            return response()->json(['items' => []]);
-        }
-
-        $videos = Video::published()
-            ->visibleForUser($user)
-            ->with('category')
-            ->where(function ($sub) use ($query) {
-                $sub->where('title', 'like', "%{$query}%")
-                    ->orWhere('description', 'like', "%{$query}%")
-                    ->orWhereHas('category', fn ($cat) => $cat->where('name', 'like', "%{$query}%"));
-            })
-            ->when($selectedCategory !== '', function ($q) use ($selectedCategory) {
-                $q->whereHas('category', fn ($cat) => $cat->where('slug', $selectedCategory));
+        return \App\Models\RadioStation::query()
+            ->where('is_published', true)
+            ->when($query !== '', function ($q) use ($query) {
+                $q->where(function ($sub) use ($query) {
+                    $sub->where('name', 'like', "%{$query}%")
+                        ->orWhere('description', 'like', "%{$query}%")
+                        ->orWhere('slug', 'like', "%{$query}%")
+                        ->orWhere('hosts', 'like', "%{$query}%");
+                });
             })
             ->orderBy('sort_order')
-            ->latest()
-            ->limit(8)
-            ->get();
+            ->orderBy('name');
+    }
 
-        $items = $videos->map(function (Video $video) {
-            $poster = $video->poster_src
-                ?: ($video->backdrop_src ?: asset('images/placeholder-video.jpg'));
+    private function buildPlaylistSearchQuery(string $query)
+    {
+        return \App\Models\Playlist::query()
+            ->where('is_published', true)
+            ->withCount('publishedTracks')
+            ->when($query !== '', function ($q) use ($query) {
+                $q->where(function ($sub) use ($query) {
+                    $sub->where('title', 'like', "%{$query}%")
+                        ->orWhere('description', 'like', "%{$query}%")
+                        ->orWhere('slug', 'like', "%{$query}%")
+                        ->orWhereHas('publishedTracks', function ($trackQ) use ($query) {
+                            $trackQ->where('title', 'like', "%{$query}%")
+                                ->orWhere('artist', 'like', "%{$query}%");
+                        });
+                });
+            })
+            ->orderBy('sort_order')
+            ->latest();
+    }
 
-            return [
-                'id' => $video->id,
-                'title' => $video->title,
-                'category' => $video->category?->name ?? 'Sem categoria',
-                'poster' => $poster,
-                'url' => route('watch', $video),
-            ];
-        })->values();
+    private function buildNewspaperSearchQuery(string $query)
+    {
+        return \App\Models\NewspaperEdition::published()
+            ->when($query !== '', function ($q) use ($query) {
+                $normalized = mb_strtolower($query, 'UTF-8');
+                $ascii = str_replace(
+                    ['á', 'à', 'ã', 'â', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú', 'ç'],
+                    ['a', 'a', 'a', 'a', 'e', 'e', 'i', 'o', 'o', 'o', 'u', 'c'],
+                    $normalized
+                );
 
-        return response()->json(['items' => $items]);
+                // Se a pessoa digitar termos genéricos como "jornal", "o sul" ou "edicao", traz as edições publicadas
+                if (mb_strlen($ascii) >= 3 && str_contains('jornal o sul edicao digital impresso', $ascii)) {
+                    return;
+                }
+
+                $q->where(function ($sub) use ($query) {
+                    $sub->where('title', 'like', "%{$query}%")
+                        ->orWhere('slug', 'like', "%{$query}%")
+                        ->orWhere('edition_date', 'like', "%{$query}%");
+
+                    // dd/mm/aaaa ou dd-mm-aaaa
+                    if (preg_match('/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/', $query, $m)) {
+                        $sub->orWhereDate('edition_date', "{$m[3]}-{$m[2]}-{$m[1]}")
+                            ->orWhere('slug', 'like', "%{$m[1]}-{$m[2]}-{$m[3]}%");
+                    } elseif (preg_match('/^(\d{2})[\/\-](\d{2})$/', $query, $m)) {
+                        $sub->orWhere('edition_date', 'like', "%-{$m[2]}-{$m[1]}%")
+                            ->orWhere('slug', 'like', "%{$m[1]}-{$m[2]}%");
+                    } elseif (preg_match('/^(\d{2})[\/\-](\d{4})$/', $query, $m)) {
+                        $sub->orWhere('edition_date', 'like', "{$m[2]}-{$m[1]}-%")
+                            ->orWhere('slug', 'like', "%{$m[1]}-{$m[2]}%");
+                    }
+                });
+            })
+            ->orderByDesc('edition_date')
+            ->orderByDesc('id');
     }
 
     public function watch(Request $request, Video $video)

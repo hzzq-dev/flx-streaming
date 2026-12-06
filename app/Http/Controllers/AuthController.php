@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\TwoFactorTrustedDevice;
 use App\Models\User;
 use App\Support\TwoFactorAuth;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,7 @@ class AuthController
         /** @var User $user */
         $user = Auth::getProvider()->retrieveByCredentials($credentials);
 
-        if ($user && $user->hasTwoFactorEnabled()) {$request->session()->put('2fa:user_id', $user->id);$request->session()->put('2fa:remember', $remember);$request->session()->put('2fa:intended', redirect()->intended(route('home'))->getTargetUrl());
+        if ($user && $user->hasTwoFactorEnabled() && ! TwoFactorTrustedDevice::hasValidTrust($request, $user)) {$request->session()->put('2fa:user_id', $user->id);$request->session()->put('2fa:remember', $remember);$request->session()->put('2fa:intended', redirect()->intended(route('home'))->getTargetUrl());
 
             return redirect()->route('two-factor.challenge');
         }
@@ -152,6 +153,13 @@ class AuthController
         }
 
         $remember = (bool) $request->session()->pull('2fa:remember', false);$intended = $request->session()->pull('2fa:intended', route('home'));$request->session()->forget('2fa:user_id');
+
+        \Illuminate\Support\Facades\RateLimiter::clear($twoFaKey);
+        \Illuminate\Support\Facades\RateLimiter::clear($twoFaUserKey);
+
+        if ($request->boolean('trust_device')) {
+            TwoFactorTrustedDevice::rememberDevice($request, $user);
+        }
 
         Auth::login($user, $remember);$request->session()->regenerate();
 

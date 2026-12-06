@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class NewspaperEdition extends Model
@@ -45,24 +46,11 @@ class NewspaperEdition extends Model
     {
         static::saving(function (self $edition): void {
             if (blank($edition->slug)) {
-                $base = $edition->edition_date
-                    ? $edition->edition_date->format('Y-m-d')
-                    : Str::slug($edition->title ?: now()->format('Y-m-d'));
-
-                $slug = $base;
-                $counter = 2;
-
-                while (
-                    self::query()
-                        ->where('slug', $slug)
-                        ->when($edition->exists, fn (Builder $q) => $q->where('id', '!=', $edition->id))
-                        ->exists()
-                ) {
-                    $slug = $base . '-' . $counter;
-                    $counter++;
-                }
-
-                $edition->slug = $slug;
+                $edition->slug = self::generateSlugForDate(
+                    $edition->edition_date,
+                    $edition->exists ? $edition->id : null,
+                    $edition->title
+                );
             }
         });
 
@@ -77,6 +65,48 @@ class NewspaperEdition extends Model
                 $disk->delete($edition->pdf_path);
             }
         });
+    }
+
+    public static function baseSlugForDate(mixed $date): ?string
+    {
+        if (blank($date)) {
+            return null;
+        }
+
+        try {
+            $carbon = $date instanceof \DateTimeInterface
+                ? Carbon::instance($date)
+                : Carbon::parse((string) $date);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return 'js-' . $carbon->format('d-m-Y');
+    }
+
+    public static function generateSlugForDate(mixed $date, ?int $ignoreId = null, ?string $fallbackTitle = null): string
+    {
+        $base = self::baseSlugForDate($date)
+            ?? Str::slug((string) ($fallbackTitle ?: 'js-' . now()->format('d-m-Y')));
+
+        if ($base === '') {
+            $base = 'js-' . now()->format('d-m-Y');
+        }
+
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            self::query()
+                ->where('slug', $slug)
+                ->when($ignoreId !== null, fn (Builder $q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $counter;
+            $counter++;
+        }
+
+        return $slug;
     }
 
     public function scopePublished(Builder $query): Builder

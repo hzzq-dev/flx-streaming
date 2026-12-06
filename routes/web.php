@@ -86,6 +86,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/minha-conta/2fa/confirmar', [AccountController::class, 'confirmTwoFactor'])->name('two-factor.confirm');
     Route::post('/minha-conta/2fa/codigos', [AccountController::class, 'regenerateRecoveryCodes'])->name('two-factor.recovery');
     Route::delete('/minha-conta/2fa', [AccountController::class, 'disableTwoFactor'])->name('two-factor.disable');
+    Route::delete('/minha-conta/2fa/dispositivos/{device}', [AccountController::class, 'destroyTrustedDevice'])->name('two-factor.devices.destroy');
+    Route::delete('/minha-conta/2fa/dispositivos', [AccountController::class, 'destroyAllTrustedDevices'])->name('two-factor.devices.destroy-all');
 
     // Download do Plugin WordPress (admin)
     Route::get('/admin/plugin-wordpress/download', function () {
