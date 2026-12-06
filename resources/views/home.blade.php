@@ -326,7 +326,7 @@
     }
   </style>
   <!-- Conteúdo Padrão da Home (ocultado durante a busca) -->
-  <div id="home-default-content" class="space-y-8 pb-28">
+  <div id="home-default-content" class="space-y-8" style="padding-bottom: 0.5rem;">
     @foreach($sectionsList as $section)
       @php
         $secObj = is_array($section) ? (object) $section : $section;
