@@ -463,6 +463,148 @@ protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-paint-brus
                                     ->columns(2)
                                     ->columnSpanFull(),
                             ]),
+
+                        Tab::make('Card Rewind')
+                            ->schema([
+                                Section::make('Ativação, Textos e Marca')
+                                    ->description('Personalize o card compartilhável do Meu Rewind (gerado nos formatos Quadrado 1080×1080 e Stories 1080×1920).')
+                                    ->schema([
+                                        Toggle::make('rewind_card_enabled')
+                                            ->label('Ativar gerador de card compartilhável no Meu Rewind')
+                                            ->default(true)
+                                            ->columnSpanFull(),
+
+                                        TextInput::make('rewind_card_badge')
+                                            ->label('Selo superior')
+                                            ->default('RETROSPECTIVA FLUXO')
+                                            ->maxLength(40),
+
+                                        TextInput::make('rewind_card_title')
+                                            ->label('Título principal do card')
+                                            ->default('Meu Rewind')
+                                            ->maxLength(50),
+
+                                        TextInput::make('rewind_card_subtitle')
+                                            ->label('Subtítulo')
+                                            ->default('O que eu assisti e ouvi na plataforma')
+                                            ->maxLength(90),
+
+                                        TextInput::make('rewind_card_cta')
+                                            ->label('Frase de chamada (rodapé esquerdo)')
+                                            ->default('Descubra o seu em flx.xyz.br')
+                                            ->maxLength(70),
+
+                                        TextInput::make('rewind_card_footer')
+                                            ->label('Domínio / etiqueta (rodapé direito)')
+                                            ->default('flx.xyz.br')
+                                            ->maxLength(40),
+
+                                        FileUpload::make('rewind_card_logo')
+                                            ->label('Logo exclusiva do card (opcional)')
+                                            ->image()
+                                            ->disk('public')
+                                            ->directory('branding/rewind')
+                                            ->helperText('Se vazio, usa automaticamente o logo ou texto da marca configurado na aba Visual e Cards.')
+                                            ->nullable(),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+
+                                Section::make('Fundo e Paleta de Cores')
+                                    ->schema([
+                                        Select::make('rewind_card_bg_type')
+                                            ->label('Tipo de fundo')
+                                            ->options([
+                                                'gradient' => 'Degradê (2 cores)',
+                                                'solid' => 'Cor sólida',
+                                                'image' => 'Imagem personalizada',
+                                            ])
+                                            ->default('gradient')
+                                            ->native(false),
+
+                                        TextInput::make('rewind_card_overlay_opacity')
+                                            ->label('Escurecimento sobre a imagem de fundo')
+                                            ->numeric()
+                                            ->minValue(0)
+                                            ->maxValue(90)
+                                            ->default(55)
+                                            ->suffix('%')
+                                            ->helperText('Usado quando o fundo for imagem personalizada.'),
+
+                                        ColorPicker::make('rewind_card_bg_start')
+                                            ->label('Cor de fundo inicial (ou cor sólida)')
+                                            ->default('#0f1018'),
+
+                                        ColorPicker::make('rewind_card_bg_end')
+                                            ->label('Cor de fundo final (para degradê)')
+                                            ->default('#2b091c'),
+
+                                        ColorPicker::make('rewind_card_accent_color')
+                                            ->label('Cor de destaque principal')
+                                            ->default('#ec007b'),
+
+                                        ColorPicker::make('rewind_card_secondary_color')
+                                            ->label('Cor de destaque secundária')
+                                            ->default('#f59e0b'),
+
+                                        ColorPicker::make('rewind_card_surface_color')
+                                            ->label('Cor dos boxes internos')
+                                            ->default('#141821'),
+
+                                        ColorPicker::make('rewind_card_text_color')
+                                            ->label('Cor principal dos textos')
+                                            ->default('#ffffff'),
+
+                                        FileUpload::make('rewind_card_bg_image')
+                                            ->label('Imagem de fundo do card (opcional)')
+                                            ->image()
+                                            ->disk('public')
+                                            ->directory('branding/rewind')
+                                            ->helperText('Recomendado: imagem vertical ou quadrada de alta resolução (mín. 1080px).')
+                                            ->nullable()
+                                            ->columnSpanFull(),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+
+                                Section::make('Elementos Exibidos no Card')
+                                    ->description('Escolha quais informações e destaques entram automaticamente na arte gerada pelo usuário.')
+                                    ->schema([
+                                        Toggle::make('rewind_card_show_user')
+                                            ->label('Mostrar nome e avatar do usuário')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_member_since')
+                                            ->label('Mostrar "No Fluxo desde..."')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_watch_time')
+                                            ->label('Bloco: Tempo assistido (vídeos)')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_radio_time')
+                                            ->label('Bloco: Tempo ouvindo rádio')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_polls')
+                                            ->label('Bloco: Enquetes respondidas')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_curadoria')
+                                            ->label('Bloco: Curadoria (favoritos / ver depois)')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_top_video')
+                                            ->label('Destaque: Vídeo mais assistido')
+                                            ->default(true),
+
+                                        Toggle::make('rewind_card_show_top_radio')
+                                            ->label('Destaque: Rádio mais ouvida')
+                                            ->default(true),
+                                    ])
+                                    ->columns(2)
+                                    ->columnSpanFull(),
+                            ]),
                     ])
                     ->columnSpanFull(),
             ]);

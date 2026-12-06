@@ -136,6 +136,87 @@
         <!-- ABA: MEU REWIND -->
     <section data-tab-panel="rewind" class="tab-panel {{ $activeTab === 'rewind' ? '' : 'hidden' }} space-y-6">
       <div class="bg-gradient-to-br from-red-600/20 via-[#141418] to-amber-500/10 border border-white/10 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        @php
+          $rewindTheme = $settings->theme();
+          $rewindCardEnabled = (bool) ($rewindTheme['rewind_card_enabled'] ?? true);
+          $resolveCardAsset = static function (mixed $val): ?string {
+              if (is_array($val)) {
+                  $val = reset($val) ?: null;
+              }
+              if (! is_string($val) || trim($val) === '') {
+                  return null;
+              }
+              $val = trim($val);
+              if (str_starts_with($val, 'http://') || str_starts_with($val, 'https://') || str_starts_with($val, '/')) {
+                  return $val;
+              }
+              return asset('storage/' . ltrim($val, '/'));
+          };
+
+          $topVideoModel = $rewind['top_video']['model'] ?? null;
+          $topVideoImg = $topVideoModel
+              ? ($topVideoModel->backdrop_src ?? $topVideoModel->poster_src ?? ($topVideoModel->thumbnail_path ? asset('storage/' . ltrim((string) $topVideoModel->thumbnail_path, '/')) : null))
+              : null;
+
+          $topRadioModel = $rewind['top_radio']['model'] ?? null;
+          $topRadioImg = $topRadioModel ? ($topRadioModel->logo_src ?: $topRadioModel->cover_src) : null;
+
+          $rewindCardPayload = [
+              'config' => [
+                  'badge' => (string) ($rewindTheme['rewind_card_badge'] ?? 'RETROSPECTIVA FLUXO'),
+                  'title' => (string) ($rewindTheme['rewind_card_title'] ?? 'Meu Rewind'),
+                  'subtitle' => (string) ($rewindTheme['rewind_card_subtitle'] ?? 'O que eu assisti e ouvi na plataforma'),
+                  'cta' => (string) ($rewindTheme['rewind_card_cta'] ?? 'Descubra o seu em flx.xyz.br'),
+                  'footer' => (string) ($rewindTheme['rewind_card_footer'] ?? 'flx.xyz.br'),
+                  'brand_text' => (string) ($rewindTheme['brand_text'] ?? 'FLUXO'),
+                  'logo' => $resolveCardAsset($rewindTheme['rewind_card_logo'] ?? null) ?: $resolveCardAsset($rewindTheme['brand_logo'] ?? null),
+                  'bg_type' => (string) ($rewindTheme['rewind_card_bg_type'] ?? 'gradient'),
+                  'bg_start' => (string) ($rewindTheme['rewind_card_bg_start'] ?? '#0f1018'),
+                  'bg_end' => (string) ($rewindTheme['rewind_card_bg_end'] ?? '#2b091c'),
+                  'bg_image' => $resolveCardAsset($rewindTheme['rewind_card_bg_image'] ?? null),
+                  'overlay_opacity' => (int) ($rewindTheme['rewind_card_overlay_opacity'] ?? 55),
+                  'accent_color' => (string) ($rewindTheme['rewind_card_accent_color'] ?? '#ec007b'),
+                  'secondary_color' => (string) ($rewindTheme['rewind_card_secondary_color'] ?? '#f59e0b'),
+                  'surface_color' => (string) ($rewindTheme['rewind_card_surface_color'] ?? '#141821'),
+                  'text_color' => (string) ($rewindTheme['rewind_card_text_color'] ?? '#ffffff'),
+                  'show_user' => (bool) ($rewindTheme['rewind_card_show_user'] ?? true),
+                  'show_member_since' => (bool) ($rewindTheme['rewind_card_show_member_since'] ?? true),
+                  'show_watch_time' => (bool) ($rewindTheme['rewind_card_show_watch_time'] ?? true),
+                  'show_radio_time' => (bool) ($rewindTheme['rewind_card_show_radio_time'] ?? true),
+                  'show_polls' => (bool) ($rewindTheme['rewind_card_show_polls'] ?? true),
+                  'show_curadoria' => (bool) ($rewindTheme['rewind_card_show_curadoria'] ?? true),
+                  'show_top_video' => (bool) ($rewindTheme['rewind_card_show_top_video'] ?? true),
+                  'show_top_radio' => (bool) ($rewindTheme['rewind_card_show_top_radio'] ?? true),
+              ],
+              'user' => [
+                  'name' => $user->name,
+                  'initial' => mb_substr($user->first_name ?: $user->name, 0, 1),
+                  'avatar' => $user->avatarUrl(),
+              ],
+              'stats' => [
+                  'watch_time' => $rewind['watch_time'] ?? '0 min',
+                  'videos_watched' => (int) ($rewind['videos_watched'] ?? 0),
+                  'videos_completed' => (int) ($rewind['videos_completed'] ?? 0),
+                  'radio_time' => $rewind['radio_time'] ?? '0 min',
+                  'radios_listened' => (int) ($rewind['radios_listened'] ?? 0),
+                  'polls_answered' => (int) ($rewind['polls_answered'] ?? 0),
+                  'favorites_count' => $favorites->count(),
+                  'watch_later_count' => $watchLater->count(),
+                  'member_since' => $rewind['member_since'] ?? null,
+                  'top_video' => $topVideoModel ? [
+                      'title' => $topVideoModel->title,
+                      'time' => $rewind['top_video_time'] ?? '',
+                      'image' => $topVideoImg,
+                  ] : null,
+                  'top_radio' => $topRadioModel ? [
+                      'title' => $topRadioModel->name,
+                      'time' => $rewind['top_radio_time'] ?? '',
+                      'image' => $topRadioImg,
+                  ] : null,
+              ],
+          ];
+        @endphp
+
         <div>
           <span class="inline-block text-xs font-bold uppercase tracking-wider text-red-400 mb-1">Retrospectiva FLUXO</span>
           <h2 class="text-2xl font-bold text-white">Seu Rewind na plataforma</h2>
@@ -143,6 +224,18 @@
             Resumo do que você assistiu, ouviu e interagiu{{ !empty($rewind['member_since']) ? ' desde ' . $rewind['member_since'] : '' }}.
           </p>
         </div>
+
+        @if($rewindCardEnabled)
+          <div class="shrink-0">
+            <button type="button" id="flx-open-rewind-card"
+                    class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full transition cursor-pointer shadow-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Gerar Card para Compartilhar</span>
+            </button>
+          </div>
+        @endif
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -229,6 +322,66 @@
           @endif
         </div>
       </div>
+
+      @if($rewindCardEnabled)
+        <script type="application/json" id="flx-rewind-card-payload">@json($rewindCardPayload)</script>
+
+        <div id="flx-rewind-card-modal"
+             style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(5,5,9,0.86);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;">
+          <div style="width:100%;max-width:680px;max-height:94vh;overflow-y:auto;background:#12131a;border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:20px;box-shadow:0 24px 64px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <h3 style="font-size:17px;font-weight:800;color:#fff;margin:0;">Compartilhar Meu Rewind</h3>
+                <p style="font-size:12px;color:#9ca3af;margin:3px 0 0;">Escolha o formato, visualize em tempo real e baixe ou compartilhe.</p>
+              </div>
+              <button type="button" id="flx-close-rewind-card" aria-label="Fechar"
+                      style="width:34px;height:34px;border-radius:9999px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:18px;line-height:1;cursor:pointer;">
+                &times;
+              </button>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" data-rewind-format="square"
+                        style="padding:8px 16px;border-radius:9999px;border:1px solid #ef4444;background:#e50914;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">
+                  Quadrado (1080×1080)
+                </button>
+                <button type="button" data-rewind-format="stories"
+                        style="padding:8px 16px;border-radius:9999px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#d4d4d8;font-size:12px;font-weight:700;cursor:pointer;">
+                  Stories (1080×1920)
+                </button>
+              </div>
+
+              @if(!empty($rewindCardPayload['config']['show_user']))
+                <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#d4d4d8;cursor:pointer;user-select:none;">
+                  <input type="checkbox" id="flx-rewind-toggle-name" checked style="accent-color:#ec007b;width:15px;height:15px;cursor:pointer;">
+                  <span>Mostrar meu nome</span>
+                </label>
+              @endif
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:center;background:#09090d;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px;min-height:280px;">
+              <canvas id="flx-rewind-canvas" style="border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,0.55);max-width:100%;"></canvas>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <span id="flx-rewind-status" style="font-size:12px;color:#9ca3af;min-height:18px;"></span>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" id="flx-rewind-download"
+                        style="padding:10px 18px;border-radius:9999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+                  Baixar PNG
+                </button>
+                <button type="button" id="flx-rewind-share"
+                        style="padding:10px 20px;border-radius:9999px;border:none;background:#ec007b;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+                  Compartilhar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <script src="{{ asset('js/rewind-card-generator.js') }}?v={{ @filemtime(public_path('js/rewind-card-generator.js')) ?: 1 }}" defer></script>
+      @endif
     </section>
 
     <section data-tab-panel="ver-mais-tarde" class="tab-panel {{ $activeTab === 'ver-mais-tarde' ? '' : 'hidden' }} space-y-4">
