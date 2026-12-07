@@ -27,6 +27,39 @@
     const skipBtn = document.getElementById('flx-audio-skip');
     const volumeEl = document.getElementById('flx-audio-volume');
     const closeBtn = document.getElementById('flx-audio-close');
+    /* FLX_AUDIO_MINIMIZE_INIT */
+    const minimizeBtn = document.getElementById('flx-audio-minimize');
+    const nowWrapEl = bar ? bar.querySelector('.flx-uplayer-now') : null;
+    const FLX_SVG_MINIMIZE = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    const FLX_SVG_EXPAND = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+
+    function setMinimized(minimized) {
+        if (!bar) return;
+        const isMin = Boolean(minimized);
+        bar.classList.toggle('is-minimized', isMin);
+        if (minimizeBtn) {
+            minimizeBtn.innerHTML = isMin ? FLX_SVG_EXPAND : FLX_SVG_MINIMIZE;
+            minimizeBtn.setAttribute('aria-label', isMin ? 'Expandir player' : 'Recolher player');
+            minimizeBtn.setAttribute('title', isMin ? 'Expandir player' : 'Recolher player no canto');
+            minimizeBtn.setAttribute('aria-expanded', isMin ? 'false' : 'true');
+        }
+        if (typeof syncAudioBarHeight === 'function') {
+            syncAudioBarHeight();
+        }
+    }
+
+    if (minimizeBtn) {
+        minimizeBtn.addEventListener('click', () => {
+            setMinimized(!bar.classList.contains('is-minimized'));
+        });
+    }
+    if (nowWrapEl) {
+        nowWrapEl.addEventListener('click', (e) => {
+            if (bar && bar.classList.contains('is-minimized') && !e.target.closest('a, button')) {
+                setMinimized(false);
+            }
+        });
+    }
 
     let pendingMainTrack = null;
     let activePreroll = null;
@@ -167,7 +200,7 @@
 
             isRestoringSession = true;
             window.__flxCurrentTrack = data.track;
-            bar.style.display = "block";
+            bar.style.display = "block"; setMinimized(false);
 
             activeStationId = (data.track.kind === "station" && data.track.id) ? Number(data.track.id) : null;
             badgeEl.className = "flx-uplayer-badge-live"; badgeEl.style.color = "#ffffff"; badgeEl.textContent = data.track.kind === "station" ? "AO VIVO" : "PODCAST / ÁUDIO";
@@ -597,7 +630,7 @@
 
     window.flxPlayAudio = function (track) {
         if (!track || !track.audioUrl) return;
-        bar.style.display = 'block';
+        bar.style.display = 'block'; setMinimized(false);
         pendingMainTrack = track;
 
         const hasIma = Boolean(window.google && window.google.ima);
@@ -776,11 +809,11 @@
         audio.pause();
         audio.src = '';
         resetAdSlot();
-        bar.style.display = 'none';
+        setMinimized(false); bar.style.display = 'none';
     });
-    const syncAudioBarHeight = () => {
+    function syncAudioBarHeight() {
         if (!bar) return;
-        const visible = window.getComputedStyle(bar).display !== 'none' && bar.offsetHeight > 0;
+        const visible = window.getComputedStyle(bar).display !== 'none' && !bar.classList.contains('is-minimized') && bar.offsetHeight > 0;
         const h = visible ? Math.ceil(bar.offsetHeight) : 0;
         document.documentElement.style.setProperty('--audio-bar-height', h + 'px');
         document.body.classList.toggle('flx-has-audio-bar', h > 0);

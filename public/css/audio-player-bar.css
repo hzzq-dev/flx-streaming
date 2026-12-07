@@ -92,7 +92,7 @@ body.flx-has-audio-bar {
 }
 
 .flx-uplayer-inner--radio {
-  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr) auto;
 }
 
 /* Info da faixa / emissora */
@@ -309,6 +309,7 @@ body.flx-has-audio-bar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 4px;
 }
 
 .flx-uplayer-close {
@@ -339,7 +340,7 @@ body.flx-has-audio-bar {
   }
 
   .flx-uplayer-inner--radio .flx-uplayer-now {
-    padding-right: 36px;
+    padding-right: 76px;
   }
 
   .flx-uplayer-inner--radio .flx-uplayer-close-wrap {
@@ -355,3 +356,95 @@ body.flx-has-audio-bar {
   opacity: 0.65;
   cursor: not-allowed;
 }
+
+/* FLX_AUDIO_MINIMIZED_START */
+.flx-uplayer.is-minimized {
+  left: auto;
+  right: 16px;
+  bottom: 16px;
+  width: auto;
+  max-width: calc(100vw - 32px);
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-ad-drawer,
+.flx-uplayer.is-minimized .flx-uplayer-progress,
+.flx-uplayer.is-minimized .flx-uplayer-ad-link,
+.flx-uplayer.is-minimized .flx-uplayer-artist {
+  display: none !important;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-inner--radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 8px;
+  max-width: none;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-now {
+  gap: 8px;
+  max-width: 170px;
+  padding-right: 0;
+  cursor: pointer;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-cover-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-badge-live {
+  font-size: 9px;
+  padding: 1px 6px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-title {
+  font-size: 12px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-controls {
+  width: auto;
+  flex-direction: row;
+  gap: 6px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-buttons {
+  gap: 6px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-play-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-close-wrap {
+  position: static;
+  gap: 2px;
+}
+
+.flx-uplayer.is-minimized .flx-uplayer-close {
+  width: 30px;
+  height: 30px;
+}
+
+@media (max-width: 768px) {
+  .flx-uplayer.is-minimized {
+    right: 12px;
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .flx-uplayer.is-minimized .flx-uplayer-now {
+    max-width: 125px;
+    padding-right: 0;
+  }
+
+  .flx-uplayer.is-minimized .flx-uplayer-close-wrap {
+    position: static;
+  }
+}
+/* FLX_AUDIO_MINIMIZED_END */
