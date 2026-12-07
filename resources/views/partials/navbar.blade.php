@@ -36,19 +36,86 @@
   $actionPillClass = $navDarkOnly
       ? 'inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 shrink-0 text-xs font-semibold text-gray-200 hover:text-white bg-white/10 hover:bg-white/15 rounded-full transition'
       : 'inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 shrink-0 text-xs font-semibold text-[#36322b] dark:text-gray-200 hover:text-[#24211c] dark:hover:text-white bg-[#efeae0] hover:bg-[#e5dfd2] dark:bg-white/10 dark:hover:bg-white/15 rounded-full transition';
+  $hdrBgCustom = trim((string) ($hdrCfg['bg_color'] ?? ''));
+  $hdrTextCustom = trim((string) ($hdrCfg['text_color'] ?? ''));
+  $hdrActiveBg = trim((string) ($hdrCfg['active_bg_color'] ?? ''));
+  $hdrActiveText = trim((string) ($hdrCfg['active_text_color'] ?? ''));
+  $hdrFontFamily = trim((string) ($hdrCfg['font_family'] ?? ''));
+  $hdrFontSize = trim((string) ($hdrCfg['font_size'] ?? ''));
+  $hdrFontWeight = trim((string) ($hdrCfg['font_weight'] ?? ''));
+  $hdrGoogleFonts = ['Inter', 'Outfit', 'Plus Jakarta Sans', 'Poppins', 'Montserrat', 'Space Grotesk'];
+  $hdrLoadGoogleFont = in_array($hdrFontFamily, $hdrGoogleFonts, true);
 
   $isNavItemActive = static function (string $url, bool $defaultPill) use ($navIsHome, $navIsAudio, $navCurrentPath): bool {
-      $path = '/' . ltrim((string) (parse_url($url, PHP_URL_PATH) ?? ''), '/');
+      $trimmed = trim($url);
+      if (str_starts_with($trimmed, '#')) {
+          return $navIsHome && $defaultPill;
+      }
+      $host = parse_url($trimmed, PHP_URL_HOST);
+      if (is_string($host) && $host !== '' && strcasecmp($host, request()->getHost()) !== 0) {
+          return false;
+      }
+      $path = '/' . ltrim((string) (parse_url($trimmed, PHP_URL_PATH) ?? ''), '/');
       if ($path === '/') {
           return $navIsHome;
       }
       if ($path === '/radios') {
           return $navIsAudio;
       }
-      if ($path !== '' && $path !== '/' && str_starts_with($navCurrentPath, $path)) {
+      $cleanPath = rtrim($path, '/');
+      if ($cleanPath !== '' && ($navCurrentPath === $cleanPath || str_starts_with($navCurrentPath, $cleanPath . '/'))) {
           return true;
       }
       return $navIsHome && $defaultPill;
+  };
+
+  $contrastTextForHex = static function (string $hex): string {
+      $clean = ltrim(trim($hex), '#');
+      if (strlen($clean) === 3) {
+          $clean = $clean[0].$clean[0].$clean[1].$clean[1].$clean[2].$clean[2];
+      }
+      if (! preg_match('/^[0-9a-fA-F]{6}$/', $clean)) {
+          return '#ffffff';
+      }
+      $r = hexdec(substr($clean, 0, 2)) / 255;
+      $g = hexdec(substr($clean, 2, 2)) / 255;
+      $b = hexdec(substr($clean, 4, 2)) / 255;
+      $lum = 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+      return $lum > 0.55 ? '#000000' : '#ffffff';
+  };
+
+  $resolveItemActiveStyle = static function (bool $isActive, string $dotColor, string $itemTextPref = 'auto') use ($hdrActiveBg, $hdrActiveText, $contrastTextForHex): array {
+      if (! $isActive) {
+          return ['class' => '', 'style' => '', 'dot' => $dotColor];
+      }
+      $bg = '';
+      $text = '';
+      if ($dotColor !== '') {
+          $bg = $dotColor;
+          $pref = strtolower(trim($itemTextPref));
+          $text = in_array($pref, ['#ffffff', '#000000'], true) ? $pref : $contrastTextForHex($dotColor);
+      } elseif ($hdrActiveBg !== '') {
+          $bg = $hdrActiveBg;
+          $text = $hdrActiveText !== '' ? $hdrActiveText : $contrastTextForHex($hdrActiveBg);
+      } elseif ($hdrActiveText !== '') {
+          $text = $hdrActiveText;
+      }
+
+      if ($bg !== '') {
+          return [
+              'class' => ' flx-nav-colored-active',
+              'style' => '--flx-item-active-bg: ' . e($bg) . '; --flx-item-active-text: ' . e($text) . ';',
+              'dot' => $text,
+          ];
+      }
+      if ($text !== '') {
+          return [
+              'class' => ' flx-nav-text-active',
+              'style' => '--flx-item-active-text: ' . e($text) . ';',
+              'dot' => $dotColor,
+          ];
+      }
+      return ['class' => '', 'style' => '', 'dot' => $dotColor];
   };
 @endphp
 
@@ -86,6 +153,46 @@
   }
 </style>
 
+@if($hdrLoadGoogleFont)
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family={{ urlencode($hdrFontFamily) }}:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+@endif
+<style id="flx-header-menu-custom">
+  @if($hdrBgCustom !== '')
+  #flx-main-header {
+    background-color: {{ e($hdrBgCustom) }} !important;
+  }
+  @endif
+  @if($hdrFontFamily !== '' || $hdrFontSize !== '' || $hdrFontWeight !== '')
+  #flx-main-header nav a {
+    @if($hdrFontFamily === 'system')
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    @elseif($hdrLoadGoogleFont)
+      font-family: '{{ e($hdrFontFamily) }}', ui-sans-serif, system-ui, sans-serif !important;
+    @endif
+    @if($hdrFontSize !== '')
+      font-size: {{ (int) $hdrFontSize }}px !important;
+    @endif
+    @if($hdrFontWeight !== '')
+      font-weight: {{ (int) $hdrFontWeight }} !important;
+    @endif
+  }
+  @endif
+  @if($hdrTextCustom !== '')
+  #flx-main-header nav a:not(.flx-nav-colored-active):not(.flx-nav-text-active) {
+    color: {{ e($hdrTextCustom) }} !important;
+  }
+  @endif
+  #flx-main-header nav a.flx-nav-colored-active {
+    background-color: var(--flx-item-active-bg) !important;
+    color: var(--flx-item-active-text) !important;
+    border-color: transparent !important;
+  }
+  #flx-main-header nav a.flx-nav-text-active {
+    color: var(--flx-item-active-text) !important;
+  }
+</style>
 <header id="flx-main-header" class="{{ $hdrCollapseMobile ? 'flx-mobile-scroll-collapse' : '' }} sticky top-0 z-40 {{ $hdrBgClass }} backdrop-blur-md border-b transition-colors">
   <div class="px-4 md:px-14 py-3.5 flex items-center justify-between gap-3">
     <div class="flex items-center gap-6 md:gap-8 min-w-0">
@@ -99,14 +206,17 @@
               $rawUrl = (string) ($item['url'] ?? '/');
               $url = (!$navIsHome && str_starts_with($rawUrl, '#')) ? route('home') . $rawUrl : $rawUrl;
               $dot = trim((string) ($item['dot_color'] ?? ''));
+              $itemTextPref = (string) ($item['active_text_color'] ?? 'auto');
               $newTab = (bool) ($item['new_tab'] ?? false);
               $pill = $isNavItemActive($rawUrl, (bool) ($item['active_pill'] ?? false));
+              $activeMeta = $resolveItemActiveStyle($pill, $dot, $itemTextPref);
             @endphp
             <a href="{{ $url }}"
                @if($newTab) target="_blank" rel="noopener noreferrer" @endif
-               class="{{ $pill ? $pillActiveClass : $pillIdleClass }}">
+               @if($activeMeta['style'] !== '') style="{{ $activeMeta['style'] }}" @endif
+               class="{{ ($pill ? $pillActiveClass : $pillIdleClass) . $activeMeta['class'] }}">
               @if($dot !== '')
-                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ e($dot) }};"></span>
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ e($activeMeta['dot']) }};"></span>
               @endif
               <span>{{ $lbl }}</span>
             </a>
@@ -244,14 +354,20 @@
           $rawUrl = (string) ($item['url'] ?? '/');
           $url = (!$navIsHome && str_starts_with($rawUrl, '#')) ? route('home') . $rawUrl : $rawUrl;
           $dot = trim((string) ($item['dot_color'] ?? ''));
+          $itemTextPref = (string) ($item['active_text_color'] ?? 'auto');
           $newTab = (bool) ($item['new_tab'] ?? false);
           $pill = $isNavItemActive($rawUrl, (bool) ($item['active_pill'] ?? false));
+          $activeMeta = $resolveItemActiveStyle($pill, $dot, $itemTextPref);
+          $mBaseClass = $pill
+              ? ($navDarkOnly ? 'shrink-0 bg-white/15 text-white font-semibold px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5' : 'shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5')
+              : ($navDarkOnly ? 'shrink-0 inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/15 border border-white/10 text-gray-200 px-3.5 py-1.5 rounded-full transition' : 'shrink-0 inline-flex items-center gap-1.5 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition');
         @endphp
         <a href="{{ $url }}"
            @if($newTab) target="_blank" rel="noopener noreferrer" @endif
-           class="{{ $pill ? ($navDarkOnly ? 'shrink-0 bg-white/15 text-white font-semibold px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5' : 'shrink-0 bg-[#24211c] text-[#faf8f3] dark:bg-white/15 dark:text-white font-semibold px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5') : ($navDarkOnly ? 'shrink-0 inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/15 border border-white/10 text-gray-200 px-3.5 py-1.5 rounded-full transition' : 'shrink-0 inline-flex items-center gap-1.5 bg-[#efeae0] hover:bg-[#e5dfd2] border border-[#dfd9cc] text-[#36322b] dark:bg-white/5 dark:hover:bg-white/15 dark:border-white/10 dark:text-gray-200 px-3.5 py-1.5 rounded-full transition') }}">
+           @if($activeMeta['style'] !== '') style="{{ $activeMeta['style'] }}" @endif
+           class="{{ $mBaseClass . $activeMeta['class'] }}">
           @if($dot !== '')
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ e($dot) }};"></span>
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: {{ e($activeMeta['dot']) }};"></span>
           @endif
           <span>{{ $lbl }}</span>
         </a>

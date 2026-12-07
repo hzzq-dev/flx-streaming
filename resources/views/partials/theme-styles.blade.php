@@ -66,7 +66,7 @@
         backdrop-filter: blur(var(--flx-glass-blur)) !important;
     }
 
-    header.sticky nav a {
+    header.sticky nav a:not(.flx-nav-colored-active):not(.flx-nav-text-active) {
         color: var(--flx-nav-text) !important;
         @if(($theme['nav_style'] ?? 'pill') === 'square')
             border-radius: 4px !important;
@@ -83,7 +83,7 @@
     }
 
     @if(($theme['nav_style'] ?? 'pill') === 'underline')
-    header.sticky nav a:hover {
+    header.sticky nav a:not(.flx-nav-colored-active):hover {
         border-bottom-color: var(--flx-accent) !important;
     }
     @endif
