@@ -190,13 +190,17 @@
   }
   .flx-flip-pan-layer {
     transform-origin: center center;
-    will-change: transform;
     display: flex;
     align-items: center;
     justify-content: center;
   }
   .flx-flip-pan-layer.is-animated {
+    will-change: transform;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .flx-flip-shell.is-dragging .flx-flip-pan-layer,
+  .flx-flip-shell.is-pinching .flx-flip-pan-layer {
+    will-change: transform;
   }
   .flx-flip-center-shift {
     transition: transform 0.26s ease;
@@ -1081,12 +1085,23 @@
       panY = Math.max(-maxY, Math.min(maxY, panY));
     }
 
+    let zoomAnimTimer = null;
     function applyTransform(animated) {
       clampPan();
+      if (zoomAnimTimer) {
+        clearTimeout(zoomAnimTimer);
+        zoomAnimTimer = null;
+      }
       panLayer.classList.toggle('is-animated', Boolean(animated));
+      if (animated) {
+        zoomAnimTimer = setTimeout(() => {
+          panLayer.classList.remove('is-animated');
+          zoomAnimTimer = null;
+        }, 250);
+      }
       panLayer.style.transform = zoom <= 1.01
-        ? 'translate3d(0px, 0px, 0px) scale(1)'
-        : 'translate3d(' + panX.toFixed(1) + 'px, ' + panY.toFixed(1) + 'px, 0px) scale(' + zoom.toFixed(3) + ')';
+        ? ''
+        : 'translate(' + panX.toFixed(1) + 'px, ' + panY.toFixed(1) + 'px) scale(' + zoom.toFixed(3) + ')';
 
       const zoomed = zoom > 1.02;
       shell.classList.toggle('is-zoomed', zoomed);

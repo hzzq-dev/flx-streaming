@@ -6,6 +6,7 @@ use App\Models\NewspaperEdition;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Imagick;
+use ImagickPixel;
 use RuntimeException;
 use Throwable;
 
@@ -101,18 +102,18 @@ class NewspaperPdfConverter
                     'progress_stage' => "Convertendo páginas (0/{$totalPages})...",
                 ])->saveQuietly();
 
-                $batchSize = 4;
+                $batchSize = 3;
 
                 for ($start = 1; $start <= $totalPages; $start += $batchSize) {
                     $end = min($start + $batchSize - 1, $totalPages);
-                    $batchPattern = $tmpDir . '/batch-%03d.jpg';
+                    $batchPattern = $tmpDir . '/batch-%03d.png';
 
-                    foreach (glob($tmpDir . '/batch-*.jpg') ?: [] as $stale) {
+                    foreach (glob($tmpDir . '/batch-*.png') ?: [] as $stale) {
                         @unlink($stale);
                     }
 
                     $cmd = sprintf(
-                        '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=jpeg -dJPEGQ=88 -r135 -dNumRenderingThreads=2 -dUseCropBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
+                        '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=png16m -r220 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -dNumRenderingThreads=2 -dUseCropBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
                         $start,
                         $end,
                         escapeshellarg($batchPattern),
@@ -127,17 +128,17 @@ class NewspaperPdfConverter
                         throw new RuntimeException('Ghostscript falhou (páginas ' . $start . '-' . $end . '): ' . implode(' | ', array_slice($output, 0, 5)));
                     }
 
-                    $jpgFiles = glob($tmpDir . '/batch-*.jpg') ?: [];
-                    natsort($jpgFiles);
-                    $jpgFiles = array_values($jpgFiles);
+                    $pngFiles = glob($tmpDir . '/batch-*.png') ?: [];
+                    natsort($pngFiles);
+                    $pngFiles = array_values($pngFiles);
 
-                    foreach ($jpgFiles as $offset => $jpgPath) {
+                    foreach ($pngFiles as $offset => $pngPath) {
                         $pageNumber = $start + $offset;
-                                                $this->convertJpgToWebp($jpgPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                        $this->convertImageToWebp($pngPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
                         if ($this->isImageNearlyBlank($pagesAbsDir . '/' . str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT) . '.webp')) {
-                            $retryPattern = $tmpDir . '/retry-' . $pageNumber . '.jpg';
+                            $retryPattern = $tmpDir . '/retry-' . $pageNumber . '.png';
                             $retryCmd = sprintf(
-                                '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=jpeg -dJPEGQ=90 -r135 -dUseTrimBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
+                                '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=png16m -r220 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -dUseTrimBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
                                 $pageNumber,
                                 $pageNumber,
                                 escapeshellarg($retryPattern),
@@ -145,11 +146,11 @@ class NewspaperPdfConverter
                             );
                             @exec($retryCmd);
                             if (is_file($retryPattern)) {
-                                $this->convertJpgToWebp($retryPattern, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                                $this->convertImageToWebp($retryPattern, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
                                 @unlink($retryPattern);
                             }
                         }
-                        @unlink($jpgPath);
+                        @unlink($pngPath);
                         $count++;
 
                         $percent = (int) min(99, max(5, round(($count / $totalPages) * 100)));
@@ -169,15 +170,14 @@ class NewspaperPdfConverter
                     }
                 }
             } else {
-                // Fallback em passo único caso não seja possível contar páginas antes
                 $edition->forceFill([
                     'progress_percent' => 10,
                     'progress_stage' => 'Renderizando páginas do PDF...',
                 ])->saveQuietly();
 
-                $outputPattern = $tmpDir . '/page-%03d.jpg';
+                $outputPattern = $tmpDir . '/page-%03d.png';
                 $cmd = sprintf(
-                    '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=jpeg -dJPEGQ=88 -r135 -dNumRenderingThreads=2 -dUseCropBox -sOutputFile=%s %s 2>&1',
+                    '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=png16m -r220 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -dNumRenderingThreads=2 -dUseCropBox -sOutputFile=%s %s 2>&1',
                     escapeshellarg($outputPattern),
                     escapeshellarg($pdfAbsPath)
                 );
@@ -190,11 +190,11 @@ class NewspaperPdfConverter
                     throw new RuntimeException('Ghostscript falhou (código ' . $exitCode . '): ' . implode(' | ', array_slice($output, 0, 5)));
                 }
 
-                $jpgFiles = glob($tmpDir . '/page-*.jpg') ?: [];
-                natsort($jpgFiles);
-                $jpgFiles = array_values($jpgFiles);
+                $pngFiles = glob($tmpDir . '/page-*.png') ?: [];
+                natsort($pngFiles);
+                $pngFiles = array_values($pngFiles);
 
-                $totalPages = count($jpgFiles);
+                $totalPages = count($pngFiles);
                 if ($totalPages === 0) {
                     throw new RuntimeException('Nenhuma página foi gerada a partir do PDF.');
                 }
@@ -205,25 +205,25 @@ class NewspaperPdfConverter
                     'progress_stage' => "Otimizando {$totalPages} páginas em WebP...",
                 ])->saveQuietly();
 
-                foreach ($jpgFiles as $index => $jpgPath) {
+                foreach ($pngFiles as $index => $pngPath) {
                     $pageNumber = $index + 1;
-                                            $this->convertJpgToWebp($jpgPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
-                        if ($this->isImageNearlyBlank($pagesAbsDir . '/' . str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT) . '.webp')) {
-                            $retryPattern = $tmpDir . '/retry-' . $pageNumber . '.jpg';
-                            $retryCmd = sprintf(
-                                '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=jpeg -dJPEGQ=90 -r135 -dUseTrimBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
-                                $pageNumber,
-                                $pageNumber,
-                                escapeshellarg($retryPattern),
-                                escapeshellarg($pdfAbsPath)
-                            );
-                            @exec($retryCmd);
-                            if (is_file($retryPattern)) {
-                                $this->convertJpgToWebp($retryPattern, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
-                                @unlink($retryPattern);
-                            }
+                    $this->convertImageToWebp($pngPath, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                    if ($this->isImageNearlyBlank($pagesAbsDir . '/' . str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT) . '.webp')) {
+                        $retryPattern = $tmpDir . '/retry-' . $pageNumber . '.png';
+                        $retryCmd = sprintf(
+                            '/usr/bin/gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=png16m -r220 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -dUseTrimBox -dFirstPage=%d -dLastPage=%d -sOutputFile=%s %s 2>&1',
+                            $pageNumber,
+                            $pageNumber,
+                            escapeshellarg($retryPattern),
+                            escapeshellarg($pdfAbsPath)
+                        );
+                        @exec($retryCmd);
+                        if (is_file($retryPattern)) {
+                            $this->convertImageToWebp($retryPattern, $pagesAbsDir, $thumbsAbsDir, $pageNumber);
+                            @unlink($retryPattern);
                         }
-                    @unlink($jpgPath);
+                    }
+                    @unlink($pngPath);
                     $count++;
 
                     if ($pageNumber === 1 || $count % 2 === 0 || $count === $totalPages) {
@@ -296,11 +296,11 @@ class NewspaperPdfConverter
         return 0;
     }
 
-        private function convertJpgToWebp(string $jpgPath, string $pagesAbsDir, string $thumbsAbsDir, int $pageNumber): void
+    private function convertImageToWebp(string $sourcePath, string $pagesAbsDir, string $thumbsAbsDir, int $pageNumber): void
     {
         $num = str_pad((string) $pageNumber, 3, '0', STR_PAD_LEFT);
 
-        $img = new Imagick($jpgPath);
+        $img = new Imagick($sourcePath);
         if ($img->getImageAlphaChannel()) {
             $img->setImageBackgroundColor(new ImagickPixel('#ffffff'));
             $img->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
@@ -312,19 +312,19 @@ class NewspaperPdfConverter
         $flattened->setImageColorspace(Imagick::COLORSPACE_SRGB);
         $flattened->stripImage();
 
-        if ($flattened->getImageWidth() > 1600) {
-            $flattened->resizeImage(1600, 0, Imagick::FILTER_TRIANGLE, 1);
+        if ($flattened->getImageWidth() > 2200) {
+            $flattened->resizeImage(2200, 0, Imagick::FILTER_LANCZOS, 1);
         }
 
         $flattened->setImageFormat('webp');
-        $flattened->setOption('webp:method', '2');
-        $flattened->setImageCompressionQuality(80);
+        $flattened->setOption('webp:method', '3');
+        $flattened->setImageCompressionQuality(86);
         $flattened->writeImage($pagesAbsDir . '/' . $num . '.webp');
 
-        if ($flattened->getImageWidth() > 380) {
-            $flattened->thumbnailImage(380, 0);
+        if ($flattened->getImageWidth() > 420) {
+            $flattened->thumbnailImage(420, 0);
         }
-        $flattened->setImageCompressionQuality(76);
+        $flattened->setImageCompressionQuality(80);
         $flattened->writeImage($thumbsAbsDir . '/' . $num . '.webp');
 
         $flattened->clear();
