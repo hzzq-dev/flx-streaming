@@ -525,7 +525,7 @@
                       </div>
                     @endif
 
-                    <div class="relative z-10 mt-auto flex items-center gap-2 pt-1">
+                    <div class="relative z-10 mt-auto flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
                         class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition cursor-pointer" @if($stationColor) style="background-color: {{ $stationColor }} !important;" @endif
@@ -539,6 +539,13 @@
                       >
                         {{ (($settings ?? \App\Models\SiteSetting::current())->theme()["radio_btn_icon"] ?? "▶") ?: "▶" }} Ouvir Ao Vivo
                       </button>
+
+                      <a href="{{ route('audio.show', $station->slug) }}"
+                         title="Ver programação e detalhes da emissora"
+                         aria-label="Ver página da emissora {{ $station->name }}"
+                         class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-lg font-bold leading-none backdrop-blur-sm transition shrink-0">
+                        +
+                      </a>
 
                       @if(($station->episodes_count ?? 0) > 0)
                         <a href="{{ route("audio.show", $station->slug) }}"

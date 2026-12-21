@@ -273,6 +273,7 @@
 
             navigator.mediaSession.setActionHandler("play", () => {
                 if (audio.paused) {
+             hideAudioError();
                     saveAudioSession({ paused: false });
                     audio.play().catch(() => {});
                 }
@@ -306,7 +307,7 @@
                     try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
                 });
                 audio.addEventListener("pause", () => {
-                    try { navigator.mediaSession.playbackState = audio.src ? "paused" : "none"; } catch (e) {}
+                    try { navigator.mediaSession.playbackState = audio.getAttribute("src") ? "paused" : "none"; } catch (e) {}
                 });
                 audio.addEventListener("ended", () => {
                     try { navigator.mediaSession.playbackState = "none"; } catch (e) {}
@@ -316,6 +317,9 @@
     }
 
     function startMainTrack(track) {
+        isLoadingGamAd = false;
+        isRestoringSession = false;
+        hideAudioError();
         destroyGamManager();
         stopHeartbeatLoop();
         isPlayingPreroll = false;
@@ -359,6 +363,9 @@
     }
 
     function startLocalPreroll(preroll, nextTrack) {
+        isLoadingGamAd = false;
+        isRestoringSession = false;
+        hideAudioError();
         destroyGamManager();
         stopHeartbeatLoop();
         isPlayingPreroll = true;
@@ -498,8 +505,12 @@
         }
     }
 
+    var isLoadingGamAd = false;
+
     function requestGamAudioAd(track) {
         destroyGamManager();
+        isLoadingGamAd = true;
+        hideAudioError();
         stopHeartbeatLoop();
         audio.pause();
 
@@ -521,6 +532,7 @@
             } else if (errEvent) {
                 logImaDebug('IMA fallback: ' + (errEvent.message || errEvent));
             }
+            isLoadingGamAd = false;
             destroyGamManager();
             tryLocalPrerollOrMain(track);
         };
@@ -542,7 +554,9 @@
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, (adEvent) => {
                 logImaDebug('IMA STARTED');
+                isLoadingGamAd = false;
                 isPlayingGamAd = true;
+                hideAudioError();
                 gamPaused = false;
                 playPauseBtn.innerHTML = FLX_SVG_PAUSE;
                 seekEl.disabled = true;
@@ -596,11 +610,13 @@
             });
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+                isLoadingGamAd = false;
                 startMainTrack(track);
             });
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => {
                 if (isPlayingGamAd) {
+                    isLoadingGamAd = false;
                     startMainTrack(track);
                 }
             });
@@ -628,8 +644,289 @@
         imaAdsLoader.requestAds(adsRequest);
     }
 
+    function extractYoutubeId(input) {
+        const s = String(input || '').trim();
+        if (!s) return null;
+        if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+        try {
+            const normalized = (!s.includes('://') && s.includes('.')) ? ('https://' + s.replace(/^\/+/, '')) : s;
+            const u = new URL(normalized);
+            const host = u.hostname.replace(/^(www|m)\./i, '').toLowerCase();
+            if (host === 'youtu.be') {
+                const seg = u.pathname.split('/').filter(Boolean)[0] || '';
+                return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : null;
+            }
+            if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+                const v = u.searchParams.get('v') || '';
+                if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+                const parts = u.pathname.split('/').filter(Boolean);
+                if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+                    return /^[A-Za-z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+                }
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function ensureYoutubeDock() {
+        if (!document.getElementById('flx-yt-dock-style')) {
+            const style = document.createElement('style');
+            style.id = 'flx-yt-dock-style';
+            style.textContent = [
+                '#flx-yt-episode-dock{position:fixed;right:16px;bottom:16px;width:360px;max-width:calc(100vw - 24px);z-index:9990;background:#0f131c;border:1px solid rgba(255,255,255,0.16);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,0.65);overflow:hidden;color:#fff;font-family:inherit;display:none;}',
+                '#flx-yt-episode-dock.is-expanded{width:560px;}',
+                '.flx-yt-dock-head{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#141821;border-bottom:1px solid rgba(255,255,255,0.08);}',
+                '.flx-yt-dock-badge{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#dc2626;color:#fff;padding:2px 6px;border-radius:6px;flex-shrink:0;}',
+                '.flx-yt-dock-meta{min-width:0;flex:1;line-height:1.2;}',
+                '.flx-yt-dock-title{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;}',
+                '.flx-yt-dock-station{font-size:10px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}',
+                '.flx-yt-dock-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#f3f4f6;font-size:13px;cursor:pointer;text-decoration:none;flex-shrink:0;transition:background .15s;}',
+                '.flx-yt-dock-btn:hover{background:rgba(255,255,255,0.18);}',
+                '.flx-yt-dock-btn.is-active{background:rgba(251,191,36,0.2);border-color:rgba(251,191,36,0.55);color:#fde68a;}',
+                '.flx-yt-dock-btn.is-active:hover{background:rgba(251,191,36,0.3);}',
+                '.flx-yt-dock-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;}',
+                '.flx-yt-dock-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}',
+                '@media (max-width:640px){#flx-yt-episode-dock,#flx-yt-episode-dock.is-expanded{right:12px;left:12px;bottom:12px;width:auto;max-width:none;} .flx-yt-dock-expand{display:none;}}'
+            ].join('');
+            document.head.appendChild(style);
+        }
+
+        let dock = document.getElementById('flx-yt-episode-dock');
+        if (!dock) {
+            dock = document.createElement('div');
+            dock.id = 'flx-yt-episode-dock';
+            dock.setAttribute('role', 'region');
+            dock.setAttribute('aria-label', 'Player de episódio do YouTube');
+            dock.innerHTML = [
+                '<div class="flx-yt-dock-head">',
+                '  <span class="flx-yt-dock-badge">YouTube</span>',
+                '  <div class="flx-yt-dock-meta">',
+                '    <div class="flx-yt-dock-title" id="flx-yt-dock-title"></div>',
+                '    <div class="flx-yt-dock-station" id="flx-yt-dock-station"></div>',
+                '  </div>',
+                '  <button type="button" class="flx-yt-dock-btn" id="flx-yt-dock-wakelock" title="Manter tela acesa" aria-label="Manter tela acesa" aria-pressed="false" style="display:none;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>',
+                '  <a class="flx-yt-dock-btn" id="flx-yt-dock-ext" href="#" target="_blank" rel="noopener noreferrer" title="Abrir no YouTube" aria-label="Abrir no YouTube">↗</a>',
+                '  <button type="button" class="flx-yt-dock-btn flx-yt-dock-expand" id="flx-yt-dock-expand" title="Ampliar ou reduzir" aria-label="Ampliar ou reduzir">□</button>',
+                '  <button type="button" class="flx-yt-dock-btn" id="flx-yt-dock-close" title="Fechar player" aria-label="Fechar player">✕</button>',
+                '</div>',
+                '<div class="flx-yt-dock-frame" id="flx-yt-dock-frame"></div>'
+            ].join('');
+            document.body.appendChild(dock);
+
+            const wakeBtn = dock.querySelector('#flx-yt-dock-wakelock');
+            if (wakeBtn && isWakeLockSupported()) {
+                wakeBtn.style.display = 'inline-flex';
+                wakeBtn.addEventListener('click', () => {
+                    const enable = !ytWakeLockWanted;
+                    saveWakeLockPref(enable);
+                    if (enable) {
+                        ytWakeLockWanted = true;
+                        requestYoutubeWakeLock();
+                    } else {
+                        releaseYoutubeWakeLock(true);
+                    }
+                });
+            }
+            dock.querySelector('#flx-yt-dock-close').addEventListener('click', closeYoutubeEpisode);
+            dock.querySelector('#flx-yt-dock-expand').addEventListener('click', () => {
+                dock.classList.toggle('is-expanded');
+            });
+        }
+
+        return dock;
+    }
+
+    let ytWakeLock = null;
+    let ytWakeLockWanted = false;
+    let ytWakeLockEventsBound = false;
+
+    function isWakeLockSupported() {
+        return Boolean(
+            window.isSecureContext &&
+            typeof navigator !== 'undefined' &&
+            navigator.wakeLock &&
+            typeof navigator.wakeLock.request === 'function'
+        );
+    }
+
+    function readWakeLockPref() {
+        try {
+            return window.localStorage.getItem('flx_yt_wakelock') !== '0';
+        } catch (e) {
+            return true;
+        }
+    }
+
+    function saveWakeLockPref(enabled) {
+        try {
+            window.localStorage.setItem('flx_yt_wakelock', enabled ? '1' : '0');
+        } catch (e) {}
+    }
+
+    function isYoutubeDockOpen() {
+        const dock = document.getElementById('flx-yt-episode-dock');
+        return Boolean(dock && dock.style.display !== 'none');
+    }
+
+    function updateWakeLockButton(active, denied = false) {
+        const btn = document.getElementById('flx-yt-dock-wakelock');
+        if (!btn) return;
+        btn.classList.toggle('is-active', Boolean(active));
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (active) {
+            btn.title = 'Tela acesa ativada — clique para permitir apagar';
+            btn.setAttribute('aria-label', 'Desativar tela acesa');
+        } else if (denied) {
+            btn.title = 'O navegador ou modo de economia impediu manter a tela acesa';
+            btn.setAttribute('aria-label', 'Tentar manter tela acesa novamente');
+        } else {
+            btn.title = 'Permitir apagar tela — clique para manter acesa';
+            btn.setAttribute('aria-label', 'Manter tela acesa');
+        }
+    }
+
+    function bindWakeLockLifecycle() {
+        if (ytWakeLockEventsBound) return;
+        ytWakeLockEventsBound = true;
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && ytWakeLockWanted && isYoutubeDockOpen() && !ytWakeLock) {
+                requestYoutubeWakeLock();
+            }
+        });
+
+        window.addEventListener('pagehide', () => {
+            releaseYoutubeWakeLock(false);
+        });
+    }
+
+    function requestYoutubeWakeLock() {
+        if (!isWakeLockSupported() || document.visibilityState !== 'visible') {
+            updateWakeLockButton(false);
+            return;
+        }
+        if (ytWakeLock && !ytWakeLock.released) {
+            updateWakeLockButton(true);
+            return;
+        }
+
+        bindWakeLockLifecycle();
+
+        try {
+            navigator.wakeLock.request('screen').then((sentinel) => {
+                if (!ytWakeLockWanted || !isYoutubeDockOpen()) {
+                    sentinel.release().catch(() => {});
+                    return;
+                }
+                ytWakeLock = sentinel;
+                updateWakeLockButton(true);
+                sentinel.addEventListener('release', () => {
+                    if (ytWakeLock === sentinel) {
+                        ytWakeLock = null;
+                    }
+                    updateWakeLockButton(false);
+                });
+            }).catch(() => {
+                ytWakeLock = null;
+                updateWakeLockButton(false, true);
+            });
+        } catch (e) {
+            ytWakeLock = null;
+            updateWakeLockButton(false, true);
+        }
+    }
+
+    function releaseYoutubeWakeLock(clearIntent = true) {
+        if (clearIntent) {
+            ytWakeLockWanted = false;
+        }
+        const sentinel = ytWakeLock;
+        ytWakeLock = null;
+        if (sentinel) {
+            try {
+                sentinel.release().catch(() => {});
+            } catch (e) {}
+        }
+        updateWakeLockButton(false);
+    }
+
+    function closeYoutubeEpisode() {
+        releaseYoutubeWakeLock(true);
+        const dock = document.getElementById('flx-yt-episode-dock');
+        if (!dock) return;
+        const frameWrap = dock.querySelector('#flx-yt-dock-frame');
+        if (frameWrap) frameWrap.innerHTML = '';
+        dock.style.display = 'none';
+    }
+
+    function openYoutubeEpisode(track, ytId) {
+        // Para qualquer rádio, áudio ou anúncio ativo — episódios do YouTube não rodam preroll
+        clearAudioSession();
+        stopHeartbeatLoop();
+        activeStationId = null;
+        destroyGamManager();
+        isPlayingPreroll = false;
+        activePreroll = null;
+        pendingMainTrack = null;
+        isLoadingGamAd = false;
+        hideAudioError();
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        resetAdSlot();
+        setMinimized(false);
+        bar.style.display = 'none';
+
+        const dock = ensureYoutubeDock();
+        const titleNode = dock.querySelector('#flx-yt-dock-title');
+        const stationNode = dock.querySelector('#flx-yt-dock-station');
+        const extLink = dock.querySelector('#flx-yt-dock-ext');
+        const frameWrap = dock.querySelector('#flx-yt-dock-frame');
+
+        if (titleNode) titleNode.textContent = track.title || 'Episódio do YouTube';
+        if (stationNode) stationNode.textContent = track.stationName || '';
+        if (extLink) extLink.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(ytId);
+
+        if (frameWrap) {
+            const iframe = document.createElement('iframe');
+            iframe.src = 'https://www.youtube.com/embed/' + encodeURIComponent(ytId) + '?autoplay=1&rel=0&playsinline=1&modestbranding=1';
+            iframe.title = track.title || 'Episódio do YouTube';
+            iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            iframe.allowFullscreen = true;
+            iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+            frameWrap.innerHTML = '';
+            frameWrap.appendChild(iframe);
+        }
+
+        dock.style.display = 'block';
+
+        if (isWakeLockSupported() && readWakeLockPref()) {
+            ytWakeLockWanted = true;
+            requestYoutubeWakeLock();
+        } else {
+            releaseYoutubeWakeLock(true);
+        }
+
+        const playTrackUrl = (window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.trackPlayUrl) || null;
+        if (playTrackUrl && track.kind === 'episode' && track.id) {
+            postJson(playTrackUrl, { kind: 'episode', id: Number(track.id) });
+        }
+    }
+
     window.flxPlayAudio = function (track) {
-        if (!track || !track.audioUrl) return;
+        if (!track) return;
+
+        const ytId = extractYoutubeId(track.youtubeId) || extractYoutubeId(track.audioUrl);
+        if (ytId) {
+            openYoutubeEpisode(track, ytId);
+            return;
+        }
+
+        if (!track.audioUrl) return;
+        isLoadingGamAd = false;
+        isRestoringSession = false;
+        hideAudioError();
+        closeYoutubeEpisode();
         bar.style.display = 'block'; setMinimized(false);
         pendingMainTrack = track;
 
@@ -698,10 +995,10 @@
         }
     });
 
-    const hideAudioError = () => {
+    function hideAudioError() {
         const el = document.getElementById('flx-audio-error-banner');
         if (el) el.style.display = 'none';
-    };
+    }
 
     const showAudioError = (msg) => {
         const host = audio.parentElement;
@@ -716,9 +1013,18 @@
             host.insertBefore(el, host.firstChild);
             el.querySelector('#flx-audio-retry-btn')?.addEventListener('click', () => {
                 hideAudioError();
-                if (window.__flxCurrentTrack) {
-                    startMainTrack(window.__flxCurrentTrack);
-                } else {
+                if (isPlayingGamAd && imaAdsManager) {
+                    try {
+                        imaAdsManager.resume();
+                        gamPaused = false;
+                        playPauseBtn.innerHTML = FLX_SVG_PAUSE;
+                    } catch (e) {}
+                    return;
+                }
+                const targetTrack = pendingMainTrack || window.__flxCurrentTrack;
+                if (targetTrack) {
+                    startMainTrack(targetTrack);
+                } else if (audio.getAttribute('src')) {
                     audio.load();
                     audio.play().catch(() => {});
                 }
@@ -732,12 +1038,25 @@
     audio.addEventListener('playing', hideAudioError);
 
     audio.addEventListener('error', () => {
+        const rawSrc = (audio.getAttribute('src') || '').trim();
+        const errCode = audio.error ? audio.error.code : 0;
+
+        // Ignora fonte vazia, aborto normal na troca de mídia ou erro paralelo durante anúncio VAST/IMA
+        if (!rawSrc || errCode === 1 || isPlayingGamAd || isLoadingGamAd) {
+            return;
+        }
+
+        // Evita exibir erro se o player estiver fechado ou ainda restaurando sessão em segundo plano
+        if (window.getComputedStyle(bar).display === 'none' || isRestoringSession) {
+            return;
+        }
+
         stopHeartbeatLoop();
         if (isPlayingPreroll && pendingMainTrack) {
             startMainTrack(pendingMainTrack);
             return;
         }
-        if (!audio.src) return;
+
         playPauseBtn.innerHTML = FLX_SVG_PLAY;
         showAudioError('Não foi possível reproduzir o áudio. Verifique sua conexão ou tente novamente.');
     });
@@ -765,6 +1084,7 @@
     playPauseBtn.addEventListener('click', () => {
         if (isPlayingGamAd && imaAdsManager) {
             if (gamPaused) {
+                hideAudioError();
                 imaAdsManager.resume();
                 gamPaused = false;
                 playPauseBtn.innerHTML = FLX_SVG_PAUSE;
@@ -806,8 +1126,11 @@
         stopHeartbeatLoop();
         activeStationId = null;
         destroyGamManager();
+        isLoadingGamAd = false;
+        hideAudioError();
         audio.pause();
-        audio.src = '';
+        audio.removeAttribute('src');
+        audio.load();
         resetAdSlot();
         setMinimized(false); bar.style.display = 'none';
     });

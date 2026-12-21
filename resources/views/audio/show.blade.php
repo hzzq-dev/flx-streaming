@@ -17,15 +17,18 @@
         .flx-nav a { color:#e5e7eb; text-decoration:none; font-weight:600; margin-left:18px; font-size:14px; }
         .flx-nav a:hover { color:#fff; }
         .flx-container { max-width:1240px; margin:0 auto; padding:28px 20px; }
-        .flx-hero-full { position:relative; width:100%; overflow:hidden; background:linear-gradient(135deg, #141821 0%, #0f131c 100%); border-bottom:1px solid rgba(255,255,255,0.08); }
+        .flx-hero-full { position:relative; width:100%; overflow:hidden; background:linear-gradient(135deg, #141821 0%, #0f131c 100%); border-bottom:1px solid rgba(255,255,255,0.08); color:#ffffff !important; }
+        .flx-hero-full h1, .flx-hero-full .flx-hero-desc, .flx-hero-full .flx-hero-next, .flx-hero-full .flx-hero-next strong { color:#ffffff !important; }
+        .flx-hero-full.has-banner h1, .flx-hero-full.has-banner .flx-hero-desc, .flx-hero-full.has-banner .flx-hero-next { text-shadow:0 1px 4px rgba(0,0,0,0.65); }
         .flx-hero-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; z-index:0; }
-        .flx-hero-overlay { position:absolute; inset:0; background:linear-gradient(90deg, rgba(11,13,18,0.92) 0%, rgba(11,13,18,0.72) 55%, rgba(11,13,18,0.45) 100%); z-index:1; }
+        .flx-hero-overlay { position:absolute; inset:0; background:linear-gradient(90deg, rgba(11,13,18,0.95) 0%, rgba(11,13,18,0.84) 58%, rgba(11,13,18,0.50) 100%); z-index:1; }
         .flx-hero-inner { position:relative; z-index:2; max-width:1240px; margin:0 auto; padding:36px 20px; display:flex; flex-wrap:wrap; gap:24px; align-items:center; }
         .flx-hero-cover { width:150px; height:150px; border-radius:14px; object-fit:cover; background:#1f2430; flex-shrink:0; box-shadow:0 12px 30px rgba(0,0,0,0.45); }
-        .flx-badge-live { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(225,29,72,0.16); border:1px solid rgba(225,29,72,0.4); color:#fda4af; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px; }
+        .flx-badge-live { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(15,19,28,0.82) !important; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); border:1px solid rgba(244,63,94,0.6); color:#ffffff !important; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px; }
         .flx-dot { width:7px; height:7px; border-radius:50%; background:#f43f5e; display:inline-block; animation:flxPulse 1.4s infinite; }
         @keyframes flxPulse { 0%,100% { opacity:1; } 50% { opacity:0.35; } }
-        .flx-now-box { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); font-size:13px; margin:0 0 16px; }
+        .flx-now-box { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 14px; border-radius:10px; background:rgba(12,15,22,0.88) !important; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.2); box-shadow:0 8px 24px rgba(0,0,0,0.4); color:#ffffff !important; font-size:13px; margin:0 0 16px; }
+        .flx-now-box strong, .flx-now-box span { color:#ffffff !important; }
         .flx-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:11px 18px; border-radius:10px; border:none; font-weight:700; font-size:13px; cursor:pointer; transition:opacity .2s; }
         .flx-btn:hover { opacity:0.9; }
         .flx-btn-live { background:#e11d48; color:#fff; }
@@ -76,7 +79,7 @@
     @endphp
 
     {{-- CABEÇALHO DA EMISSORA (LARGURA TOTAL) --}}
-    <section class="flx-hero-full">
+    <section class="flx-hero-full {{ $station->banner_src ? 'has-banner' : '' }}">
         @if ($station->banner_src)
             <img src="{{ $station->banner_src }}" alt="{{ $station->name }}" class="flx-hero-bg">
             <div class="flx-hero-overlay"></div>
@@ -92,10 +95,10 @@
                     </div>
                 @endif
 
-                <h1 style="font-size:28px; font-weight:800; margin:0 0 8px;">{{ $station->name }}</h1>
+                <h1 style="font-size:28px; font-weight:800; margin:0 0 8px; color:#ffffff;">{{ $station->name }}</h1>
 
                 @if ($station->description)
-                    <p style="color:#9ca3af; margin:0 0 14px; line-height:1.5;">{{ $station->description }}</p>
+                    <p class="flx-hero-desc" style="color:#ffffff; margin:0 0 14px; line-height:1.5;">{{ $station->description }}</p>
                 @endif
 
                 @if ($currentProgram)
@@ -104,9 +107,9 @@
                         <div>
                             <strong style="color:#fff;">{{ $currentProgram->program_name }}</strong>
                             @if (filled($currentProgram->host_name))
-                                <span style="color:#9ca3af;">— {{ $currentProgram->host_name }}</span>
+                                <span style="color:#ffffff;">— {{ $currentProgram->host_name }}</span>
                             @endif
-                            <span style="color:#6b7280; font-size:12px;">
+                            <span style="color:#ffffff; font-size:12px;">
                                 ({{ substr((string) $currentProgram->start_time, 0, 5) }} – {{ substr((string) $currentProgram->end_time, 0, 5) }})
                             </span>
                         </div>
@@ -133,8 +136,8 @@
                     $nextProgram = method_exists($station, 'nextProgram') ? $station->nextProgram() : null;
                 @endphp
                 @if ($nextProgram)
-                    <div style="font-size:12px; color:#9ca3af; margin:0 0 12px;">
-                        <strong style="color:#d1d5db;">A seguir:</strong>
+                    <div class="flx-hero-next" style="font-size:12px; color:#ffffff; margin:0 0 12px;">
+                        <strong style="color:#ffffff;">A seguir:</strong>
                         {{ $nextProgram->program_name }}
                     </div>
                 @endif
@@ -336,8 +339,15 @@
                     @else
                         @foreach ($episodes as $episode)
                             <div class="flx-ep">
-                                <div style="min-width:0;">
-                                    <h3 style="font-size:15px; font-weight:700; margin:0 0 4px;">{{ $episode->title }}</h3>
+                                <div style="min-width:0; flex:1;">
+                                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 4px;">
+                                        <h3 style="font-size:15px; font-weight:700; margin:0;">{{ $episode->title }}</h3>
+                                        @if ($episode->is_youtube)
+                                            <span style="display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px; background:rgba(220,38,38,0.2); border:1px solid rgba(248,113,113,0.45); color:#fecaca; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em;">
+                                                YouTube
+                                            </span>
+                                        @endif
+                                    </div>
                                     @if ($episode->description)
                                         <p style="font-size:13px; color:#9ca3af; margin:0 0 4px;">{{ $episode->description }}</p>
                                     @endif
@@ -346,19 +356,21 @@
                                     @endif
                                 </div>
 
-                                @if (filled($episode->audio_src))
+                                @if ($episode->is_youtube || filled($episode->audio_src))
                                     <button
                                         type="button"
                                         class="flx-btn flx-btn-sec js-play-audio"
                                         data-kind="episode"
+                                        data-source-type="{{ $episode->is_youtube ? 'youtube' : 'file' }}"
+                                        data-youtube-id="{{ $episode->youtube_id ?? '' }}"
                                         data-id="{{ $episode->id }}"
                                         data-station-id="{{ $station->id }}"
                                         data-station-name="{{ $station->name }}"
                                         data-title="{{ $episode->title }}"
-                                        data-audio-url="{{ $episode->audio_src }}"
+                                        data-audio-url="{{ $episode->is_youtube ? ($episode->youtube_url ?? '') : $episode->audio_src }}"
                                         data-cover="{{ $episode->cover_src ?? '' }}"
                                     >
-                                        ▶ Ouvir
+                                        {{ $episode->is_youtube ? '▶ Assistir' : '▶ Ouvir' }}
                                     </button>
                                 @endif
                             </div>
@@ -399,6 +411,8 @@
                 if (typeof window.flxPlayAudio === 'function') {
                     window.flxPlayAudio({
                         kind: btn.dataset.kind,
+                        sourceType: btn.dataset.sourceType || '',
+                        youtubeId: btn.dataset.youtubeId || '',
                         id: Number(btn.dataset.id),
                         stationId: Number(btn.dataset.stationId),
                         stationName: btn.dataset.stationName,

@@ -70,39 +70,275 @@
 
 @if($totalSlides > 0)
 <style id="flx-promo-carousel-fit">
+  #promo-carousel {
+    container-type: inline-size;
+    container-name: promo-banner;
+  }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-text-col {
+    min-width: 0;
+    --promo-scale: 1;
+    --promo-title-scale: 1;
+    --promo-sub-scale: 1;
+  }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline {
+    text-wrap: balance;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline.is-force-wrap,
+  #promo-carousel .promo-slide[data-slide-type="promo"] h2.is-force-wrap {
+    overflow-wrap: break-word;
+  }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] {
+    aspect-ratio: 3 / 4.45 !important;
+  }
+
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] img {
+    object-fit: cover !important;
+    object-position: top center !important;
+  }
+
+  /* ===== DESKTOP (>= 1024px) ===== */
   @media (min-width: 1024px) {
     #promo-carousel .promo-slide {
-      height: clamp(450px, 58vh, 630px) !important;
-      min-height: 450px !important;
-      max-height: 630px !important;
+      min-height: clamp(410px, 54vh, 580px) !important;
+      height: auto !important;
+      max-height: none !important;
     }
+
     #promo-carousel .promo-slide[data-slide-type="video"] > div.relative.z-10 {
       padding-bottom: 3.5rem !important;
     }
-    #promo-carousel .promo-slide[data-slide-type="promo"] .aspect-\[3\/4\] {
-      max-height: 360px !important;
-    }
-  }
 
-  @media (min-width: 1024px) {
-    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] > div.relative.z-10 {
+    #promo-carousel .promo-slide[data-slide-type="promo"] > div.relative.z-10 {
+      display: flex !important;
+      flex-direction: row !important;
       align-items: center !important;
-      gap: 2rem !important;
+      justify-content: space-between !important;
+      gap: clamp(1.25rem, 2.6vw, 2.5rem) !important;
+      padding: clamp(1.6rem, 3vh, 2.5rem) clamp(3.25rem, 5vw, 4.5rem) clamp(2.65rem, 4.2vh, 3.25rem) clamp(3.25rem, 5vw, 4.5rem) !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
     }
-    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-col {
-      flex: 1 1 auto !important;
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-text-col {
+      flex: 1 1 0% !important;
       min-width: 0 !important;
-      width: auto !important;
-      max-width: 680px !important;
+      max-width: 100% !important;
     }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="0"] .promo-text-col {
+      max-width: 48rem !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] h2 {
+      font-size: calc(clamp(1.05rem, 1.7vw, 1.65rem) * var(--promo-title-scale, 1)) !important;
+      line-height: 1.18 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline {
+      font-size: calc(clamp(1.65rem, 3.4vw, 3.3rem) * var(--promo-scale, 1)) !important;
+      line-height: 1.05 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-headline {
+      font-size: calc(clamp(1.35rem, 2.55vw, 2.55rem) * var(--promo-scale, 1)) !important;
+      line-height: 1.08 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
+      font-size: calc(clamp(0.875rem, 1.2vw, 1.15rem) * var(--promo-sub-scale, 1)) !important;
+      line-height: 1.35 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-cards-col {
+      flex: 0 1 auto !important;
+      min-width: 0 !important;
+      align-items: flex-end !important;
+    }
+
+    /* 1 card no desktop */
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-col {
+      flex: 0 1 46% !important;
+      max-width: 46% !important;
+      width: auto !important;
+    }
+
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-grid {
+      display: flex !important;
+      justify-content: flex-end !important;
       width: 100% !important;
       max-width: 100% !important;
     }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item {
+      width: clamp(260px, 36vw, 540px) !important;
+      max-width: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      max-height: clamp(210px, 42vh, 355px) !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item[data-card-type="jornal"] {
+      width: clamp(185px, 20vw, 255px) !important;
+      max-width: 100% !important;
+      aspect-ratio: 3 / 4.45 !important;
+      max-height: clamp(270px, 46vh, 375px) !important;
+      margin-left: auto !important;
+    }
+
+    /* 2 cards no desktop */
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-cards-col {
+      flex: 0 1 50% !important;
+      max-width: 50% !important;
+      width: 50% !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-cards-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: clamp(0.75rem, 1.4vw, 1.25rem) !important;
+      width: 100% !important;
+      max-width: 520px !important;
+      margin-left: auto !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-card-item {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: clamp(250px, 44vh, 355px) !important;
+    }
+
+    /* 3 cards no desktop */
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-cards-col {
+      flex: 0 1 58% !important;
+      max-width: 58% !important;
+      width: 58% !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-cards-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: clamp(0.6rem, 1.15vw, 1rem) !important;
+      width: 100% !important;
+      max-width: 660px !important;
+      margin-left: auto !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-card-item {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: clamp(220px, 40vh, 325px) !important;
+    }
+
+    @supports (width: 1cqi) {
+      #promo-carousel .promo-slide[data-slide-type="promo"] h2 {
+        font-size: calc(clamp(1.05rem, 1.9cqi, 1.65rem) * var(--promo-title-scale, 1)) !important;
+      }
+      #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline {
+        font-size: calc(clamp(1.65rem, 3.75cqi, 3.3rem) * var(--promo-scale, 1)) !important;
+      }
+      #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-headline {
+        font-size: calc(clamp(1.35rem, 2.8cqi, 2.55rem) * var(--promo-scale, 1)) !important;
+      }
+      #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
+        font-size: calc(clamp(0.875rem, 1.25cqi, 1.15rem) * var(--promo-sub-scale, 1)) !important;
+      }
+      #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item {
+        width: clamp(250px, 40cqi, 540px) !important;
+      }
+      #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item[data-card-type="jornal"] {
+        width: clamp(185px, 22cqi, 255px) !important;
+      }
+    }
+  }
+
+  /* ===== TABLET / JANELAS INTERMEDIÁRIAS (640px – 1023px) ===== */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #promo-carousel .promo-slide[data-slide-type="promo"] > div.relative.z-10 {
+      padding: 1.5rem 3.25rem 2.85rem 3.25rem !important;
+      gap: 1.25rem !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] h2 {
+      font-size: calc(clamp(1rem, 2.2vw, 1.4rem) * var(--promo-title-scale, 1)) !important;
+      line-height: 1.2 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline {
+      font-size: calc(clamp(1.45rem, 3.9vw, 2.45rem) * var(--promo-scale, 1)) !important;
+      line-height: 1.08 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
+      font-size: calc(clamp(0.85rem, 1.7vw, 1.02rem) * var(--promo-sub-scale, 1)) !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] > div.relative.z-10 {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 1.25rem !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-text-col {
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-col {
+      flex: 0 0 auto !important;
+      width: clamp(165px, 28vw, 235px) !important;
+      max-width: 42% !important;
+      align-items: flex-end !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-grid {
+      display: flex !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item {
       width: 100% !important;
-      aspect-ratio: 16 / 9 !important;
-      max-height: 380px !important;
+      max-height: 310px !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-cards-col,
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-cards-col {
+      width: 100% !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-cards-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.85rem !important;
+      width: 100% !important;
+      max-width: 460px !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-cards-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 0.75rem !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-card-item,
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-card-item {
+      width: 100% !important;
+      max-height: 260px !important;
     }
   }
 
@@ -116,6 +352,7 @@
     }
   }
 
+  /* ===== MOBILE (< 640px) ===== */
   @media (max-width: 639px) {
     #promo-carousel .promo-slide {
       min-height: 275px !important;
@@ -125,44 +362,43 @@
       gap: 0.75rem !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"] h2 {
-      font-size: 1.125rem !important;
+      font-size: calc(clamp(0.95rem, 3.8vw, 1.1rem) * var(--promo-title-scale, 1)) !important;
       line-height: 1.2 !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"] .promo-headline {
-      font-size: 1.25rem !important;
+      font-size: calc(clamp(1.15rem, 5.2vw, 1.45rem) * var(--promo-scale, 1)) !important;
       line-height: 1.12 !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
-      font-size: 0.8125rem !important;
+      font-size: calc(clamp(0.75rem, 3.2vw, 0.85rem) * var(--promo-sub-scale, 1)) !important;
       line-height: 1.3 !important;
     }
 
-    /* 1 card no mobile: texto à esquerda + pôster compacto à direita */
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] > div.relative.z-10 {
       flex-direction: row !important;
       align-items: center !important;
       justify-content: space-between !important;
-      gap: 0.85rem !important;
+      gap: 0.75rem !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-text-col {
-      flex: 1 1 auto !important;
+      flex: 1 1 0% !important;
       min-width: 0 !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-col {
-      width: 122px !important;
-      flex: 0 0 122px !important;
+      width: clamp(104px, 31vw, 128px) !important;
+      flex: 0 0 clamp(104px, 31vw, 128px) !important;
       align-items: flex-end !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-cards-grid {
-      width: 122px !important;
-      max-width: 122px !important;
+      width: 100% !important;
+      max-width: 100% !important;
     }
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item {
+      width: 100% !important;
       aspect-ratio: 3 / 4 !important;
-      max-height: 164px !important;
+      max-height: 170px !important;
     }
 
-    /* 2 cards no mobile */
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-cards-grid {
       max-width: 100% !important;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -172,8 +408,11 @@
       aspect-ratio: 4 / 3.8 !important;
       max-height: 138px !important;
     }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-card-item[data-card-type="jornal"] {
+      aspect-ratio: 3 / 4 !important;
+      max-height: 185px !important;
+    }
 
-    /* 3 cards no mobile: proporção mais equilibrada sem esticar */
     #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-cards-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       gap: 0.5rem !important;
@@ -182,6 +421,10 @@
       aspect-ratio: 1 / 1.06 !important;
       max-height: 122px !important;
     }
+    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-card-item[data-card-type="jornal"] {
+      aspect-ratio: 3 / 4 !important;
+      max-height: 155px !important;
+    }
     #promo-carousel .promo-slide[data-slide-type="promo"] .promo-radio-badge {
       top: 0.375rem !important;
       left: 0.375rem !important;
@@ -189,7 +432,6 @@
       font-size: 8px !important;
     }
 
-    /* Slide de vídeo direto no mobile */
     #promo-carousel .promo-slide[data-slide-type="video"] > div.relative.z-10 {
       padding: 3.5rem 1.15rem 3.75rem 1.15rem !important;
     }
@@ -199,31 +441,6 @@
     }
   }
 
-  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] {
-    aspect-ratio: 3 / 4.45 !important;
-  }
-  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] img {
-    object-fit: cover !important;
-    object-position: top center !important;
-  }
-  @media (min-width: 1024px) {
-    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="1"] .promo-card-item[data-card-type="jornal"] {
-      width: 245px !important;
-      aspect-ratio: 3 / 4.45 !important;
-      max-height: 365px !important;
-      margin-left: auto !important;
-    }
-  }
-  @media (max-width: 639px) {
-    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="2"] .promo-card-item[data-card-type="jornal"] {
-      aspect-ratio: 3 / 4 !important;
-      max-height: 185px !important;
-    }
-    #promo-carousel .promo-slide[data-slide-type="promo"][data-card-count="3"] .promo-card-item[data-card-type="jornal"] {
-      aspect-ratio: 3 / 4 !important;
-      max-height: 155px !important;
-    }
-  }
   /* FLX_IOS_PROMO_LAYER: evita retângulo escuro de composição do WebKit no canto superior esquerdo */
   #promo-carousel .promo-slide {
     -webkit-backface-visibility: hidden;
@@ -352,6 +569,32 @@
           $bannerFootnoteBottom = $bannerObj->footnote_bottom ?? null;
           $bannerShadowOpacity = $resolveShadowOpacity($bannerObj->hero_shadow ?? null);
           $bannerDurationSec = max(2, min(120, (int) (($bannerObj->display_seconds ?? 0) ?: 8)));
+          $hText = trim((string) ($bannerHeadline ?? ''));
+          $tText = trim((string) $bannerTitle);
+          $sText = trim((string) ($bannerSubtitle ?? ''));
+          $hLen = mb_strlen($hText);
+          $tLen = mb_strlen($tText);
+          $sLen = mb_strlen($sText);
+          $effectiveLen = $hLen > 0 ? $hLen : $tLen;
+
+          $promoInitScale = match (true) {
+            $effectiveLen <= 12 => 1.38,
+            $effectiveLen <= 20 => 1.22,
+            $effectiveLen <= 30 => 1.04,
+            $effectiveLen <= 44 => 0.90,
+            $effectiveLen <= 62 => 0.78,
+            $effectiveLen <= 85 => 0.68,
+            default => 0.58,
+          };
+          if ($sLen > 75) {
+            $promoInitScale *= 0.92;
+          }
+          if ($sLen > 130) {
+            $promoInitScale *= 0.90;
+          }
+          $promoInitScale = round(max(0.52, min(1.42, $promoInitScale)), 3);
+          $promoTitleScale = round(max(0.75, min(1.25, 1 + ($promoInitScale - 1) * 0.55)), 3);
+          $promoSubScale = round(max(0.80, min(1.16, 1 + ($promoInitScale - 1) * 0.40)), 3);
         @endphp
 
         <div class="promo-slide w-full shrink-0 flex relative items-center overflow-hidden" data-card-count="{{ $videoCount }}" data-duration="{{ $bannerDurationSec }}"
@@ -369,7 +612,7 @@
 
           <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pt-6 pb-11 sm:py-8 lg:py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 lg:gap-8">
             <!-- Lado Esquerdo: Chamada + Botão -->
-            <div class="promo-text-col max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5">
+            <div class="promo-text-col max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5" data-base-scale="{{ $promoInitScale }}" style="--promo-scale: {{ $promoInitScale }}; --promo-title-scale: {{ $promoTitleScale }}; --promo-sub-scale: {{ $promoSubScale }};">
               <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
                 {{ $bannerTitle }}
               </h2>
@@ -916,4 +1159,109 @@
   <h1 class="text-2xl font-bold">Nenhum vídeo publicado ainda</h1>
   <p class="text-gray-400 text-sm">Cadastre sua primeira categoria e vídeo em <code class="text-red-400">/admin</code>.</p>
 </section>
+
+<script id="flx-promo-autofit">
+(function () {
+  const carousel = document.getElementById('promo-carousel');
+  if (!carousel) return;
+
+  const slides = Array.from(carousel.querySelectorAll('.promo-slide[data-slide-type="promo"]'));
+  if (!slides.length) return;
+
+  function applyScale(textCol, s) {
+    const scale = Math.max(0.50, Math.min(1.45, s));
+    const titleScale = Math.max(0.74, Math.min(1.26, 1 + (scale - 1) * 0.55));
+    const subScale = Math.max(0.80, Math.min(1.16, 1 + (scale - 1) * 0.40));
+    textCol.style.setProperty('--promo-scale', scale.toFixed(3));
+    textCol.style.setProperty('--promo-title-scale', titleScale.toFixed(3));
+    textCol.style.setProperty('--promo-sub-scale', subScale.toFixed(3));
+  }
+
+  function fitSlide(slide) {
+    const textCol = slide.querySelector('.promo-text-col');
+    if (!textCol || textCol.clientWidth < 80) return;
+
+    const headline = textCol.querySelector('.promo-headline');
+    const title = textCol.querySelector('h2');
+    const cardsCol = slide.querySelector('.promo-cards-col');
+    const cardCount = Number(slide.dataset.cardCount || 0);
+    const cw = carousel.clientWidth || window.innerWidth;
+    const baseScale = parseFloat(textCol.dataset.baseScale || '1') || 1;
+
+    let maxH;
+    if (cw >= 1024) {
+      const cardsH = cardsCol ? cardsCol.offsetHeight : 0;
+      const vhCap = Math.round(window.innerHeight * 0.44);
+      maxH = Math.max(290, Math.min(400, Math.max(cardsH + 24, vhCap)));
+    } else if (cw >= 640) {
+      maxH = cardCount === 1 ? 265 : 215;
+    } else {
+      maxH = cardCount === 1 ? 180 : 155;
+    }
+
+    const minScale = 0.50;
+    const maxScale = Math.min(1.45, Math.max(baseScale + 0.12, 0.72));
+
+    if (headline) headline.classList.remove('is-force-wrap');
+    if (title) title.classList.remove('is-force-wrap');
+
+    const fits = () => {
+      if (textCol.scrollHeight > maxH) return false;
+      if (headline && headline.scrollWidth > headline.clientWidth + 2) return false;
+      if (title && title.scrollWidth > title.clientWidth + 2) return false;
+      return true;
+    };
+
+    // Testa primeiro o maior tamanho possível (pouco texto -> letra maior)
+    applyScale(textCol, maxScale);
+    if (fits()) return;
+
+    // Se passou do espaço, busca binária até encaixar exatamente sem cortar
+    let lo = minScale;
+    let hi = maxScale;
+    let best = minScale;
+
+    for (let i = 0; i < 7; i++) {
+      const mid = (lo + hi) / 2;
+      applyScale(textCol, mid);
+      if (fits()) {
+        best = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+
+    applyScale(textCol, best);
+
+    if (headline && headline.scrollWidth > headline.clientWidth + 2) {
+      headline.classList.add('is-force-wrap');
+    }
+    if (title && title.scrollWidth > title.clientWidth + 2) {
+      title.classList.add('is-force-wrap');
+    }
+  }
+
+  function fitAll() {
+    if (!carousel.isConnected || carousel.clientWidth < 120) return;
+    slides.forEach(fitSlide);
+  }
+
+  let resizeTimer = null;
+  const scheduleFit = () => {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fitAll, 70);
+  };
+
+  fitAll();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitAll).catch(() => {});
+  }
+  window.addEventListener('resize', scheduleFit, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(scheduleFit);
+    ro.observe(carousel);
+  }
+})();
+</script>
 @endif

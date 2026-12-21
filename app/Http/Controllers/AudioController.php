@@ -210,6 +210,7 @@ class AudioController
 
         if ($kind === 'station' && $id > 0) {
             RadioStation::whereKey($id)->increment('plays_count');
+            \App\Services\RadioAudienceRecorder::recordPlay($id);
         } elseif ($kind === 'episode' && $id > 0) {
             AudioEpisode::whereKey($id)->increment('plays_count');
         }
@@ -252,6 +253,8 @@ class AudioController
         $activeCount = RadioListener::where('radio_station_id', $stationId)
             ->where('last_seen_at', '>=', $now->copy()->subSeconds(60))
             ->count();
+
+        \App\Services\RadioAudienceRecorder::recordHeartbeat($stationId, $listenerKey, $activeCount, $now);
 
         return response()->json([
             'ok' => true,
