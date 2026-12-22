@@ -86,22 +86,40 @@ class NewspaperController
         }
 
         $today = now()->toDateString();
+        $now = now();
 
         $edition->increment('read_seconds', $seconds);
 
         try {
-            DB::statement(
-                'INSERT INTO newspaper_daily_stats (newspaper_edition_id, date, views_count, read_seconds, created_at, updated_at)
-                 VALUES (?, ?, 0, ?, NOW(), NOW())
-                 ON DUPLICATE KEY UPDATE read_seconds = read_seconds + ?, updated_at = NOW()',
-                [$edition->id, $today, $seconds, $seconds]
+            DB::table('newspaper_daily_stats')->upsert(
+                [[
+                    'newspaper_edition_id' => $edition->id,
+                    'date' => $today,
+                    'views_count' => 0,
+                    'read_seconds' => $seconds,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]],
+                ['newspaper_edition_id', 'date'],
+                [
+                    'read_seconds' => DB::raw('read_seconds + ' . (int) $seconds),
+                    'updated_at' => $now,
+                ]
             );
 
-            DB::statement(
-                'INSERT INTO newspaper_reader_daily_stats (reader_key, date, read_seconds, created_at, updated_at)
-                 VALUES (?, ?, ?, NOW(), NOW())
-                 ON DUPLICATE KEY UPDATE read_seconds = read_seconds + ?, updated_at = NOW()',
-                [$readerKey, $today, $seconds, $seconds]
+            DB::table('newspaper_reader_daily_stats')->upsert(
+                [[
+                    'reader_key' => $readerKey,
+                    'date' => $today,
+                    'read_seconds' => $seconds,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]],
+                ['reader_key', 'date'],
+                [
+                    'read_seconds' => DB::raw('read_seconds + ' . (int) $seconds),
+                    'updated_at' => $now,
+                ]
             );
         } catch (\Throwable) {
             // Mantém resposta estável caso alguma tabela auxiliar não exista
@@ -237,11 +255,20 @@ class NewspaperController
         if (! $request->session()->has($sessionKey)) {
             $edition->increment('views_count');
             try {
-                DB::statement(
-                    'INSERT INTO newspaper_daily_stats (newspaper_edition_id, date, views_count, created_at, updated_at)
-                     VALUES (?, ?, 1, NOW(), NOW())
-                     ON DUPLICATE KEY UPDATE views_count = views_count + 1, updated_at = NOW()',
-                    [$edition->id, now()->toDateString()]
+                $now = now();
+                DB::table('newspaper_daily_stats')->upsert(
+                    [[
+                        'newspaper_edition_id' => $edition->id,
+                        'date' => $now->toDateString(),
+                        'views_count' => 1,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]],
+                    ['newspaper_edition_id', 'date'],
+                    [
+                        'views_count' => DB::raw('views_count + 1'),
+                        'updated_at' => $now,
+                    ]
                 );
             } catch (\Throwable) {
                 // Mantém a exibição do jornal mesmo se a tabela diária ainda não existir
@@ -251,6 +278,7 @@ class NewspaperController
 
         $selectedMonth = trim((string) $request->query('mes', ''));
         $search = trim((string) $request->query('q', ''));
+        $isSqlite = DB::getDriverName() === 'sqlite';
 
         $archiveQuery = NewspaperEdition::published()
             ->where('id', '!=', $edition->id)
@@ -266,17 +294,25 @@ class NewspaperController
         }
 
         if ($search !== '') {
-            $archiveQuery->where(function ($q) use ($search): void {
+            $dateExpr = $isSqlite
+                ? "strftime('%d/%m/%Y', edition_date) LIKE ?"
+                : "DATE_FORMAT(edition_date, '%d/%m/%Y') LIKE ?";
+
+            $archiveQuery->where(function ($q) use ($search, $dateExpr): void {
                 $q->where('title', 'like', '%' . $search . '%')
                     ->orWhere('slug', 'like', '%' . $search . '%')
-                    ->orWhereRaw("DATE_FORMAT(edition_date, '%d/%m/%Y') LIKE ?", ['%' . $search . '%']);
+                    ->orWhereRaw($dateExpr, ['%' . $search . '%']);
             });
         }
 
         $archiveEditions = $archiveQuery->paginate(12)->withQueryString();
 
+        $ymExpr = $isSqlite
+            ? "strftime('%Y-%m', edition_date) as ym"
+            : "DATE_FORMAT(edition_date, '%Y-%m') as ym";
+
         $availableMonths = NewspaperEdition::published()
-            ->select(DB::raw("DATE_FORMAT(edition_date, '%Y-%m') as ym"))
+            ->select(DB::raw($ymExpr))
             ->distinct()
             ->orderByDesc('ym')
             ->pluck('ym');

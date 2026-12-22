@@ -20,7 +20,9 @@ Route::get('/embed/{video:slug}', [CatalogController::class, 'embed'])->name('em
 Route::post('/telemetria/ping', [TelemetryController::class, 'ping'])->middleware('throttle:telemetry')->name('telemetry.ping');
 Route::get('/buscar', [CatalogController::class, 'search'])->name('search');
 Route::get('/buscar/autocomplete', [CatalogController::class, 'autocomplete'])->name('search.autocomplete');
-Route::post('/controle-parental/verificar-pin', [AccountController::class, 'verifyParentalPin'])->name('parental.verify-pin');
+Route::post('/controle-parental/verificar-pin', [AccountController::class, 'verifyParentalPin'])
+    ->middleware(['auth', 'throttle:parental-pin'])
+    ->name('parental.verify-pin');
 Route::get('/vmap/{video:slug}.xml', [CatalogController::class, 'vmap'])->name('vmap');
 Route::get('/sitemap.xml', [CatalogController::class, 'sitemap'])->name('sitemap');
 Route::get('/serie/{series:slug}', [CatalogController::class, 'series'])->name('series.show');
@@ -40,10 +42,12 @@ Route::get('/playlists/anuncio', [PlaylistController::class, 'ad'])->name('playl
 Route::post('/playlists/play', [PlaylistController::class, 'trackPlay'])->middleware('throttle:60,1')->name('playlists.play');
 Route::get('/playlists/{playlist:slug}', [PlaylistController::class, 'show'])->name('playlists.show');
 
-// Integração Looker Studio (protegida por token no controller)
-Route::get('/integracao/looker/videos.csv', [LookerExportController::class, 'videos']);
-Route::get('/integracao/looker/assinantes.csv', [LookerExportController::class, 'subscribers']);
-Route::get('/integracao/looker/enquetes.csv', [LookerExportController::class, 'polls']);
+// Integração Looker Studio (protegida por token no controller e rate limiting)
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/integracao/looker/videos.csv', [LookerExportController::class, 'videos']);
+    Route::get('/integracao/looker/assinantes.csv', [LookerExportController::class, 'subscribers']);
+    Route::get('/integracao/looker/enquetes.csv', [LookerExportController::class, 'polls']);
+});
 
 // Rotas apenas para visitantes (login, 2FA e cadastro)
 Route::middleware('guest')->group(function () {

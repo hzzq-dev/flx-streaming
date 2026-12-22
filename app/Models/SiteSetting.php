@@ -50,16 +50,47 @@ class SiteSetting extends Model
 
     protected static ?self $instance = null;
 
+    public const CACHE_KEY = 'site_setting:current:v1';
+
     protected static function booted(): void
     {
-        static::saved(fn () => static::$instance = null);
-        static::deleted(fn () => static::$instance = null);
+        $flush = static function (): void {
+            static::$instance = null;
+            try {
+                \Illuminate\Support\Facades\Cache::forget(static::CACHE_KEY);
+            } catch (\Throwable) {
+                // Ignore cache errors during boot/console edge cases
+            }
+        };
+
+        static::saved($flush);
+        static::deleted($flush);
     }
 
     public static function current(): self
     {
         if (static::$instance instanceof self) {
             return static::$instance;
+        }
+
+        try {
+            $cached = \Illuminate\Support\Facades\Cache::remember(
+                static::CACHE_KEY,
+                now()->addMinutes(10),
+                static fn () => static::firstOrCreate(
+                    ['id' => 1],
+                    [
+                        'ads_enabled' => true,
+                        'gam_vast_ad_unit' => '/269222276/fluxo',
+                    ]
+                )
+            );
+
+            if ($cached instanceof self) {
+                return static::$instance = $cached;
+            }
+        } catch (\Throwable) {
+            // Fallback direto ao banco se o cache ainda não estiver disponível
         }
 
         return static::$instance = static::firstOrCreate(

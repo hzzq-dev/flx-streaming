@@ -20,14 +20,22 @@ class RadioAudienceRecorder
             $hour = (int) $now->format('G');
             $ts = $now->toDateTimeString();
 
-            DB::statement(
-                'INSERT INTO radio_hourly_stats
-                    (radio_station_id, stat_date, hour, unique_listeners, peak_listeners, plays_count, created_at, updated_at)
-                 VALUES (?, ?, ?, 0, 0, 1, ?, ?)
-                 ON DUPLICATE KEY UPDATE
-                    plays_count = plays_count + 1,
-                    updated_at = ?',
-                [$stationId, $date, $hour, $ts, $ts, $ts]
+            DB::table('radio_hourly_stats')->upsert(
+                [[
+                    'radio_station_id' => $stationId,
+                    'stat_date' => $date,
+                    'hour' => $hour,
+                    'unique_listeners' => 0,
+                    'peak_listeners' => 0,
+                    'plays_count' => 1,
+                    'created_at' => $ts,
+                    'updated_at' => $ts,
+                ]],
+                ['radio_station_id', 'stat_date', 'hour'],
+                [
+                    'plays_count' => DB::raw('plays_count + 1'),
+                    'updated_at' => $ts,
+                ]
             );
         } catch (Throwable) {
             // Nunca interrompe a reprodução em caso de erro de telemetria
@@ -56,16 +64,27 @@ class RadioAudienceRecorder
 
             $incUnique = $inserted > 0 ? 1 : 0;
             $peak = max(1, $activeCount);
+            $peakExpr = DB::getDriverName() === 'sqlite'
+                ? "MAX(peak_listeners, {$peak})"
+                : "GREATEST(peak_listeners, {$peak})";
 
-            DB::statement(
-                'INSERT INTO radio_hourly_stats
-                    (radio_station_id, stat_date, hour, unique_listeners, peak_listeners, plays_count, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, 0, ?, ?)
-                 ON DUPLICATE KEY UPDATE
-                    unique_listeners = unique_listeners + ?,
-                    peak_listeners = GREATEST(peak_listeners, ?),
-                    updated_at = ?',
-                [$stationId, $date, $hour, $incUnique, $peak, $ts, $ts, $incUnique, $peak, $ts]
+            DB::table('radio_hourly_stats')->upsert(
+                [[
+                    'radio_station_id' => $stationId,
+                    'stat_date' => $date,
+                    'hour' => $hour,
+                    'unique_listeners' => $incUnique,
+                    'peak_listeners' => $peak,
+                    'plays_count' => 0,
+                    'created_at' => $ts,
+                    'updated_at' => $ts,
+                ]],
+                ['radio_station_id', 'stat_date', 'hour'],
+                [
+                    'unique_listeners' => DB::raw('unique_listeners + ' . (int) $incUnique),
+                    'peak_listeners' => DB::raw($peakExpr),
+                    'updated_at' => $ts,
+                ]
             );
 
             // Limpa chaves auxiliares antigas (> 2 dias) mantendo o histórico agregado intacto

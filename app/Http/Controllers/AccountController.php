@@ -553,7 +553,7 @@ class AccountController
             $user->forceFill(['avatar' => null])->save();
 
             return redirect()
-                ->route('account.index', ['tab' => 'dados'])
+                ->route('account.index', ['aba' => 'dados'])
                 ->with('success', 'Foto removida. Voltamos para a inicial do seu nome.');
         }
 
@@ -568,7 +568,7 @@ class AccountController
             $user->forceFill(['avatar' => 'preset:' . $preset])->save();
 
             return redirect()
-                ->route('account.index', ['tab' => 'dados'])
+                ->route('account.index', ['aba' => 'dados'])
                 ->with('success', 'Avatar do perfil atualizado!');
         }
 
@@ -633,7 +633,7 @@ class AccountController
         $user->forceFill(['avatar' => $relativePath])->save();
 
         return redirect()
-            ->route('account.index', ['tab' => 'dados'])
+            ->route('account.index', ['aba' => 'dados'])
             ->with('success', 'Foto de perfil atualizada com sucesso!');
     }
 
@@ -650,6 +650,8 @@ class AccountController
 
         if ($request->boolean('remove_pin')) {
             $user->forceFill(['parental_pin' => null])->save();
+            $request->session()->forget('parental_pin_verified_user_' . $user->id);
+            $request->session()->forget('parental_pin_verified_at');
 
             return back()->with('status', 'PIN do controle parental removido.');
         }
@@ -665,15 +667,14 @@ class AccountController
             'parental_pin' => $validated['parental_pin'],
         ])->save();
 
+        $request->session()->forget('parental_pin_verified_user_' . $user->id);
+        $request->session()->forget('parental_pin_verified_at');
+
         return back()->with('status', 'PIN do controle parental salvo com sucesso.');
     }
 
     public function verifyParentalPin(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'pin' => ['required', 'digits:4'],
-        ]);
-
         $user = $request->user();
         if (! $user || empty($user->parental_pin)) {
             return response()->json([
@@ -682,12 +683,39 @@ class AccountController
             ], 422);
         }
 
+        $pinKey = 'parental_pin_fail:' . $user->id . '|' . $request->ip();
+        $pinUserKey = 'parental_pin_fail_user:' . $user->id;
+        if (
+            \Illuminate\Support\Facades\RateLimiter::tooManyAttempts($pinKey, 5)
+            || \Illuminate\Support\Facades\RateLimiter::tooManyAttempts($pinUserKey, 10)
+        ) {
+            $minutes = max(1, (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($pinKey) / 60));
+
+            return response()->json([
+                'ok' => false,
+                'message' => "Muitas tentativas inválidas. Aguarde {$minutes} minuto(s) e tente novamente.",
+            ], 429);
+        }
+
+        $validated = $request->validate([
+            'pin' => ['required', 'digits:4'],
+        ]);
+
         if (! Hash::check((string) $validated['pin'], (string) $user->parental_pin)) {
+            \Illuminate\Support\Facades\RateLimiter::hit($pinKey, 900);
+            \Illuminate\Support\Facades\RateLimiter::hit($pinUserKey, 900);
+
             return response()->json([
                 'ok' => false,
                 'message' => 'PIN incorreto. Tente novamente.',
             ], 422);
         }
+
+        \Illuminate\Support\Facades\RateLimiter::clear($pinKey);
+        \Illuminate\Support\Facades\RateLimiter::clear($pinUserKey);
+
+        $request->session()->put('parental_pin_verified_user_' . $user->id, true);
+        $request->session()->put('parental_pin_verified_at', now()->timestamp);
 
         return response()->json(['ok' => true]);
     }

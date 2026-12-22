@@ -35,14 +35,76 @@ class CatalogController
             $promoBanners = HeroBanner::visibleNow()
                 ->orderBy('sort_order')
                 ->latest()
-                ->get()
-                ->map(function (HeroBanner $banner) use ($user) {
-                    $banner->setRelation('resolvedVideos', $banner->resolveVideos($user));
-                    $banner->setRelation('resolvedRadios', $banner->resolveRadios());
-                    $banner->setRelation('resolvedJornal', $banner->resolveJornalEditions());
+                ->get();
+
+            if ($promoBanners->isNotEmpty()) {
+                $bannerVideoIds = $promoBanners
+                    ->flatMap(fn (HeroBanner $b) => collect($b->video_ids ?? [])->map(fn ($id) => (int) $id)->filter()->take(3))
+                    ->unique()
+                    ->values();
+
+                $bannerVideos = $bannerVideoIds->isNotEmpty()
+                    ? Video::whereIn('id', $bannerVideoIds)
+                        ->where('is_published', true)
+                        ->visibleForUser($user)
+                        ->with('category')
+                        ->get()
+                        ->keyBy('id')
+                    : collect();
+
+                $bannerRadioIds = $promoBanners
+                    ->flatMap(fn (HeroBanner $b) => collect($b->radio_ids ?? [])->map(fn ($id) => (int) $id)->filter()->take(3))
+                    ->unique()
+                    ->values();
+
+                $bannerRadios = $bannerRadioIds->isNotEmpty()
+                    ? RadioStation::whereIn('id', $bannerRadioIds)
+                        ->where('is_published', true)
+                        ->get()
+                        ->keyBy('id')
+                    : collect();
+
+                $maxJornalCount = (int) $promoBanners
+                    ->map(fn (HeroBanner $b) => min(3, max(0, (int) ($b->jornal_count ?? 0))))
+                    ->max();
+
+                $bannerJornalEditions = $maxJornalCount > 0
+                    ? \App\Models\NewspaperEdition::published()
+                        ->orderByDesc('edition_date')
+                        ->orderByDesc('id')
+                        ->take($maxJornalCount)
+                        ->get()
+                    : collect();
+
+                $promoBanners = $promoBanners->map(function (HeroBanner $banner) use ($bannerVideos, $bannerRadios, $bannerJornalEditions) {
+                    $resolvedVideos = collect($banner->video_ids ?? [])
+                        ->map(fn ($id) => (int) $id)
+                        ->filter()
+                        ->take(3)
+                        ->map(fn ($id) => $bannerVideos->get($id))
+                        ->filter()
+                        ->values();
+
+                    $resolvedRadios = collect($banner->radio_ids ?? [])
+                        ->map(fn ($id) => (int) $id)
+                        ->filter()
+                        ->take(3)
+                        ->map(fn ($id) => $bannerRadios->get($id))
+                        ->filter()
+                        ->values();
+
+                    $jornalCount = min(3, max(0, (int) ($banner->jornal_count ?? 0)));
+                    $resolvedJornal = $jornalCount > 0
+                        ? $bannerJornalEditions->take($jornalCount)->values()
+                        : collect();
+
+                    $banner->setRelation('resolvedVideos', $resolvedVideos);
+                    $banner->setRelation('resolvedRadios', $resolvedRadios);
+                    $banner->setRelation('resolvedJornal', $resolvedJornal);
 
                     return $banner;
                 });
+            }
 
             $featuredVideos = Video::published()
                 ->where('is_featured', true)
@@ -417,6 +479,27 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
             ->orderByDesc('id');
     }
 
+    private function hasValidParentalPinAccess(Request $request, Video $video): bool
+    {
+        $video->loadMissing('category');
+        $requiresPin = (bool) ($video->requires_pin || ($video->category && $video->category->requires_pin));
+
+        if (! $requiresPin) {
+            return true;
+        }
+
+        $user = $request->user();
+        if (! $user || empty($user->parental_pin)) {
+            return false;
+        }
+
+        $verified = (bool) $request->session()->get('parental_pin_verified_user_' . $user->id, false);
+        $verifiedAt = (int) $request->session()->get('parental_pin_verified_at', 0);
+
+        // Validade da liberação por PIN: 4 horas na sessão atual
+        return $verified && $verifiedAt > 0 && (now()->timestamp - $verifiedAt) <= 14400;
+    }
+
     public function watch(Request $request, Video $video)
     {
         abort_unless($video->isAvailableNow(), 404);
@@ -429,6 +512,17 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
                 ->with('error', 'Este conteúdo não está disponível para perfis menores de 18 anos.');
         }
 
+        $settings = SiteSetting::current();
+
+        if (! $this->hasValidParentalPinAccess($request, $video)) {
+            return response()->view('parental-gate', [
+                'settings' => $settings,
+                'videoTitle' => $video->title,
+                'isAuthenticated' => $user !== null,
+                'hasUserPin' => $user !== null && filled($user->parental_pin),
+            ]);
+        }
+
         if ($user) {
             ActivityLog::record(
                 'watched',
@@ -437,8 +531,6 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
                 ['slug' => $video->slug]
             );
         }
-
-        $settings = SiteSetting::current();
 
         $related = Video::published()
             ->visibleForUser($user)
@@ -521,6 +613,10 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
         $user = $request->user();
         if ($user && $user->isMinor() && ! $video->isAllowedForMinors()) {
             abort(403, 'Conteúdo não disponível para menores de 18 anos.');
+        }
+
+        if (! $this->hasValidParentalPinAccess($request, $video)) {
+            abort(403, 'Este conteúdo está protegido por PIN do controle parental.');
         }
 
         $settings = SiteSetting::current();

@@ -278,18 +278,63 @@ class NewspaperPdfConverter
 
     private function detectPdfPageCount(string $pdfAbsPath): int
     {
-        $psPath = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $pdfAbsPath);
-        $psExpr = sprintf('(%s) (r) file runpdfbegin pdfpagecount = quit', $psPath);
-        $cmd = sprintf('/usr/bin/gs -q -dNODISPLAY -dNOSAFER -c %s 2>/dev/null', escapeshellarg($psExpr));
+        // 1. Preferência: pdfinfo (poppler-utils), seguro e rápido
+        $pdfInfoBin = is_executable('/usr/bin/pdfinfo') ? '/usr/bin/pdfinfo' : null;
+        if ($pdfInfoBin !== null) {
+            $output = [];
+            $exitCode = 0;
+            exec(sprintf('%s %s 2>/dev/null', escapeshellarg($pdfInfoBin), escapeshellarg($pdfAbsPath)), $output, $exitCode);
 
-        $output = [];
-        $exitCode = 0;
-        exec($cmd, $output, $exitCode);
+            if ($exitCode === 0) {
+                foreach ($output as $line) {
+                    if (preg_match('/^Pages:\s+(\d+)\s*$/i', trim($line), $matches)) {
+                        $pages = (int) $matches[1];
+                        if ($pages > 0) {
+                            return $pages;
+                        }
+                    }
+                }
+            }
+        }
 
-        if ($exitCode === 0 && ! empty($output)) {
-            $lastLine = trim((string) end($output));
-            if (ctype_digit($lastLine) && (int) $lastLine > 0) {
-                return (int) $lastLine;
+        // 2. Fallback seguro via Ghostscript com -dSAFER e leitura restrita ao arquivo PDF
+        $gsBin = is_executable('/usr/bin/gs') ? '/usr/bin/gs' : null;
+        if ($gsBin !== null) {
+            $psPath = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $pdfAbsPath);
+            $psExpr = sprintf('(%s) (r) file runpdfbegin pdfpagecount = quit', $psPath);
+            $cmd = sprintf(
+                '%s -q -dNODISPLAY -dSAFER --permit-file-read=%s -c %s 2>/dev/null',
+                escapeshellarg($gsBin),
+                escapeshellarg($pdfAbsPath),
+                escapeshellarg($psExpr)
+            );
+
+            $output = [];
+            $exitCode = 0;
+            exec($cmd, $output, $exitCode);
+
+            if ($exitCode === 0 && ! empty($output)) {
+                $lastLine = trim((string) end($output));
+                if (ctype_digit($lastLine) && (int) $lastLine > 0) {
+                    return (int) $lastLine;
+                }
+            }
+        }
+
+        // 3. Fallback via Imagick::pingImage (sem decodificar todas as páginas)
+        if (class_exists(Imagick::class)) {
+            try {
+                $img = new Imagick();
+                $img->pingImage($pdfAbsPath);
+                $pages = $img->getNumberImages();
+                $img->clear();
+                $img->destroy();
+
+                if ($pages > 0) {
+                    return $pages;
+                }
+            } catch (Throwable) {
+                // Segue para fallback returning 0 (usa renderização direta com -dSAFER)
             }
         }
 

@@ -8,7 +8,6 @@ use App\Models\PlaylistTrack;
 use App\Models\SiteSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PlaylistController
@@ -96,22 +95,18 @@ class PlaylistController
             return $last === 0 || ($now - $last) >= ($ad->cooldown_minutes * 60);
         });
 
-        if (! $selected) {
+        if (! $selected || blank($selected->audio_src)) {
             return response()->json(['ad' => null]);
         }
 
         $sessionHistory[$selected->id] = $now;
         $request->session()->put('playlist_ad_last_played', $sessionHistory);
 
-        $audioUrl = str_starts_with((string) $selected->audio_path, 'http')
-            ? $selected->audio_path
-            : Storage::disk('public')->url($selected->audio_path);
-
         return response()->json([
             'ad' => [
                 'id' => $selected->id,
                 'title' => $selected->title,
-                'audio_url' => $audioUrl,
+                'audio_url' => $selected->audio_src,
                 'click_url' => $selected->click_url,
                 'is_skippable' => (bool) $selected->is_skippable,
                 'skip_after_seconds' => (int) ($selected->skip_after_seconds ?? 5),

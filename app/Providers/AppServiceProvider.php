@@ -57,12 +57,20 @@ public function boot(): void
 
             return Limit::perMinute(12)->by($viewerKey);
         });
+
+        RateLimiter::for('parental-pin', function (Request $request) {
+            $userKey = $request->user() ? 'u_' . $request->user()->id : 'guest';
+
+            return [
+                Limit::perMinute(5)->by($userKey . '|' . $request->ip()),
+                Limit::perMinute(15)->by((string) $request->ip()),
+            ];
+        });
+
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('site_settings')) {
-                \App\Models\SiteSetting::current()->applyMailConfig();
-            }
+            \App\Models\SiteSetting::current()->applyMailConfig();
         } catch (\Throwable) {
-            // Fallback silencioso para o .env
+            // Fallback silencioso para o .env (ex.: durante migrations iniciais)
         }
 
         ResetPassword::toMailUsing(function (object $notifiable, string $token) {
