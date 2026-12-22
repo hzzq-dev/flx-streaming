@@ -297,31 +297,7 @@ class NewspaperPdfConverter
             }
         }
 
-        // 2. Fallback seguro via Ghostscript com -dSAFER e leitura restrita ao arquivo PDF
-        $gsBin = is_executable('/usr/bin/gs') ? '/usr/bin/gs' : null;
-        if ($gsBin !== null) {
-            $psPath = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $pdfAbsPath);
-            $psExpr = sprintf('(%s) (r) file runpdfbegin pdfpagecount = quit', $psPath);
-            $cmd = sprintf(
-                '%s -q -dNODISPLAY -dSAFER --permit-file-read=%s -c %s 2>/dev/null',
-                escapeshellarg($gsBin),
-                escapeshellarg($pdfAbsPath),
-                escapeshellarg($psExpr)
-            );
-
-            $output = [];
-            $exitCode = 0;
-            exec($cmd, $output, $exitCode);
-
-            if ($exitCode === 0 && ! empty($output)) {
-                $lastLine = trim((string) end($output));
-                if (ctype_digit($lastLine) && (int) $lastLine > 0) {
-                    return (int) $lastLine;
-                }
-            }
-        }
-
-        // 3. Fallback via Imagick::pingImage (sem decodificar todas as páginas)
+        // 2. Fallback via Imagick::pingImage (nativo, seguro e sem decodificar todas as páginas)
         if (class_exists(Imagick::class)) {
             try {
                 $img = new Imagick();
@@ -334,10 +310,38 @@ class NewspaperPdfConverter
                     return $pages;
                 }
             } catch (Throwable) {
-                // Segue para fallback returning 0 (usa renderização direta com -dSAFER)
+                // Segue para fallback com Ghostscript ou renderização direta -dSAFER
             }
         }
 
+        // 3. Fallback via Ghostscript >= 9.50 com -dSAFER e --permit-file-read restrito ao PDF
+        $gsBin = is_executable('/usr/bin/gs') ? '/usr/bin/gs' : null;
+        if ($gsBin !== null) {
+            $gsVersion = trim((string) @shell_exec(escapeshellarg($gsBin) . ' --version 2>/dev/null'));
+            if ($gsVersion !== '' && version_compare($gsVersion, '9.50', '>=')) {
+                $psPath = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $pdfAbsPath);
+                $psExpr = sprintf('(%s) (r) file runpdfbegin pdfpagecount = quit', $psPath);
+                $cmd = sprintf(
+                    '%s -q -dNODISPLAY -dSAFER --permit-file-read=%s -c %s 2>/dev/null',
+                    escapeshellarg($gsBin),
+                    escapeshellarg($pdfAbsPath),
+                    escapeshellarg($psExpr)
+                );
+
+                $output = [];
+                $exitCode = 0;
+                exec($cmd, $output, $exitCode);
+
+                if ($exitCode === 0 && ! empty($output)) {
+                    $lastLine = trim((string) end($output));
+                    if (ctype_digit($lastLine) && (int) $lastLine > 0) {
+                        return (int) $lastLine;
+                    }
+                }
+            }
+        }
+
+        // 4. Fallback seguro: retorna 0 para usar a renderização direta com -dSAFER
         return 0;
     }
 
