@@ -1,77 +1,116 @@
 <x-filament-panels::page>
-    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-        <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" style="padding: 1.25rem;">
-            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                <div>
-                    <div style="font-size: 0.75rem; font-weight: 600; opacity: 0.7; text-transform: uppercase;">Último Commit</div>
-                    <div style="font-family: monospace; font-size: 0.9rem; margin-top: 0.25rem;">{{ $lastCommit }}</div>
-                </div>
+    <style>
+        .gs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+        .gs-card { background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.22); border-radius: 12px; padding: 14px 16px; }
+        .gs-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+        .gs-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+        .gs-sub { font-size: 12px; opacity: .75; margin-top: 4px; word-break: break-word; }
+        .gs-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+        .gs-btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; color: #fff; }
+        .gs-btn:disabled { opacity: .45; cursor: not-allowed; }
+        .gs-blue { background: #2563eb; }
+        .gs-emerald { background: #059669; }
+        .gs-amber { background: #d97706; }
+        .gs-slate { background: #475569; }
+        .gs-box { margin-top: 16px; background: rgba(148,163,184,0.06); border: 1px solid rgba(148,163,184,0.22); border-radius: 12px; padding: 14px 16px; }
+        .gs-list { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; margin-top: 8px; white-space: pre-wrap; }
+        .gs-input { width: 100%; max-width: 520px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35); background: transparent; font-size: 13px; }
+        .gs-textarea { width: 100%; min-height: 220px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35); background: transparent; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; margin-top: 10px; }
+        .gs-pre { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; margin-top: 8px; }
+        .gs-summary { cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
+    </style>
 
-                <div>
-                    <label for="commit-msg" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">
-                        Mensagem do commit (opcional)
-                    </label>
-                    <input
-                        id="commit-msg"
-                        type="text"
-                        wire:model="commitMessage"
-                        placeholder="Ex: Ajustes no player de rádios e tema da Home"
-                        style="width: 100%; padding: 0.55rem 0.75rem; border-radius: 0.5rem; border: 1px solid rgba(156,163,175,0.4); background: transparent;"
-                    />
-                </div>
-
-                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.5rem;">
-                    <x-filament::button wire:click="syncNow" wire:loading.attr="disabled">
-                        <span wire:loading.remove wire:target="syncNow">Sincronizar com GitHub</span>
-                        <span wire:loading wire:target="syncNow">Sincronizando...</span>
-                    </x-filament::button>
-
-                    <x-filament::button color="gray" wire:click="refreshStatus">
-                        Atualizar Status
-                    </x-filament::button>
-                </div>
-            </div>
+    <div class="gs-grid">
+        <div class="gs-card">
+            <div class="gs-label">Branch / Repositório</div>
+            <div class="gs-val">{{ $branch }}</div>
+            <div class="gs-sub">{{ $remoteUrl }}</div>
         </div>
-
-        <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" style="padding: 1.25rem;">
-            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                    <label for="readme-editor" style="font-size: 0.9rem; font-weight: 600;">
-                        Editor do README.md (Markdown)
-                    </label>
-                    <span style="font-size: 0.75rem; opacity: 0.7;">Salvo automaticamente ao sincronizar</span>
-                </div>
-
-                <textarea
-                    id="readme-editor"
-                    wire:model="readmeContent"
-                    rows="16"
-                    spellcheck="false"
-                    style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid rgba(156,163,175,0.4); background: transparent; font-family: monospace; font-size: 0.85rem; line-height: 1.5; resize: vertical;"
-                ></textarea>
-
-                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
-                    <x-filament::button color="success" wire:click="saveReadme">
-                        Salvar README.md
-                    </x-filament::button>
-
-                    <x-filament::button color="gray" wire:click="resetReadme">
-                        Carregar Modelo Padrão
-                    </x-filament::button>
-                </div>
+        <div class="gs-card">
+            <div class="gs-label">Arquivos Modificados (Local)</div>
+            <div class="gs-val" style="color: {{ count($changedFiles) ? '#d97706' : '#10b981' }};">
+                {{ count($changedFiles) }}
             </div>
+            <div class="gs-sub">{{ count($changedFiles) ? 'Aguardando commit' : 'Working tree limpo' }}</div>
         </div>
-
-        <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" style="padding: 1.25rem;">
-            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">Arquivos alterados / pendentes</div>
-            <pre style="font-size: 0.8rem; max-height: 260px; overflow: auto; padding: 0.75rem; border-radius: 0.5rem; background: rgba(0,0,0,0.2); white-space: pre-wrap;">{{ $statusOutput }}</pre>
-        </div>
-
-        @if($lastSyncLog !== '')
-            <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" style="padding: 1.25rem;">
-                <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">Log da última sincronização</div>
-                <pre style="font-size: 0.8rem; max-height: 220px; overflow: auto; padding: 0.75rem; border-radius: 0.5rem; background: rgba(0,0,0,0.2); white-space: pre-wrap;">{{ $lastSyncLog }}</pre>
+        <div class="gs-card">
+            <div class="gs-label">Commits Pendentes de Push</div>
+            <div class="gs-val" style="color: {{ count($aheadCommits) ? '#2563eb' : '#10b981' }};">
+                {{ count($aheadCommits) }}
             </div>
-        @endif
+            <div class="gs-sub">{{ count($aheadCommits) ? 'Prontos para enviar ao GitHub' : 'Tudo enviado' }}</div>
+        </div>
+        <div class="gs-card">
+            <div class="gs-label">Atualizações no GitHub</div>
+            <div class="gs-val" style="color: {{ count($behindCommits) ? '#059669' : '#64748b' }};">
+                {{ count($behindCommits) }}
+            </div>
+            <div class="gs-sub">Último commit: {{ $lastCommit }}</div>
+        </div>
     </div>
+
+    <div class="gs-actions">
+        <button type="button" class="gs-btn gs-slate" wire:click="checkRemote" wire:loading.attr="disabled">
+            Verificar GitHub (Fetch)
+        </button>
+
+        <button type="button" class="gs-btn gs-blue" wire:click="pushOnly" wire:loading.attr="disabled" @disabled(count($aheadCommits) === 0)>
+            Enviar Commits Pendentes ({{ count($aheadCommits) }})
+        </button>
+
+        <button type="button" class="gs-btn gs-emerald" wire:click="pullUpdates" wire:loading.attr="disabled">
+            Puxar Atualizações (Pull + Migrate)
+        </button>
+
+        <button type="button" class="gs-btn gs-amber" wire:click="clearCaches" wire:loading.attr="disabled">
+            Limpar Caches (Optimize)
+        </button>
+    </div>
+
+    @if(count($changedFiles) > 0)
+        <div class="gs-box">
+            <div class="gs-label">Commit Rápido + Enviar para o GitHub</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center;">
+                <input type="text" class="gs-input" wire:model="commitMessage" placeholder="Mensagem do commit (ex.: Ajuste no player de rádios)" />
+                <button type="button" class="gs-btn gs-blue" wire:click="commitAndPush" wire:loading.attr="disabled">
+                    Commitar e Enviar ({{ count($changedFiles) }})
+                </button>
+            </div>
+            <div class="gs-list">{{ implode("\n", $changedFiles) }}</div>
+        </div>
+    @endif
+
+    @if(count($aheadCommits) > 0)
+        <div class="gs-box">
+            <div class="gs-label">Commits Locais Aguardando Envio (Ahead)</div>
+            <div class="gs-list">{{ implode("\n", $aheadCommits) }}</div>
+        </div>
+    @endif
+
+    @if(count($behindCommits) > 0)
+        <div class="gs-box">
+            <div class="gs-label">Commits Novos no GitHub (Behind)</div>
+            <div class="gs-list">{{ implode("\n", $behindCommits) }}</div>
+        </div>
+    @endif
+
+    @if($commandOutput !== '')
+        <div class="gs-box">
+            <div class="gs-label">Saída do Último Comando</div>
+            <pre class="gs-pre">{{ $commandOutput }}</pre>
+        </div>
+    @endif
+
+    <details class="gs-box">
+        <summary class="gs-summary">Editor do README.md</summary>
+        <textarea class="gs-textarea" wire:model="readmeContent"></textarea>
+        <div class="gs-actions" style="margin-top: 10px;">
+            <button type="button" class="gs-btn gs-blue" wire:click="saveReadme" wire:loading.attr="disabled">
+                Salvar README.md
+            </button>
+            <button type="button" class="gs-btn gs-slate" wire:click="resetReadme" wire:loading.attr="disabled">
+                Carregar Modelo Padrão
+            </button>
+        </div>
+    </details>
 </x-filament-panels::page>
