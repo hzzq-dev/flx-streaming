@@ -99,6 +99,7 @@
     gamVastTemplate: @json($gamAudioVastUrl),
     showAds: @json($audioBarShowAds),
     hasDefaultAd: @json(filled($audioBarAdCode)),
+    hasLocalPrerolls: @json($audioBarShowAds && \App\Models\AudioPreroll::where('is_active', true)->exists()),
     csrfToken: @json(csrf_token()),
     saveSessionUrl: @json(\Illuminate\Support\Facades\Route::has('audio.session.save') ? route('audio.session.save') : null),
     clearSessionUrl: @json(\Illuminate\Support\Facades\Route::has('audio.session.clear') ? route('audio.session.clear') : null),

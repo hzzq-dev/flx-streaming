@@ -3,6 +3,7 @@
     const gamVastTemplate = (window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.gamVastTemplate) || '';
     const showAds = Boolean(window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.showAds);
     const hasDefaultAd = Boolean(window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.hasDefaultAd);
+    const hasLocalPrerolls = (window.__FLX_AUDIO_BAR_CFG__ && typeof window.__FLX_AUDIO_BAR_CFG__.hasLocalPrerolls === 'boolean') ? window.__FLX_AUDIO_BAR_CFG__.hasLocalPrerolls : true;
 
     const bar = document.getElementById('flx-audio-bar');
     const audio = document.getElementById('flx-audio-element');
@@ -129,14 +130,31 @@
         }).catch(() => {});
     }
 
+    var gamWatchdogTimer = null;
+    var gamRequestToken = 0;
+    var lastPlayClickMs = 0;
+
     function destroyGamManager() {
+        gamRequestToken++;
+        clearTimeout(gamWatchdogTimer);
+        gamWatchdogTimer = null;
         clearInterval(gamCountdownTimer);
         gamCountdownTimer = null;
+        isLoadingGamAd = false;
         isPlayingGamAd = false;
         gamPaused = false;
         if (imaAdsManager) {
             try { imaAdsManager.destroy(); } catch (e) {}
             imaAdsManager = null;
+        }
+        if (imaAdsLoader) {
+            const oldLoader = imaAdsLoader;
+            imaAdsLoader = null;
+            if (typeof oldLoader.destroy === 'function') {
+                setTimeout(() => {
+                    try { oldLoader.destroy(); } catch (e) {}
+                }, 0);
+            }
         }
     }
 
@@ -273,7 +291,7 @@
 
             navigator.mediaSession.setActionHandler("play", () => {
                 if (audio.paused) {
-             hideAudioError();
+                    hideAudioError();
                     saveAudioSession({ paused: false });
                     audio.play().catch(() => {});
                 }
@@ -344,13 +362,17 @@
 
         seekEl.disabled = track.kind === 'station';
         seekEl.value = 0;
-        durationEl.textContent = track.kind === 'station' ? 'AO VIVO' : '0:00';
+        durationEl.textContent = 'CONECTANDO...';
 
         audio.src = track.audioUrl;
         audio.volume = (volumeEl ? Number(volumeEl.value) : 1);
         syncMediaSession(track);
         saveAudioSession({ paused: false });
-        audio.play().catch(() => {});
+        logImaDebug('startMainTrack +' + (lastPlayClickMs ? (Date.now() - lastPlayClickMs) : 0) + 'ms: ' + (track.stationName || track.title || track.kind));
+        audio.play().catch((err) => {
+            logImaDebug('AUDIO play() bloqueado/erro: ' + (err && err.name ? err.name : err));
+            playPauseBtn.innerHTML = FLX_SVG_PLAY;
+        });
 
         if (activeStationId) {
             startHeartbeatLoop();
@@ -409,7 +431,8 @@
     }
 
     async function tryLocalPrerollOrMain(track) {
-        if (!showAds) {
+        if (!showAds || !hasLocalPrerolls) {
+            logImaDebug(!showAds ? 'Sem anúncios -> main' : 'Sem preroll local ativo -> main');
             startMainTrack(track);
             return;
         }
@@ -420,17 +443,24 @@
             type: targetType,
         });
 
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const fetchTimer = controller ? setTimeout(() => controller.abort(), 1500) : null;
+
         try {
-            const res = await fetch(((window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.prerollUrl) || '') + '?' + params.toString(), {
-                headers: { 'Accept': 'application/json' },
-            });
+            const fetchOpts = { headers: { 'Accept': 'application/json' } };
+            if (controller) fetchOpts.signal = controller.signal;
+            const res = await fetch(((window.__FLX_AUDIO_BAR_CFG__ && window.__FLX_AUDIO_BAR_CFG__.prerollUrl) || '') + '?' + params.toString(), fetchOpts);
             const data = await res.json();
 
             if (data && data.preroll && data.preroll.audio_url) {
                 startLocalPreroll(data.preroll, track);
                 return;
             }
-        } catch (e) {}
+        } catch (e) {
+            logImaDebug('preroll fetch falhou/timeout -> main');
+        } finally {
+            if (fetchTimer) clearTimeout(fetchTimer);
+        }
 
         startMainTrack(track);
     }
@@ -509,10 +539,17 @@
 
     function requestGamAudioAd(track) {
         destroyGamManager();
+        const reqId = gamRequestToken;
+        const reqStartMs = Date.now();
         isLoadingGamAd = true;
         hideAudioError();
         stopHeartbeatLoop();
         audio.pause();
+        stationEl.textContent = track.stationName || '';
+        titleEl.textContent = track.title || 'Carregando...';
+        durationEl.textContent = 'CONECTANDO...';
+        seekEl.disabled = true;
+        seekEl.value = 0;
 
         if (!imaDisplayContainer) {
             imaDisplayContainer = new google.ima.AdDisplayContainer(imaContainer, audio);
@@ -526,11 +563,13 @@
         imaAdsLoader = new google.ima.AdsLoader(imaDisplayContainer);
 
         const fallback = (errEvent) => {
+            if (reqId !== gamRequestToken) return;
+            const elapsedMs = Date.now() - reqStartMs;
             if (errEvent && typeof errEvent.getError === 'function') {
                 const err = errEvent.getError();
-                logImaDebug('IMA AD_ERROR ' + err.getErrorCode() + ' (' + err.getVastErrorCode() + '): ' + err.getMessage());
+                logImaDebug('IMA AD_ERROR +' + elapsedMs + 'ms ' + err.getErrorCode() + ' (' + err.getVastErrorCode() + '): ' + err.getMessage());
             } else if (errEvent) {
-                logImaDebug('IMA fallback: ' + (errEvent.message || errEvent));
+                logImaDebug('IMA fallback +' + elapsedMs + 'ms: ' + (errEvent.message || errEvent));
             }
             isLoadingGamAd = false;
             destroyGamManager();
@@ -540,10 +579,12 @@
         imaAdsLoader.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, fallback);
 
         imaAdsLoader.addEventListener(google.ima.AdsManagerLoadedEvent.Type.ADS_MANAGER_LOADED, (event) => {
-            logImaDebug('IMA ADS_MANAGER_LOADED');
+            if (reqId !== gamRequestToken) return;
+            logImaDebug('IMA ADS_MANAGER_LOADED +' + (Date.now() - reqStartMs) + 'ms');
             try {
                 const renderingSettings = new google.ima.AdsRenderingSettings();
                 renderingSettings.restoreCustomPlaybackStateOnAdBreakComplete = true;
+                renderingSettings.loadVideoTimeout = 4000;
                 imaAdsManager = event.getAdsManager(audio, renderingSettings);
             } catch (e) {
                 fallback(e);
@@ -553,7 +594,10 @@
             imaAdsManager.addEventListener(google.ima.AdErrorEvent.Type.AD_ERROR, fallback);
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.STARTED, (adEvent) => {
-                logImaDebug('IMA STARTED');
+                if (reqId !== gamRequestToken) return;
+                clearTimeout(gamWatchdogTimer);
+                gamWatchdogTimer = null;
+                logImaDebug('IMA STARTED +' + (Date.now() - reqStartMs) + 'ms');
                 isLoadingGamAd = false;
                 isPlayingGamAd = true;
                 hideAudioError();
@@ -610,11 +654,13 @@
             });
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
+                if (reqId !== gamRequestToken) return;
                 isLoadingGamAd = false;
                 startMainTrack(track);
             });
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => {
+                if (reqId !== gamRequestToken) return;
                 if (isPlayingGamAd) {
                     isLoadingGamAd = false;
                     startMainTrack(track);
@@ -640,7 +686,12 @@
         if (typeof adsRequest.setAdWillAutoPlay === 'function') adsRequest.setAdWillAutoPlay(false);
         if (typeof adsRequest.setAdWillPlayMuted === 'function') adsRequest.setAdWillPlayMuted(false);
 
-        logImaDebug('IMA requestAds disparado');
+        adsRequest.vastLoadTimeout = 3000;
+        logImaDebug('IMA requestAds disparado (vast=3s, video=4s, watchdog=4.5s)');
+        gamWatchdogTimer = setTimeout(() => {
+            if (reqId !== gamRequestToken || isPlayingGamAd) return;
+            fallback({ message: 'watchdog_timeout_4500ms' });
+        }, 4500);
         imaAdsLoader.requestAds(adsRequest);
     }
 
@@ -923,10 +974,15 @@
         }
 
         if (!track.audioUrl) return;
+        lastPlayClickMs = Date.now();
+        destroyGamManager();
         isLoadingGamAd = false;
         isRestoringSession = false;
         hideAudioError();
         closeYoutubeEpisode();
+        stationEl.textContent = track.stationName || '';
+        titleEl.textContent = track.title || 'Carregando...';
+        durationEl.textContent = 'CONECTANDO...';
         bar.style.display = 'block'; setMinimized(false);
         pendingMainTrack = track;
 
@@ -1035,7 +1091,15 @@
         el.style.display = 'flex';
     };
 
-    audio.addEventListener('playing', hideAudioError);
+    audio.addEventListener('playing', () => {
+        hideAudioError();
+        logImaDebug('AUDIO playing +' + (lastPlayClickMs ? (Date.now() - lastPlayClickMs) : 0) + 'ms');
+        if (!isPlayingGamAd && !isPlayingPreroll && window.__flxCurrentTrack) {
+            durationEl.textContent = window.__flxCurrentTrack.kind === 'station'
+                ? 'AO VIVO'
+                : (isFinite(audio.duration) && audio.duration > 0 ? formatTime(audio.duration) : '0:00');
+        }
+    });
 
     audio.addEventListener('error', () => {
         const rawSrc = (audio.getAttribute('src') || '').trim();
@@ -1043,6 +1107,7 @@
 
         // Ignora fonte vazia, aborto normal na troca de mídia ou erro paralelo durante anúncio VAST/IMA
         if (!rawSrc || errCode === 1 || isPlayingGamAd || isLoadingGamAd) {
+            logImaDebug('AUDIO error ignorado (code=' + errCode + ', gam=' + isPlayingGamAd + '/' + isLoadingGamAd + ')');
             return;
         }
 
@@ -1097,6 +1162,7 @@
         }
 
         if (audio.paused) {
+             hideAudioError();
              if (window.__flxCurrentTrack) {
                  syncMediaSession(window.__flxCurrentTrack);
              }

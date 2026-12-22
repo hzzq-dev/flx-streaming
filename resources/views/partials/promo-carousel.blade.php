@@ -98,6 +98,11 @@
     overflow-wrap: break-word;
   }
 
+  #promo-carousel .promo-slide[data-slide-type="promo"] .promo-highlight {
+    font-size: calc(clamp(0.6875rem, 2.4vw, 0.8rem) * var(--promo-sub-scale, 1)) !important;
+    line-height: 1.3 !important;
+  }
+
   #promo-carousel .promo-slide[data-slide-type="promo"] .promo-card-item[data-card-type="jornal"] {
     aspect-ratio: 3 / 4.45 !important;
   }
@@ -159,6 +164,11 @@
     #promo-carousel .promo-slide[data-slide-type="promo"] .promo-subtitle {
       font-size: calc(clamp(0.875rem, 1.2vw, 1.15rem) * var(--promo-sub-scale, 1)) !important;
       line-height: 1.35 !important;
+    }
+
+    #promo-carousel .promo-slide[data-slide-type="promo"] .promo-highlight {
+      font-size: calc(clamp(0.75rem, 0.95vw, 0.95rem) * var(--promo-sub-scale, 1)) !important;
+      line-height: 1.3 !important;
     }
 
     #promo-carousel .promo-slide[data-slide-type="promo"] .promo-cards-col {
@@ -577,7 +587,7 @@
           $sLen = mb_strlen($sText);
           $effectiveLen = $hLen > 0 ? $hLen : $tLen;
 
-          $promoInitScale = match (true) {
+          $promoBaseScale = match (true) {
             $effectiveLen <= 12 => 1.38,
             $effectiveLen <= 20 => 1.22,
             $effectiveLen <= 30 => 1.04,
@@ -587,14 +597,17 @@
             default => 0.58,
           };
           if ($sLen > 75) {
-            $promoInitScale *= 0.92;
+            $promoBaseScale *= 0.92;
           }
           if ($sLen > 130) {
-            $promoInitScale *= 0.90;
+            $promoBaseScale *= 0.90;
           }
-          $promoInitScale = round(max(0.52, min(1.42, $promoInitScale)), 3);
-          $promoTitleScale = round(max(0.75, min(1.25, 1 + ($promoInitScale - 1) * 0.55)), 3);
-          $promoSubScale = round(max(0.80, min(1.16, 1 + ($promoInitScale - 1) * 0.40)), 3);
+          $bannerTextScalePct = max(70, min(160, (int) (($bannerObj->text_scale ?? 0) ?: 100)));
+          $bannerUserMult = round($bannerTextScalePct / 100, 3);
+          $promoMaxAllowed = round(min(2.10, 1.45 * max(1, $bannerUserMult)), 3);
+          $promoInitScale = round(max(0.50, min($promoMaxAllowed, $promoBaseScale * $bannerUserMult)), 3);
+          $promoTitleScale = round(max(0.74, min(1.55, 1 + ($promoInitScale - 1) * 0.55)), 3);
+          $promoSubScale = round(max(0.80, min(1.40, 1 + ($promoInitScale - 1) * 0.40)), 3);
         @endphp
 
         <div class="promo-slide w-full shrink-0 flex relative items-center overflow-hidden" data-card-count="{{ $videoCount }}" data-duration="{{ $bannerDurationSec }}"
@@ -612,7 +625,7 @@
 
           <div class="relative z-10 w-full px-5 sm:px-14 lg:px-16 pt-6 pb-11 sm:py-8 lg:py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 lg:gap-8">
             <!-- Lado Esquerdo: Chamada + Botão -->
-            <div class="promo-text-col max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5" data-base-scale="{{ $promoInitScale }}" style="--promo-scale: {{ $promoInitScale }}; --promo-title-scale: {{ $promoTitleScale }}; --promo-sub-scale: {{ $promoSubScale }};">
+            <div class="promo-text-col max-w-md xl:max-w-lg min-w-0 space-y-1.5 sm:space-y-2.5" data-base-scale="{{ $promoInitScale }}" data-raw-base-scale="{{ round($promoBaseScale, 3) }}" data-user-scale="{{ $bannerUserMult }}" style="--promo-scale: {{ $promoInitScale }}; --promo-title-scale: {{ $promoTitleScale }}; --promo-sub-scale: {{ $promoSubScale }};">
               <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
                 {{ $bannerTitle }}
               </h2>
@@ -630,7 +643,7 @@
               @endif
 
               @if($bannerHighlight)
-                <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300 pt-0.5">
+                <p class="promo-highlight text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300 pt-0.5">
                   {{ $bannerHighlight }}
                 </p>
               @endif
@@ -1154,11 +1167,6 @@
     startAuto();
   })();
 </script>
-@else
-<section class="h-[55vh] flex flex-col items-center justify-center text-center px-6 space-y-3">
-  <h1 class="text-2xl font-bold">Nenhum vídeo publicado ainda</h1>
-  <p class="text-gray-400 text-sm">Cadastre sua primeira categoria e vídeo em <code class="text-red-400">/admin</code>.</p>
-</section>
 
 <script id="flx-promo-autofit">
 (function () {
@@ -1168,10 +1176,11 @@
   const slides = Array.from(carousel.querySelectorAll('.promo-slide[data-slide-type="promo"]'));
   if (!slides.length) return;
 
-  function applyScale(textCol, s) {
-    const scale = Math.max(0.50, Math.min(1.45, s));
-    const titleScale = Math.max(0.74, Math.min(1.26, 1 + (scale - 1) * 0.55));
-    const subScale = Math.max(0.80, Math.min(1.16, 1 + (scale - 1) * 0.40));
+  function applyScale(textCol, s, userMult) {
+    const maxAllowed = Math.min(2.10, 1.45 * Math.max(1, userMult || 1));
+    const scale = Math.max(0.50, Math.min(maxAllowed, s));
+    const titleScale = Math.max(0.74, Math.min(1.55, 1 + (scale - 1) * 0.55));
+    const subScale = Math.max(0.80, Math.min(1.40, 1 + (scale - 1) * 0.40));
     textCol.style.setProperty('--promo-scale', scale.toFixed(3));
     textCol.style.setProperty('--promo-title-scale', titleScale.toFixed(3));
     textCol.style.setProperty('--promo-sub-scale', subScale.toFixed(3));
@@ -1186,21 +1195,25 @@
     const cardsCol = slide.querySelector('.promo-cards-col');
     const cardCount = Number(slide.dataset.cardCount || 0);
     const cw = carousel.clientWidth || window.innerWidth;
-    const baseScale = parseFloat(textCol.dataset.baseScale || '1') || 1;
+    const rawBaseScale = parseFloat(textCol.dataset.rawBaseScale || textCol.dataset.baseScale || '1') || 1;
+    const userMult = Math.max(0.70, Math.min(1.60, parseFloat(textCol.dataset.userScale || '1') || 1));
 
     let maxH;
     if (cw >= 1024) {
       const cardsH = cardsCol ? cardsCol.offsetHeight : 0;
-      const vhCap = Math.round(window.innerHeight * 0.44);
-      maxH = Math.max(290, Math.min(400, Math.max(cardsH + 24, vhCap)));
+      const vhCap = Math.round(window.innerHeight * 0.46);
+      const desktopCap = userMult > 1.15 ? 440 : 400;
+      maxH = Math.max(290, Math.min(desktopCap, Math.max(cardsH + 24, vhCap)));
     } else if (cw >= 640) {
       maxH = cardCount === 1 ? 265 : 215;
     } else {
       maxH = cardCount === 1 ? 180 : 155;
     }
 
+    const targetScale = rawBaseScale * userMult;
+    const maxAllowed = Math.min(2.10, 1.45 * Math.max(1, userMult));
     const minScale = 0.50;
-    const maxScale = Math.min(1.45, Math.max(baseScale + 0.12, 0.72));
+    const maxScale = Math.min(maxAllowed, Math.max(targetScale + 0.14 * userMult, 0.72 * userMult));
 
     if (headline) headline.classList.remove('is-force-wrap');
     if (title) title.classList.remove('is-force-wrap');
@@ -1212,18 +1225,16 @@
       return true;
     };
 
-    // Testa primeiro o maior tamanho possível (pouco texto -> letra maior)
-    applyScale(textCol, maxScale);
+    applyScale(textCol, maxScale, userMult);
     if (fits()) return;
 
-    // Se passou do espaço, busca binária até encaixar exatamente sem cortar
     let lo = minScale;
     let hi = maxScale;
     let best = minScale;
 
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) / 2;
-      applyScale(textCol, mid);
+      applyScale(textCol, mid, userMult);
       if (fits()) {
         best = mid;
         lo = mid;
@@ -1232,7 +1243,7 @@
       }
     }
 
-    applyScale(textCol, best);
+    applyScale(textCol, best, userMult);
 
     if (headline && headline.scrollWidth > headline.clientWidth + 2) {
       headline.classList.add('is-force-wrap');
@@ -1257,6 +1268,7 @@
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(fitAll).catch(() => {});
   }
+  window.addEventListener('load', scheduleFit, { once: true, passive: true });
   window.addEventListener('resize', scheduleFit, { passive: true });
   if (typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(scheduleFit);
@@ -1264,4 +1276,10 @@
   }
 })();
 </script>
+@else
+<section class="h-[55vh] flex flex-col items-center justify-center text-center px-6 space-y-3">
+  <h1 class="text-2xl font-bold">Nenhum vídeo publicado ainda</h1>
+  <p class="text-gray-400 text-sm">Cadastre sua primeira categoria e vídeo em <code class="text-red-400">/admin</code>.</p>
+</section>
+
 @endif

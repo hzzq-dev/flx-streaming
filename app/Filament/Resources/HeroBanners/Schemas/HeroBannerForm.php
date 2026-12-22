@@ -59,6 +59,24 @@ class HeroBannerForm
                             ->placeholder('Ex: #cat-filmes ou https://...')
                             ->maxLength(255)
                             ->live(debounce: 350),
+
+                        Select::make('text_scale')
+                            ->label('Tamanho da fonte (proporcional)')
+                            ->options([
+                                80 => '80% — Bem compacto',
+                                90 => '90% — Compacto',
+                                100 => '100% — Padrão (automático)',
+                                110 => '110% — Um pouco maior',
+                                120 => '120% — Grande',
+                                130 => '130% — Extra grande',
+                                145 => '145% — Bem grande',
+                                160 => '160% — Máximo',
+                            ])
+                            ->default(100)
+                            ->native(false)
+                            ->live()
+                            ->helperText('Multiplica título, chamada, subtítulo e destaque juntos. O ajuste automático continua evitando cortes em telas menores.')
+                            ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
 
