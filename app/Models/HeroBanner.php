@@ -66,7 +66,7 @@ class HeroBanner extends Model
         }
 
         $videos = Video::whereIn('id', $ids)
-            ->where('is_published', true)
+            ->published()
             ->visibleForUser($user)
             ->with('category')
             ->get()

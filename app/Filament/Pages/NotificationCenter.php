@@ -93,7 +93,21 @@ class NotificationCenter extends Page
 
         // 2) OneSignal (Web Push)
         if ($this->sendOneSignal) {
-            $res = OneSignalService::sendToAll($this->titleInput, $this->bodyInput, $this->urlInput ?: null);
+            if ($this->audience === 'all') {
+                $res = OneSignalService::sendToAll($this->titleInput, $this->bodyInput, $this->urlInput ?: null);
+            } else {
+                $externalIds = $query->clone()
+                    ->pluck('id')
+                    ->map(fn ($id) => (string) $id)
+                    ->all();
+
+                $res = OneSignalService::sendToUsers(
+                    $externalIds,
+                    $this->titleInput,
+                    $this->bodyInput,
+                    $this->urlInput ?: null
+                );
+            }
             $oneSignalStatus = $res['message'];
         }
 

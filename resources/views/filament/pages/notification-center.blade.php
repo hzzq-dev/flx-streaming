@@ -89,7 +89,7 @@
 
                     <div>
                         <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.4rem;">
-                            Público (Sininho e E-mail)
+                            Público (Sininho, Push e E-mail)
                         </label>
                         <x-filament::input.wrapper>
                             <x-filament::input.select wire:model="audience">

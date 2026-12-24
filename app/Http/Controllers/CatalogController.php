@@ -45,7 +45,7 @@ class CatalogController
 
                 $bannerVideos = $bannerVideoIds->isNotEmpty()
                     ? Video::whereIn('id', $bannerVideoIds)
-                        ->where('is_published', true)
+                        ->published()
                         ->visibleForUser($user)
                         ->with('category')
                         ->get()
@@ -118,7 +118,7 @@ class CatalogController
 
             $categories = Category::where('is_active', true)
                 ->with(['videos' => fn ($query) => $query
-                    ->where('is_published', true)
+                    ->published()
                     ->visibleForUser($user)
                     ->orderBy('sort_order')
                     ->latest()])
@@ -182,7 +182,7 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
                 ->where('completed', false)
                 ->where('current_time', '>=', 5)
                 ->whereHas('video', fn ($q) => $q
-                    ->where('is_published', true)
+                    ->published()
                     ->where('is_live', false)
                     ->visibleForUser($user))
                 ->with('video.category')

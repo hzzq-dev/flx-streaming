@@ -26,19 +26,19 @@ class AccountController
         $settings = SiteSetting::current();
 
         $watchLater = $user->watchLaterVideos()
-            ->where('is_published', true)
+            ->published()
             ->allowedForUser($user)
             ->with('category')
             ->get();
 
         $favorites = $user->favoriteVideos()
-            ->where('is_published', true)
+            ->published()
             ->allowedForUser($user)
             ->with('category')
             ->get();
 
         $hidden = $user->hiddenVideos()
-            ->where('is_published', true)
+            ->published()
             ->allowedForUser($user)
             ->with('category')
             ->get();

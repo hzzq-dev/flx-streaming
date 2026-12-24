@@ -146,6 +146,7 @@ Route::get('/jornal', [NewspaperController::class, 'index'])->name('jornal.index
 Route::get('/jornal/{edition:slug}', [NewspaperController::class, 'show'])->name('jornal.show');
 Route::post('/jornal/{edition:slug}/ping', [NewspaperController::class, 'ping'])->middleware('throttle:60,1')->name('jornal.ping');
 Route::get('/jornal/{edition:slug}/pdf', [NewspaperController::class, 'downloadPdf'])->middleware('throttle:30,1')->name('jornal.pdf');
+Route::get('/jornal/{edition:slug}/{type}/{page}.webp', [NewspaperController::class, 'page'])->whereIn('type', ['pages', 'thumbs'])->where('page', '[0-9]{3,4}')->name('jornal.page');
 
 Route::get('/privacidade', fn () => view('privacy', ['settings' => \App\Models\SiteSetting::current()]))->name('privacy');
 

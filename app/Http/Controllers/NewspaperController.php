@@ -128,6 +128,43 @@ class NewspaperController
         return response()->json(['ok' => true, 'added' => $seconds]);
     }
 
+    public function page(Request $request, NewspaperEdition $edition, string $type, string $page): BinaryFileResponse
+    {
+        abort_unless(in_array($type, ['pages', 'thumbs'], true), 404);
+        abort_unless(preg_match('/^\d{3,4}$/', $page) === 1, 404);
+
+        $isAdmin = (bool) auth()->user()?->is_admin;
+        $isPublished = $edition->status === 'published' && $edition->pages_count > 0;
+
+        abort_unless($isPublished || $isAdmin, 404);
+
+        $baseDir = trim((string) $edition->pages_dir, '/');
+        abort_if($baseDir === '' || str_contains($baseDir, '..'), 404);
+
+        $relPath = "{$baseDir}/{$type}/{$page}.webp";
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($relPath), 404);
+
+        $absPath = $disk->path($relPath);
+        $response = response()->file($absPath, [
+            'Content-Type' => 'image/webp',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+
+        if ($isPublished) {
+            $etag = md5_file($absPath);
+            if ($etag !== false) {
+                $response->setEtag($etag);
+            }
+            $response->setPublic()->setMaxAge(86400);
+            $response->isNotModified($request);
+        } else {
+            $response->headers->set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+        }
+
+        return $response;
+    }
+
     public function downloadPdf(Request $request, NewspaperEdition $edition): BinaryFileResponse
     {
         $isAdmin = (bool) auth()->user()?->is_admin;
@@ -139,7 +176,7 @@ class NewspaperController
 
         abort_unless($edition->allow_download && filled($edition->pdf_path), 403);
 
-        $sourcePath = Storage::disk('public')->path((string) $edition->pdf_path);
+        $sourcePath = Storage::disk('local')->path((string) $edition->pdf_path);
         abort_unless(is_file($sourcePath), 404);
 
         $rawPages = trim((string) $request->query('pages', 'all'));

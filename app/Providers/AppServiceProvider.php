@@ -74,10 +74,12 @@ public function boot(): void
         }
 
         ResetPassword::toMailUsing(function (object $notifiable, string $token) {
-            $url = url(route('password.reset', [
+            $appUrl = rtrim((string) config('app.url'), '/');
+            $path = route('password.reset', [
                 'token' => $token,
                 'email' => $notifiable->getEmailForPasswordReset(),
-            ], false));
+            ], false);
+            $url = $appUrl !== '' ? $appUrl . $path : url($path);
 
             return (new MailMessage)
                 ->subject('Redefinição de senha — Fluxo')

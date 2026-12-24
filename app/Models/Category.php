@@ -17,7 +17,7 @@ class Category extends Model
     public function videos(): HasMany
     {
         return $this->hasMany(Video::class)
-            ->where('is_published', true)
+            ->published()
             ->orderBy('sort_order');
     }
 }

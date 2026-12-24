@@ -191,10 +191,13 @@ class Video extends Model
 
     public function scopePublished($query)
     {
-        return $query->where('is_published', true)
-            ->where(function ($q) {
-                $q->whereNull('published_at')
-                  ->orWhere('published_at', '<=', now());
+        $isPublishedCol = $query->qualifyColumn('is_published');
+        $publishedAtCol = $query->qualifyColumn('published_at');
+
+        return $query->where($isPublishedCol, true)
+            ->where(function ($q) use ($publishedAtCol) {
+                $q->whereNull($publishedAtCol)
+                  ->orWhere($publishedAtCol, '<=', now());
             });
     }
 

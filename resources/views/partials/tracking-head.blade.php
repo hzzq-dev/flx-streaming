@@ -54,6 +54,24 @@
         notifyButton: { enable: true },
         allowLocalhostAsSecureOrigin: false,
       });
+
+      @auth
+        try {
+          await OneSignal.login(@json((string) auth()->id()));
+          if (OneSignal.User && typeof OneSignal.User.addTags === 'function') {
+            OneSignal.User.addTags({
+              is_admin: @json(auth()->user()->is_admin ? '1' : '0'),
+              email_verified: @json(auth()->user()->hasVerifiedEmail() ? '1' : '0'),
+            });
+          }
+        } catch (e) {}
+      @else
+        try {
+          if (OneSignal.User && OneSignal.User.externalId) {
+            await OneSignal.logout();
+          }
+        } catch (e) {}
+      @endauth
     });
   </script>
 @endif

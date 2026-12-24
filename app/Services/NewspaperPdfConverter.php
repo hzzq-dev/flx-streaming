@@ -56,10 +56,22 @@ class NewspaperPdfConverter
             throw new RuntimeException('Nenhum arquivo PDF foi enviado para esta edição.');
         }
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk('local');
+        $publicDisk = Storage::disk('public');
+
+        if (! $disk->exists($edition->pdf_path) && $publicDisk->exists($edition->pdf_path)) {
+            $stream = $publicDisk->readStream($edition->pdf_path);
+            if ($stream !== false) {
+                $disk->writeStream($edition->pdf_path, $stream);
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+                $publicDisk->delete($edition->pdf_path);
+            }
+        }
 
         if (! $disk->exists($edition->pdf_path)) {
-            throw new RuntimeException('Arquivo PDF não encontrado no disco público: ' . $edition->pdf_path);
+            throw new RuntimeException('Arquivo PDF não encontrado no disco privado: ' . $edition->pdf_path);
         }
 
         $pdfAbsPath = $disk->path($edition->pdf_path);
@@ -72,6 +84,10 @@ class NewspaperPdfConverter
         $pagesRelDir = 'jornal/' . $edition->slug;
         $pagesAbsDir = $disk->path($pagesRelDir . '/pages');
         $thumbsAbsDir = $disk->path($pagesRelDir . '/thumbs');
+
+        if ($publicDisk->exists($pagesRelDir)) {
+            $publicDisk->deleteDirectory($pagesRelDir);
+        }
 
         try {
             File::ensureDirectoryExists($pagesAbsDir);

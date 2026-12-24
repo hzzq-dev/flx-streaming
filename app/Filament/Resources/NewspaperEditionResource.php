@@ -112,7 +112,8 @@ class NewspaperEditionResource extends Resource
                 ->schema([
                     FileUpload::make('pdf_path')
                         ->label('PDF completo do jornal')
-                        ->disk('public')
+                        ->disk('local')
+                        ->visibility('private')
                         ->directory('jornal/pdfs')
                         ->acceptedFileTypes(['application/pdf'])
                         ->maxSize(102400)
@@ -130,7 +131,7 @@ class NewspaperEditionResource extends Resource
             ->columns([
                 ImageColumn::make('cover_path')
                     ->label('Capa')
-                    ->disk('public')
+                    ->state(fn (\App\Models\NewspaperEdition $record): ?string => $record->coverUrl())
                     ->height(64)
                     ->width(46),
 

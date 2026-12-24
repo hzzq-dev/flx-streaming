@@ -55,14 +55,16 @@ class NewspaperEdition extends Model
         });
 
         static::deleted(function (self $edition): void {
-            $disk = Storage::disk('public');
+            foreach (['local', 'public'] as $diskName) {
+                $disk = Storage::disk($diskName);
 
-            if ($edition->pages_dir && $disk->exists($edition->pages_dir)) {
-                $disk->deleteDirectory($edition->pages_dir);
-            }
+                if ($edition->pages_dir && $disk->exists($edition->pages_dir)) {
+                    $disk->deleteDirectory($edition->pages_dir);
+                }
 
-            if ($edition->pdf_path && $disk->exists($edition->pdf_path)) {
-                $disk->delete($edition->pdf_path);
+                if ($edition->pdf_path && $disk->exists($edition->pdf_path)) {
+                    $disk->delete($edition->pdf_path);
+                }
             }
         });
     }
@@ -132,20 +134,26 @@ class NewspaperEdition extends Model
 
     public function coverUrl(): ?string
     {
-        if (blank($this->cover_path)) {
+        if (blank($this->cover_path) || blank($this->slug)) {
             return null;
         }
 
-        return asset('storage/' . ltrim($this->cover_path, '/'));
+        $version = $this->processed_at ? '?v=' . $this->processed_at->timestamp : '';
+
+        return route('jornal.page', [
+            'edition' => $this->slug,
+            'type' => 'thumbs',
+            'page' => '001',
+        ]) . $version;
     }
 
     public function pdfUrl(): ?string
     {
-        if (! $this->allow_download || blank($this->pdf_path)) {
+        if (! $this->allow_download || blank($this->pdf_path) || blank($this->slug)) {
             return null;
         }
 
-        return asset('storage/' . ltrim($this->pdf_path, '/'));
+        return route('jornal.pdf', ['edition' => $this->slug]);
     }
 
     /**
@@ -153,11 +161,10 @@ class NewspaperEdition extends Model
      */
     public function pageUrls(): array
     {
-        if (blank($this->pages_dir) || $this->pages_count < 1) {
+        if (blank($this->pages_dir) || $this->pages_count < 1 || blank($this->slug)) {
             return [];
         }
 
-        $base = rtrim($this->pages_dir, '/');
         $version = $this->processed_at ? '?v=' . $this->processed_at->timestamp : '';
         $pages = [];
 
@@ -165,8 +172,16 @@ class NewspaperEdition extends Model
             $num = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
             $pages[] = [
                 'number' => $i,
-                'image' => asset("storage/{$base}/pages/{$num}.webp") . $version,
-                'thumb' => asset("storage/{$base}/thumbs/{$num}.webp") . $version,
+                'image' => route('jornal.page', [
+                    'edition' => $this->slug,
+                    'type' => 'pages',
+                    'page' => $num,
+                ]) . $version,
+                'thumb' => route('jornal.page', [
+                    'edition' => $this->slug,
+                    'type' => 'thumbs',
+                    'page' => $num,
+                ]) . $version,
             ];
         }
 
