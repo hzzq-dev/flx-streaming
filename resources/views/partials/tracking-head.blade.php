@@ -2,15 +2,91 @@
   if (! isset($settings) || ! is_object($settings)) {
     $settings = \App\Models\SiteSetting::query()->first() ?? new \App\Models\SiteSetting();
   }
+  $flxIsMinor = (bool) auth()->user()?->isMinor();
+  $flxIsKidsContent = isset($video) && (bool) ($video->is_kids ?? false);
 @endphp
+
+<!-- LGPD / ECA Digital: Estado de consentimento + Google Consent Mode v2 -->
+<script>
+  (function () {
+    var isMinor = @json($flxIsMinor);
+    var isKids = @json($flxIsKidsContent);
+
+    function readConsentCookie() {
+      try {
+        var match = document.cookie.match(/(?:^|;\s*)flx_consent=([^;]+)/);
+        if (!match) return null;
+        var parsed = JSON.parse(decodeURIComponent(match[1]));
+        if (parsed && typeof parsed === 'object') {
+          return {
+            analytics: parsed.analytics === true,
+            ads: parsed.ads === true,
+            decided: true,
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    var saved = isMinor ? { analytics: false, ads: false, decided: true } : readConsentCookie();
+    var state = saved || { analytics: false, ads: false, decided: false };
+
+    window.__flxIsMinor = isMinor;
+    window.__flxIsKidsContent = isKids;
+    window.__flxConsent = state;
+
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+
+    var allowAds = !isMinor && !isKids && state.ads === true;
+    var allowAnalytics = !isMinor && state.analytics === true;
+
+    window.gtag('consent', 'default', {
+      ad_storage: allowAds ? 'granted' : 'denied',
+      ad_user_data: allowAds ? 'granted' : 'denied',
+      ad_personalization: allowAds ? 'granted' : 'denied',
+      analytics_storage: allowAnalytics ? 'granted' : 'denied',
+      wait_for_update: 500,
+    });
+
+    if (!allowAds) {
+      window.gtag('set', 'ads_data_redaction', true);
+    }
+    if (isMinor || isKids) {
+      window.gtag('set', 'allow_ad_personalization_signals', false);
+      window.gtag('set', 'restricted_data_processing', true);
+    }
+
+    window.__flxApplyGptPrivacy = function (adsGranted) {
+      var nonPersonalized = isMinor || isKids || !adsGranted;
+      window.googletag = window.googletag || { cmd: [] };
+      window.googletag.cmd.push(function () {
+        try {
+          var pubads = window.googletag.pubads();
+          if (pubads && typeof pubads.setPrivacySettings === 'function') {
+            pubads.setPrivacySettings({
+              childDirectedTreatment: (isMinor || isKids) ? true : null,
+              nonPersonalizedAds: nonPersonalized,
+              restrictDataProcessing: nonPersonalized,
+            });
+          }
+        } catch (e) {}
+      });
+    };
+
+    window.__flxApplyGptPrivacy(allowAds);
+  })();
+</script>
+
 @if(filled($settings->ga_measurement_id))
   <!-- Google Analytics (GA4) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id={{ trim($settings->ga_measurement_id) }}"></script>
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', @json(trim($settings->ga_measurement_id)));
+    gtag('config', @json(trim($settings->ga_measurement_id)), {
+      anonymize_ip: true,
+      allow_google_signals: !window.__flxIsMinor && !window.__flxIsKidsContent && Boolean(window.__flxConsent && window.__flxConsent.ads === true),
+    });
   </script>
 @endif
 
@@ -51,7 +127,7 @@
         // Usa o MESMO service worker do PWA (public/sw.js já importa o OneSignal)
         serviceWorkerPath: 'sw.js',
         serviceWorkerParam: { scope: '/' },
-        notifyButton: { enable: true },
+        notifyButton: { enable: @json(! $flxIsMinor) },
         allowLocalhostAsSecureOrigin: false,
       });
 

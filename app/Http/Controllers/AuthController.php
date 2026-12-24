@@ -204,7 +204,6 @@ class AuthController
             'city' => [$isBrazil ? 'required' : 'nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
             'gender' => ['nullable', Rule::in(self::GENDERS)],
-            'sexual_orientation' => ['nullable', Rule::in(self::SEXUAL_ORIENTATIONS)],
             'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()->uncompromised()],
             'accept_terms' => ['accepted'],
         ], [
@@ -241,7 +240,7 @@ class AuthController
             'city' => $data['city'] ?? null,
             'address' => $data['address'] ?? null,
             'gender' => $data['gender'] ?? null,
-            'sexual_orientation' => ! empty($data['sexual_orientation']) ? $data['sexual_orientation'] : null,
+            'sexual_orientation' => null,
         ]);
         $user->is_admin = false;
         $user->save();

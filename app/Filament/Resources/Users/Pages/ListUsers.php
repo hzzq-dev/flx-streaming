@@ -68,15 +68,15 @@ class ListUsers extends ListRecords
                 'Cidade',
                 'Endereço',
                 'Gênero',
-                'Orientação Sexual',
                 'Tipo',
                 'Data de Cadastro',
             ]), ';');
 
             $query->orderByDesc('created_at')->chunk(500, function ($users) use ($handle) {
                 foreach ($users as $user) {
-                    $cpf = $user->cpf
-                        ? preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', preg_replace('/\D/', '', $user->cpf))
+                    $cpfDigits = preg_replace('/\D/', '', (string) $user->cpf);
+                    $cpf = strlen($cpfDigits) === 11
+                        ? '***.' . substr($cpfDigits, 3, 3) . '.' . substr($cpfDigits, 6, 3) . '-**'
                         : '';
 
                     fputcsv($handle, $this->sanitizeCsvRow([
@@ -94,7 +94,6 @@ class ListUsers extends ListRecords
                         $user->city ?: '',
                         $user->address ?: '',
                         $user->gender ?: '',
-                        $user->sexual_orientation ?: '',
                         $user->is_admin ? 'Administrador' : 'Assinante',
                         $user->created_at?->format('d/m/Y H:i') ?? '',
                     ]), ';');

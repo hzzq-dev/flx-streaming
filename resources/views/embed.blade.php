@@ -100,11 +100,12 @@
           }
           return url + (url.includes('?') ? '&' : '?') + 'correlator=' + now;
         }
+        const flxEmbedTfcd = @json((bool) (auth()->user()?->isMinor() || $video->is_kids)) ? '1' : '0';
         return 'https://pubads.g.doubleclick.net/gampad/ads' +
           '?iu=' + encodeURI(vastAdUnit) +
           '&description_url=' + encodeURIComponent(pageUrl) +
           '&url=' + encodeURIComponent(pageUrl) +
-          '&tfcd=0&npa=0&sz=640x480' +
+          '&tfcd=' + flxEmbedTfcd + '&npa=1&sz=640x480' +
           '&cust_params=' + encodeURIComponent(new URLSearchParams(custParamsObj).toString()) +
           '&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&nofb=1' +
           '&correlator=' + now;

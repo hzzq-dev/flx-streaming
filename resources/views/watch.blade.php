@@ -507,12 +507,15 @@
 
       const custParams = new URLSearchParams(custParamsObj).toString();
 
+      const flxIsMinorOrKids = @json((bool) (auth()->user()?->isMinor() || $video->is_kids));
+      const flxAdsPersonalized = !flxIsMinorOrKids && Boolean(window.__flxConsent && window.__flxConsent.ads === true);
+
       const adTagUrl =
         'https://pubads.g.doubleclick.net/gampad/ads' +
         '?iu=' + encodeURI(vastAdUnit) +
         '&description_url=' + encodeURIComponent(location.href) +
         '&url=' + encodeURIComponent(location.href) +
-        '&tfcd=0&npa=0' +
+        '&tfcd=' + (flxIsMinorOrKids ? '1' : '0') + '&npa=' + (flxAdsPersonalized ? '0' : '1') +
         '&sz=640x480' +
         '&cust_params=' + encodeURIComponent(custParams) +
         '&gdfp_req=1' +

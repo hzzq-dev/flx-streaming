@@ -279,7 +279,6 @@ class AccountController
             'city' => (trim((string) $request->input('city')) ?: null),
             'address' => (trim((string) $request->input('address')) ?: null),
             'gender' => (trim((string) $request->input('gender')) ?: null),
-            'sexual_orientation' => (trim((string) $request->input('sexual_orientation')) ?: null),
         ]);
 
         $isBrazil = $request->input('country') === 'Brasil';
@@ -304,7 +303,7 @@ class AccountController
             'city' => ['nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
             'gender' => ['nullable', Rule::in(AuthController::GENDERS)],
-            'sexual_orientation' => ['nullable', Rule::in(AuthController::SEXUAL_ORIENTATIONS)],
+            'clear_sexual_orientation' => ['nullable', 'boolean'],
         ], [
             'first_name.required' => 'Informe seu nome.',
             'last_name.required' => 'Informe seu sobrenome.',
@@ -342,7 +341,7 @@ class AccountController
             'city' => $data['city'] ?? null,
             'address' => $data['address'] ?? null,
             'gender' => $data['gender'] ?? null,
-            'sexual_orientation' => $data['sexual_orientation'] ?? null,
+            'sexual_orientation' => $request->boolean('clear_sexual_orientation') ? null : $request->user()->sexual_orientation,
         ];
 
         $user->update($payload);
@@ -476,6 +475,41 @@ class AccountController
             ->get(['video_id', 'type', 'created_at'])
             ->all();
 
+        $watchHistory = \Illuminate\Support\Facades\DB::table('video_progresses')
+            ->where('user_id', $user->id)
+            ->orderByDesc('last_watched_at')
+            ->get(['video_id', 'current_time', 'duration', 'completed', 'last_watched_at', 'created_at', 'updated_at'])
+            ->all();
+
+        $pollVotes = \Illuminate\Support\Facades\DB::table('poll_votes')
+            ->where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->get(['poll_id', 'poll_option_id', 'created_at'])
+            ->all();
+
+        $notifications = \Illuminate\Support\Facades\DB::table('notifications')
+            ->where('notifiable_type', \App\Models\User::class)
+            ->where('notifiable_id', $user->id)
+            ->orderByDesc('created_at')
+            ->get(['type', 'data', 'read_at', 'created_at'])
+            ->map(function ($row) {
+                $row->data = is_string($row->data) ? (json_decode($row->data, true) ?? $row->data) : $row->data;
+                return $row;
+            })
+            ->all();
+
+        $activityLogs = \Illuminate\Support\Facades\DB::table('activity_logs')
+            ->where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->get(['action', 'subject_type', 'subject_id', 'description', 'ip_address', 'created_at'])
+            ->all();
+
+        $trustedDevices = \Illuminate\Support\Facades\DB::table('two_factor_trusted_devices')
+            ->where('user_id', $user->id)
+            ->orderByDesc('last_used_at')
+            ->get(['device_name', 'ip_address', 'last_used_at', 'expires_at', 'created_at'])
+            ->all();
+
         $payload = [
             'exported_at' => now()->toIso8601String(),
             'platform' => config('app.name', 'Fluxo'),
@@ -486,16 +520,24 @@ class AccountController
                 'last_name' => $user->last_name ?? null,
                 'email' => $user->email,
                 'email_verified_at' => optional($user->email_verified_at)->toIso8601String(),
-                'birth_date' => $user->birth_date ?? null,
+                'birth_date' => $user->birth_date ? $user->birth_date->format('Y-m-d') : null,
                 'phone' => $user->phone ?? null,
                 'cpf' => $user->cpf ?? null,
                 'country' => $user->country ?? null,
                 'state' => $user->state ?? null,
                 'city' => $user->city ?? null,
                 'address' => $user->address ?? null,
+                'gender' => $user->gender ?? null,
+                'sexual_orientation' => $user->sexual_orientation ?? null,
+                'avatar' => $user->avatar ?? null,
                 'created_at' => optional($user->created_at)->toIso8601String(),
             ],
             'video_lists' => $lists,
+            'watch_history' => $watchHistory,
+            'poll_votes' => $pollVotes,
+            'notifications' => $notifications,
+            'activity_logs' => $activityLogs,
+            'trusted_devices' => $trustedDevices,
         ];
 
         $filename = 'meus-dados-fluxo-' . now()->format('Y-m-d') . '.json';
@@ -526,11 +568,50 @@ class AccountController
             ]);
         }
 
-        \Illuminate\Support\Facades\DB::table('user_video_lists')->where('user_id', $user->id)->delete();
+        $userId = $user->id;
+        $avatarPath = $user->avatar;
+
+        if (filled($avatarPath) && str_starts_with((string) $avatarPath, 'avatars/')) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete((string) $avatarPath);
+        }
+
+        \Illuminate\Support\Facades\DB::table('user_video_lists')->where('user_id', $userId)->delete();
+        \Illuminate\Support\Facades\DB::table('video_progresses')->where('user_id', $userId)->delete();
+        \Illuminate\Support\Facades\DB::table('notifications')
+            ->where('notifiable_type', \App\Models\User::class)
+            ->where('notifiable_id', $userId)
+            ->delete();
+        \Illuminate\Support\Facades\DB::table('two_factor_trusted_devices')->where('user_id', $userId)->delete();
+
+        try {
+            \Illuminate\Support\Facades\DB::table('poll_votes')
+                ->where('user_id', $userId)
+                ->update(['user_id' => null, 'visitor_id' => null]);
+        } catch (\Throwable) {
+            \Illuminate\Support\Facades\DB::table('poll_votes')->where('user_id', $userId)->delete();
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $userId)->delete();
+        }
 
         \Illuminate\Support\Facades\Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        // Anonimiza logs (incluindo o evento de logout recem-registrado) para nao reter IP/User-Agent vinculados
+        try {
+            \Illuminate\Support\Facades\DB::table('activity_logs')
+                ->where('user_id', $userId)
+                ->update([
+                    'user_id' => null,
+                    'ip_address' => null,
+                    'user_agent' => null,
+                    'properties' => null,
+                ]);
+        } catch (\Throwable) {
+            \Illuminate\Support\Facades\DB::table('activity_logs')->where('user_id', $userId)->delete();
+        }
 
         $user->delete();
 

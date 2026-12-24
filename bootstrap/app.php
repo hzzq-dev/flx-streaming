@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->web(append: [\Illuminate\Session\Middleware\AuthenticateSession::class]);
         $middleware->validateCsrfTokens(except: ['csp-report']);
+        $middleware->encryptCookies(except: ['flx_consent']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

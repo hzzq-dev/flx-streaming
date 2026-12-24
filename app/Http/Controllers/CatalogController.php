@@ -641,12 +641,21 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
             'categorias' => $video->category?->slug,
         ]);
 
-        $buildVastUrl = function (string $correlatorSuffix) use ($vastAdUnit, $watchUrl, $custParams): string {
+        $isMinor = (bool) $request->user()?->isMinor();
+        $isKids = (bool) $video->is_kids;
+        $rawConsent = $request->cookie('flx_consent') ?? ($_COOKIE['flx_consent'] ?? null);
+        $consent = is_string($rawConsent) ? json_decode(urldecode($rawConsent), true) : null;
+        $adsPersonalized = ! $isMinor && ! $isKids && is_array($consent) && (($consent['ads'] ?? false) === true);
+
+        $tfcd = ($isMinor || $isKids) ? 1 : 0;
+        $npa = $adsPersonalized ? 0 : 1;
+
+        $buildVastUrl = function (string $correlatorSuffix) use ($vastAdUnit, $watchUrl, $custParams, $tfcd, $npa): string {
             return 'https://pubads.g.doubleclick.net/gampad/ads'
                 . '?iu=' . rawurlencode($vastAdUnit)
                 . '&description_url=' . rawurlencode($watchUrl)
                 . '&url=' . rawurlencode($watchUrl)
-                . '&tfcd=0&npa=0&sz=640x480'
+                . '&tfcd=' . $tfcd . '&npa=' . $npa . '&sz=640x480'
                 . '&cust_params=' . rawurlencode(http_build_query($custParams))
                 . '&gdfp_req=1&unviewed_position_start=1&output=vast&env=vp&impl=s&nofb=1'
                 . '&correlator=' . time() . $correlatorSuffix;
@@ -682,6 +691,8 @@ return compact('liveVideos', 'promoBanners', 'featuredVideos', 'categories', 'sp
 
         return response($xml, 200)
             ->header('Content-Type', 'application/xml; charset=UTF-8')
+            ->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('Vary', 'Cookie')
             ->header('Access-Control-Allow-Origin', '*')
             ->header('Access-Control-Allow-Methods', 'GET, OPTIONS');
     }

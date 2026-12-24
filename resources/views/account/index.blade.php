@@ -668,18 +668,18 @@
               </select>
             </div>
 
-            <div>
-              <label for="sexual_orientation" class="block text-xs font-semibold text-gray-300 mb-1.5">
-                Orientação sexual <span class="text-gray-500 font-normal">(opcional)</span>
+            @if(filled($user->sexual_orientation))
+            <div class="sm:col-span-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div class="font-semibold mb-1">Dado sensível registrado anteriormente (LGPD)</div>
+              <p class="text-amber-100/80 mb-2">
+                A plataforma não solicita mais orientação sexual. Registro atual na sua conta: <strong>{{ $user->sexual_orientation }}</strong>.
+              </p>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-amber-100">
+                <input type="checkbox" name="clear_sexual_orientation" value="1" class="rounded border-white/20 bg-zinc-900 text-red-600">
+                <span>Remover este dado da minha conta ao salvar</span>
               </label>
-              <select id="sexual_orientation" name="sexual_orientation"
-                      class="w-full bg-zinc-900 border border-white/15 focus:border-red-500 focus:outline-none rounded-xl px-3 py-2.5 text-sm">
-                <option value="">Prefiro não informar</option>
-                @foreach($orientations as $orientation)
-                  <option value="{{ $orientation }}" @selected(old('sexual_orientation', $user->sexual_orientation) === $orientation)>{{ $orientation }}</option>
-                @endforeach
-              </select>
             </div>
+            @endif
           </div>
 
           <button type="submit"
