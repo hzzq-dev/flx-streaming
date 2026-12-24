@@ -584,6 +584,7 @@
   let imaInitialized = false;
   let imaAdsLoader = null;
   let imaAdsManager = null;
+  let activeImaSkipHandler = null;
   let imaTimeout = null;
   let imaSkipTimer = null;
 
@@ -886,10 +887,13 @@
 
     return new Promise((resolve) => {
       let settled = false;
+      let imaSkipping = false;
+      activeImaSkipHandler = null;
 
       const finishToTrack = () => {
         if (settled) return;
         settled = true;
+        activeImaSkipHandler = null;
         cleanupIma();
         if (slot === 'midroll') tracksPlayedSinceAd = 0;
         playTrackDirectly(nextIndex);
@@ -899,6 +903,7 @@
       const failToFallback = () => {
         if (settled) return;
         settled = true;
+        activeImaSkipHandler = null;
         cleanupIma();
         isPlayingAd = false;
         resolve(false);
@@ -943,7 +948,7 @@
               let imaAdDur = 0;
 
               const syncImaSkipUi = (currentTimeOverride) => {
-                if (!imaAdsManager || !isPlayingIma) return;
+                if (!imaAdsManager || !isPlayingIma || imaSkipping || settled) return;
                 const canSkip = typeof imaAdsManager.getAdSkippableState === 'function' && imaAdsManager.getAdSkippableState();
                 if (canSkip) {
                   btnSkipAd.textContent = 'Pular anúncio';
@@ -1005,6 +1010,30 @@
                 syncImaSkipUi();
               });
 
+              activeImaSkipHandler = () => {
+                if (settled || imaSkipping) return;
+                imaSkipping = true;
+                btnSkipAd.disabled = true;
+                btnSkipAd.textContent = 'Pulando...';
+                try {
+                  if (imaAdsManager && typeof imaAdsManager.skip === 'function') {
+                    imaAdsManager.skip();
+                  }
+                } catch (e) {}
+                setTimeout(() => {
+                  if (settled) return;
+                  try {
+                    if (imaAdsManager && typeof imaAdsManager.stop === 'function') {
+                      imaAdsManager.stop();
+                    }
+                  } catch (e) {}
+                  if (!settled) {
+                    finishToTrack();
+                  }
+                }, 180);
+              };
+
+              imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.SKIPPED, finishToTrack);
               imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, finishToTrack);
               imaAdsManager.addEventListener(window.google.ima.AdEvent.Type.ALL_ADS_COMPLETED, finishToTrack);
               imaAdsManager.addEventListener(window.google.ima.AdErrorEvent.Type.AD_ERROR, failToFallback);
@@ -1174,13 +1203,27 @@
     btnRepeat.classList.toggle('is-on', isRepeat);
   });
 
-  btnSkipAd.addEventListener('click', () => {
-    if (!isPlayingAd) return;
+  btnSkipAd.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isPlayingAd || btnSkipAd.disabled) return;
     if (isPlayingIma && imaAdsManager) {
-      try { imaAdsManager.skip(); } catch (e) {}
+      if (typeof activeImaSkipHandler === 'function') {
+        activeImaSkipHandler();
+        return;
+      }
+      try { imaAdsManager.skip(); } catch (err) {}
+      try { imaAdsManager.stop(); } catch (err) {}
+      if (pendingTrackIndex !== null) {
+        const nextIdx = pendingTrackIndex;
+        pendingTrackIndex = null;
+        cleanupIma();
+        playTrackDirectly(nextIdx);
+      }
       return;
     }
     if (pendingTrackIndex !== null) {
+      btnSkipAd.disabled = true;
       const nextIdx = pendingTrackIndex;
       pendingTrackIndex = null;
       playTrackDirectly(nextIdx);

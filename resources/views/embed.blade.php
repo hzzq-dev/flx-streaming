@@ -76,6 +76,7 @@
       <script src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
       <script src="https://cdn.jsdelivr.net/npm/videojs-contrib-ads@7.5.2/dist/videojs-contrib-ads.min.js"></script>
       <script src="https://cdn.jsdelivr.net/npm/videojs-ima@2.3.0/dist/videojs.ima.min.js"></script>
+      <script src="{{ asset('js/video-ima-skip.js') }}?v={{ filemtime(public_path('js/video-ima-skip.js')) }}"></script>
     @endif
 
     <script>
@@ -111,11 +112,18 @@
       const adTagUrl = buildEmbedAdTagUrl();
 
       if (adsEnabled && typeof google !== 'undefined' && google.ima && typeof player.ima === 'function') {
+        const imaSkipCtrl = typeof window.flxAttachVideoImaSkip === 'function'
+          ? window.flxAttachVideoImaSkip(player)
+          : null;
+
         player.ima({
           id: 'meu-player',
           adTagUrl: adTagUrl,
           locale: 'pt_br',
-          debug: false
+          debug: false,
+          adsManagerLoadedCallback: () => {
+            if (imaSkipCtrl) imaSkipCtrl.tryGrabManager();
+          }
         });
       }
     </script>

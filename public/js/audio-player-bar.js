@@ -337,6 +337,7 @@
     function startMainTrack(track) {
         isLoadingGamAd = false;
         isRestoringSession = false;
+        activeGamSkipHandler = null;
         hideAudioError();
         destroyGamManager();
         stopHeartbeatLoop();
@@ -536,12 +537,27 @@
     }
 
     var isLoadingGamAd = false;
+    var activeGamSkipHandler = null;
 
     function requestGamAudioAd(track) {
         destroyGamManager();
         const reqId = gamRequestToken;
         const reqStartMs = Date.now();
+        let gamFinished = false;
+        let gamSkipping = false;
         isLoadingGamAd = true;
+        pendingMainTrack = track;
+        activeGamSkipHandler = null;
+
+        const finishGamAd = (reason) => {
+            if (gamFinished || reqId !== gamRequestToken) return;
+            gamFinished = true;
+            activeGamSkipHandler = null;
+            logImaDebug('IMA finish (' + reason + ')');
+            isLoadingGamAd = false;
+            isPlayingGamAd = false;
+            startMainTrack(track);
+        };
         hideAudioError();
         stopHeartbeatLoop();
         audio.pause();
@@ -571,6 +587,9 @@
             } else if (errEvent) {
                 logImaDebug('IMA fallback +' + elapsedMs + 'ms: ' + (errEvent.message || errEvent));
             }
+            if (gamFinished) return;
+            gamFinished = true;
+            activeGamSkipHandler = null;
             isLoadingGamAd = false;
             destroyGamManager();
             tryLocalPrerollOrMain(track);
@@ -621,7 +640,7 @@
                 const gamAdDuration = (ad && typeof ad.getDuration === 'function') ? Number(ad.getDuration()) : 0;
 
                 const syncGamSkipUi = () => {
-                    if (!imaAdsManager || !isPlayingGamAd) return;
+                    if (!imaAdsManager || !isPlayingGamAd || gamSkipping || gamFinished) return;
                     const canSkipNow = typeof imaAdsManager.getAdSkippableState === 'function' && imaAdsManager.getAdSkippableState();
                     if (canSkipNow) {
                         skipBtn.textContent = 'Pular anúncio';
@@ -653,17 +672,40 @@
                 }, 500);
             });
 
+            activeGamSkipHandler = () => {
+                if (gamFinished || gamSkipping || reqId !== gamRequestToken) return;
+                gamSkipping = true;
+                skipBtn.disabled = true;
+                skipBtn.textContent = 'Pulando...';
+                try {
+                    if (imaAdsManager && typeof imaAdsManager.skip === 'function') {
+                        imaAdsManager.skip();
+                    }
+                } catch (e) {}
+                setTimeout(() => {
+                    if (gamFinished || reqId !== gamRequestToken) return;
+                    try {
+                        if (imaAdsManager && typeof imaAdsManager.stop === 'function') {
+                            imaAdsManager.stop();
+                        }
+                    } catch (e) {}
+                    if (!gamFinished && reqId === gamRequestToken) {
+                        finishGamAd('forced-skip');
+                    }
+                }, 180);
+            };
+
+            imaAdsManager.addEventListener(google.ima.AdEvent.Type.SKIPPED, () => {
+                finishGamAd('skipped');
+            });
+
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.ALL_ADS_COMPLETED, () => {
-                if (reqId !== gamRequestToken) return;
-                isLoadingGamAd = false;
-                startMainTrack(track);
+                finishGamAd('all-ads-completed');
             });
 
             imaAdsManager.addEventListener(google.ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, () => {
-                if (reqId !== gamRequestToken) return;
                 if (isPlayingGamAd) {
-                    isLoadingGamAd = false;
-                    startMainTrack(track);
+                    finishGamAd('content-resume');
                 }
             });
 
@@ -1126,13 +1168,24 @@
         showAudioError('Não foi possível reproduzir o áudio. Verifique sua conexão ou tente novamente.');
     });
 
-    skipBtn.addEventListener('click', () => {
+    skipBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         if (skipBtn.disabled) return;
         if (isPlayingGamAd && imaAdsManager) {
-            try { imaAdsManager.skip(); } catch (e) {}
+            if (typeof activeGamSkipHandler === 'function') {
+                activeGamSkipHandler();
+                return;
+            }
+            try { imaAdsManager.skip(); } catch (err) {}
+            try { imaAdsManager.stop(); } catch (err) {}
+            if (pendingMainTrack) {
+                startMainTrack(pendingMainTrack);
+            }
             return;
         }
         if (isPlayingPreroll && pendingMainTrack) {
+            skipBtn.disabled = true;
             startMainTrack(pendingMainTrack);
         }
     });

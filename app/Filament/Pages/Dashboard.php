@@ -19,9 +19,11 @@ class Dashboard extends BaseDashboard
         return $schema
             ->components([
                 Section::make()
+                    ->compact()
                     ->schema([
                         Select::make('period')
                             ->label('Período das métricas')
+                            ->inlineLabel()
                             ->options([
                                 'all' => 'Todo o período (acumulado)',
                                 'today' => 'Hoje',
@@ -34,13 +36,15 @@ class Dashboard extends BaseDashboard
                             ->live(),
 
                         DatePicker::make('start_date')
-                            ->label('Data inicial')
+                            ->label('De')
+                            ->inlineLabel()
                             ->default(now()->subDays(7)->toDateString())
                             ->visible(fn (Get $get): bool => $get('period') === 'custom')
                             ->live(),
 
                         DatePicker::make('end_date')
-                            ->label('Data final')
+                            ->label('Até')
+                            ->inlineLabel()
                             ->default(now()->toDateString())
                             ->visible(fn (Get $get): bool => $get('period') === 'custom')
                             ->live(),
