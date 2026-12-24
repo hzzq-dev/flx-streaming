@@ -1638,14 +1638,19 @@
     };
 
 document.addEventListener('keydown', (e) => {
-      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (e.target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'ArrowRight') {
+        e.preventDefault();
         goNextPage();
       } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
         goPrevPage();
       } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
         setZoomAt(zoom + 0.4, null, null, true);
       } else if (e.key === '-') {
+        e.preventDefault();
         setZoomAt(zoom - 0.4, null, null, true);
       } else if (e.key === '0' || e.key === 'Escape') {
         if (zoom > 1.02) resetZoom(true); else if (isPseudoFs) togglePseudoFullscreen();

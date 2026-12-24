@@ -420,3 +420,16 @@
   })();
 </script>
 @endif
+
+<style id="flx-nav-caret-guard">
+  header, header a, header button, nav a, nav button {
+    caret-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  header input, header textarea, nav input, nav textarea {
+    caret-color: auto;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+</style>
