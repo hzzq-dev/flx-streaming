@@ -30,6 +30,7 @@ class CatalogController
                 ->with('category')
                 ->orderBy('sort_order')
                 ->latest()
+                ->take(12)
                 ->get();
 
             $promoBanners = HeroBanner::visibleNow()
