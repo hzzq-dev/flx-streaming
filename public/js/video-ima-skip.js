@@ -8,7 +8,19 @@
         const style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = `
-            .video-js .flx-vjs-skip-dock {
+            .video-js.vjs-ad-playing .ima-skip-container,
+            .video-js.vjs-ad-playing .ima-skip-button,
+            .video-js.vjs-ad-playing [class*="skip-button"],
+            .video-js.vjs-ad-playing [class*="skipButton"],
+            .video-js.vjs-ad-playing [class*="videoAdUiSkip"],
+            .video-js.vjs-ad-playing [id*="skip"],
+            .video-js.vjs-ad-playing [data-testid*="skip"] {
+                opacity: 0 !important;
+                pointer-events: none !important;
+                visibility: hidden !important;
+            }
+
+.video-js .flx-vjs-skip-dock {
                 --flx-skip-right: 0px;
                 --flx-skip-bottom: 34px;
                 position: absolute !important;
@@ -22,11 +34,11 @@
                 min-height: 54px !important;
                 padding: 8px 14px !important;
                 box-sizing: border-box !important;
-                background: #09090b !important;
-                border: 1px solid rgba(255, 255, 255, 0.14) !important;
+                background: transparent !important;
+                border: 0 !important;
                 border-right: 0 !important;
                 border-radius: 12px 0 0 12px !important;
-                box-shadow: -4px 8px 24px rgba(0, 0, 0, 0.55) !important;
+                box-shadow: none !important;
                 pointer-events: auto !important;
             }
             .video-js button.flx-vjs-skip-btn {
@@ -67,31 +79,7 @@
                 transform: none !important;
             }
             @media (max-width: 640px) {
-                .video-js.vjs-ad-playing .ima-skip-container,
-                .video-js.vjs-ad-playing .ima-skip-button,
-                .video-js.vjs-ad-playing [class*="skip-button"],
-                .video-js.vjs-ad-playing [class*="skipButton"],
-                .video-js.vjs-ad-playing [class*="videoAdUiSkip"],
-                .video-js.vjs-ad-playing [id*="skip"],
-                .video-js.vjs-ad-playing [data-testid*="skip"] {
-                    opacity: 0 !important;
-                    pointer-events: none !important;
-                    visibility: hidden !important;
-                }
-                .video-js.vjs-ad-playing .flx-vjs-skip-dock::before {
-                    content: "";
-                    position: absolute;
-                    top: -1px;
-                    bottom: -1px;
-                    right: 100%;
-                    width: 82px;
-                    background: #09090b;
-                    border: 1px solid rgba(255, 255, 255, 0.14);
-                    border-right: 0;
-                    border-radius: 12px 0 0 12px;
-                    pointer-events: none;
-                }
-                .video-js .flx-vjs-skip-dock {
+.video-js .flx-vjs-skip-dock {
                     --flx-skip-bottom: 30px;
                     min-width: 156px !important;
                     min-height: 46px !important;
