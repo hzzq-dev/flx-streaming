@@ -8,6 +8,8 @@ use \App\Traits\LogsActivity;
 
 class Series extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'title',
         'slug',

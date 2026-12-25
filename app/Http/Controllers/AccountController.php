@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\SiteSetting;
+use App\Models\TwoFactorTrustedDevice;
 use App\Models\Video;
 use App\Support\TwoFactorAuth;
 use Illuminate\Http\JsonResponse;
@@ -401,6 +402,7 @@ class AccountController
         ]);
 
         \Illuminate\Support\Facades\Auth::logoutOtherDevices((string) $request->input('password'));
+        TwoFactorTrustedDevice::where('user_id', $request->user()->id)->delete();
 
         return redirect()
             ->route('account.index', ['aba' => 'senha'])

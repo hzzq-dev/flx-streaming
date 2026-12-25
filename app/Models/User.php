@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Crypt;
 
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
+    use LogsActivity;
+
     use HasFactory, Notifiable;
 
     protected $fillable = [
