@@ -27,3 +27,12 @@ yarn-error.log
 *.zip
 00000PLAY00000/
 /package-lock.json
+public/favicon.ico
+public/favicon.png
+public/icons/apple-touch-icon.png
+public/icons/icon-192.png
+public/icons/icon-512.png
+public/icons/icon-maskable-192.png
+public/icons/icon-maskable-512.png
+public/manifest.webmanifest
+public/sw.js
