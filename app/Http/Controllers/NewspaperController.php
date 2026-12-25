@@ -152,10 +152,9 @@ class NewspaperController
         ]);
 
         if ($isPublished) {
-            $etag = md5_file($absPath);
-            if ($etag !== false) {
-                $response->setEtag($etag);
-            }
+            $mtime = @filemtime($absPath) ?: 0;
+            $size = @filesize($absPath) ?: 0;
+            $response->setEtag(md5($relPath . '|' . $mtime . '|' . $size));
             $response->setPublic()->setMaxAge(86400);
             $response->isNotModified($request);
         } else {

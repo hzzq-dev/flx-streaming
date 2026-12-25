@@ -1215,6 +1215,30 @@
       });
     }
 
+    let pageImgs = [];
+
+    function hydrateNearbyPages(centerIdx) {
+      if (!pageImgs.length) return;
+      const base = Math.max(0, Math.min(totalPages - 1, Number(centerIdx) || 0));
+      const offsets = [0, 1, -1, 2, 3, -2, 4, 5, -3];
+      offsets.forEach((off, order) => {
+        const i = base + off;
+        if (i < 0 || i >= pageImgs.length) return;
+        const img = pageImgs[i];
+        if (!img || img.dataset.loaded === '1' || !img.dataset.src) return;
+        img.dataset.loaded = '1';
+        const load = () => {
+          if (order <= 2) img.fetchPriority = 'high';
+          img.src = img.dataset.src;
+        };
+        if (order <= 2) {
+          load();
+        } else {
+          setTimeout(load, (order - 2) * 90);
+        }
+      });
+    }
+
     function buildFlipbook() {
       resetZoom(false);
 
@@ -1232,6 +1256,7 @@
       bookEl.className = 'flx-flip-book';
       centerShift.appendChild(bookEl);
 
+      pageImgs = [];
       const frag = document.createDocumentFragment();
       pages.forEach((p, idx) => {
         const div = document.createElement('div');
@@ -1239,14 +1264,24 @@
         div.dataset.density = (idx === 0 || idx === totalPages - 1) ? 'hard' : 'soft';
 
         const img = document.createElement('img');
-        img.src = p.image;
+        img.dataset.src = p.image;
         img.alt = editionTitle + ' — Página ' + p.number;
-        img.loading = Math.abs(idx - currentIndex) <= 3 ? 'eager' : 'lazy';
         img.decoding = 'async';
+        img.addEventListener('error', () => {
+          const tries = parseInt(img.dataset.retry || '0', 10);
+          if (tries >= 3 || !img.dataset.src) return;
+          img.dataset.retry = String(tries + 1);
+          const sep = img.dataset.src.includes('?') ? '&' : '?';
+          setTimeout(() => {
+            img.src = img.dataset.src + sep + '_r=' + (tries + 1);
+          }, 500 * (tries + 1));
+        });
+        pageImgs[idx] = img;
         div.appendChild(img);
         frag.appendChild(div);
       });
       bookEl.appendChild(frag);
+      hydrateNearbyPages(currentIndex);
 
       const dims = computePageSize();
       shell.classList.toggle('is-single-mode', isSingleMode);
@@ -1273,6 +1308,7 @@
       pageFlip.loadFromHTML(bookEl.querySelectorAll('.flx-flip-page'));
       pageFlip.on('flip', (e) => {
         resetZoom(false);
+        hydrateNearbyPages(e.data);
         syncUI(e.data);
       });
       syncUI(currentIndex);
@@ -1293,6 +1329,7 @@
     }
 
     function goToPage(idx, dir) {
+      hydrateNearbyPages(idx);
       const safe = Math.max(0, Math.min(totalPages - 1, idx));
       if (safe === currentIndex && pageFlip) return;
       const slideDir = dir || (safe < currentIndex ? 'prev' : 'next');
