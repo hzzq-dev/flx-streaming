@@ -71,10 +71,25 @@
                 .video-js.vjs-ad-playing .ima-skip-button,
                 .video-js.vjs-ad-playing [class*="skip-button"],
                 .video-js.vjs-ad-playing [class*="skipButton"],
+                .video-js.vjs-ad-playing [class*="videoAdUiSkip"],
+                .video-js.vjs-ad-playing [id*="skip"],
                 .video-js.vjs-ad-playing [data-testid*="skip"] {
                     opacity: 0 !important;
                     pointer-events: none !important;
                     visibility: hidden !important;
+                }
+                .video-js.vjs-ad-playing .flx-vjs-skip-dock::before {
+                    content: "";
+                    position: absolute;
+                    top: -1px;
+                    bottom: -1px;
+                    right: 100%;
+                    width: 82px;
+                    background: #09090b;
+                    border: 1px solid rgba(255, 255, 255, 0.14);
+                    border-right: 0;
+                    border-radius: 12px 0 0 12px;
+                    pointer-events: none;
                 }
                 .video-js .flx-vjs-skip-dock {
                     --flx-skip-bottom: 30px;
