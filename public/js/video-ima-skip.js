@@ -67,6 +67,15 @@
                 transform: none !important;
             }
             @media (max-width: 640px) {
+                .video-js.vjs-ad-playing .ima-skip-container,
+                .video-js.vjs-ad-playing .ima-skip-button,
+                .video-js.vjs-ad-playing [class*="skip-button"],
+                .video-js.vjs-ad-playing [class*="skipButton"],
+                .video-js.vjs-ad-playing [data-testid*="skip"] {
+                    opacity: 0 !important;
+                    pointer-events: none !important;
+                    visibility: hidden !important;
+                }
                 .video-js .flx-vjs-skip-dock {
                     --flx-skip-bottom: 30px;
                     min-width: 156px !important;

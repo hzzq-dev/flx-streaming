@@ -92,7 +92,7 @@
       </p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3.5">
       @foreach($stations as $station)
         @php
           $currentProgram = method_exists($station, 'currentProgram') ? $station->currentProgram() : null;
@@ -110,17 +110,17 @@
             </div>
           @endif
 
-          <div class="p-4 flex-1 flex flex-col gap-3">
+          <div class="p-3 flex-1 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
                 @if(!empty($station->logo_src))
                   <img src="{{ $station->logo_src }}" alt="Logo {{ $station->name }}"
-                       class="w-9 h-9 rounded-lg object-contain bg-[#0f1117] border border-white/10 p-1 shrink-0">
+                       class="w-7 h-7 rounded-md object-contain bg-[#0f1117] border border-white/10 p-0.5 shrink-0">
                 @endif
-                <h2 class="text-base font-bold truncate">{{ $station->name }}</h2>
+                <h2 class="text-sm font-bold truncate">{{ $station->name }}</h2>
               </div>
               @if($station->is_live_enabled && !empty($station->stream_url))
-                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-600/15 text-red-400 shrink-0">
+                <span class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-red-600/15 text-red-400 shrink-0">
                   AO VIVO
                 </span>
               @endif
@@ -128,7 +128,7 @@
 
             @if($currentProgram)
               @php $progPct = $currentProgram->progressPercent(); @endphp
-              <div class="text-xs bg-amber-500/10 border border-amber-500/25 text-amber-300 rounded-lg px-3 py-2">
+              <div class="text-[11px] bg-amber-500/10 border border-amber-500/25 text-amber-300 rounded-lg px-2.5 py-1.5">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <span>
                     <strong>{{ $currentProgram->program_name }}</strong>
@@ -136,7 +136,7 @@
                       <span class="text-gray-300 font-normal">— {{ $currentProgram->host_name }}</span>
                     @endif
                   </span>
-                  <span class="text-[11px] text-gray-400 font-normal whitespace-nowrap">
+                  <span class="text-[10px] text-gray-400 font-normal whitespace-nowrap">
                     {{ substr((string) $currentProgram->start_time, 0, 5) }}–{{ substr((string) $currentProgram->end_time, 0, 5) }}
                   </span>
                 </div>
@@ -160,7 +160,7 @@
             @endif
 
             @if($nextProgram)
-              <div class="text-[11px] text-gray-400 flex items-baseline justify-between gap-2 px-2">
+              <div class="text-[10px] text-gray-400 flex items-baseline justify-between gap-2 px-1">
                 <span class="truncate">
                   <strong class="text-gray-300">A seguir:</strong>
                   {{ $nextProgram->program_name }}
@@ -172,7 +172,7 @@
               @if($station->is_live_enabled && !empty($station->stream_url))
                 <button
                   type="button"
-                  class="js-play-audio inline-flex items-center justify-center gap-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer" @if($stationColor) style="background-color: {{ $stationColor }} !important;" @endif
+                  class="js-play-audio inline-flex items-center justify-center gap-1 bg-red-600 hover:bg-red-500 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer" @if($stationColor) style="background-color: {{ $stationColor }} !important;" @endif
                   data-kind="station"
                   data-id="{{ $station->id }}"
                   data-station-id="{{ $station->id }}"
