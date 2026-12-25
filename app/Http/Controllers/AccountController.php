@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -388,6 +389,13 @@ class AccountController
             'password.min' => 'A nova senha deve ter no mínimo 10 caracteres, com letras e números.',
         ]);
 
+        $pwdKey = 'pwd_action_pass:' . $request->user()->id . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($pwdKey, 5)) {
+            $seconds = RateLimiter::availableIn($pwdKey);
+            return back()->withErrors(['current_password' => "Muitas tentativas. Aguarde {$seconds}s."]);
+        }
+        RateLimiter::hit($pwdKey, 900);
+
         $request->user()->update([
             'password' => $request->input('password'),
         ]);
@@ -518,6 +526,13 @@ class AccountController
             'confirm_delete.accepted' => 'Marque a caixa de confirmação para excluir sua conta.',
         ]);
 
+        $delKey = 'pwd_action_del:' . $request->user()->id . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($delKey, 5)) {
+            $seconds = RateLimiter::availableIn($delKey);
+            return back()->withErrors(['delete_password' => "Muitas tentativas. Aguarde {$seconds}s."]);
+        }
+        RateLimiter::hit($delKey, 900);
+
         $user = $request->user();
 
         if ($user->is_admin && \App\Models\User::where('is_admin', true)->count() <= 1) {
@@ -574,7 +589,7 @@ class AccountController
 
         // 3. Upload de foto própria (recorte quadrado 256x256 via GD)
         $request->validate([
-            'avatar_file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'avatar_file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:max_width=2048,max_height=2048'],
         ], [
             'avatar_file.required' => 'Escolha uma imagem para enviar.',
             'avatar_file.image' => 'O arquivo precisa ser uma imagem válida.',
