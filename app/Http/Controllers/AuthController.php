@@ -111,7 +111,14 @@ class AuthController
 
         $inputCode = trim((string) $request->input('code'));$secret = $user->getDecryptedTwoFactorSecret();$valid = false;
 
-        if ($secret && TwoFactorAuth::verifyCode($secret, $inputCode)) {$valid = true;
+        if ($secret && TwoFactorAuth::verifyCode($secret, $inputCode)) {
+            $totpReplayKey = "2fa_totp_used:" . $user->id . ":" . hash("sha256", $secret . "|" . preg_replace("/\s+/", "", $inputCode));
+            if (! \Illuminate\Support\Facades\Cache::add($totpReplayKey, true, now()->addSeconds(90))) {
+                \Illuminate\Support\Facades\RateLimiter::hit($twoFaKey, 900);
+                \Illuminate\Support\Facades\RateLimiter::hit($twoFaUserKey, 900);
+                return back()->withErrors(["code" => "Este código 2FA já foi utilizado. Aguarde o próximo código."]);
+            }
+            $valid = true;
         } else {
             $normalizedRecovery = strtoupper(preg_replace('/\s+/', '', $inputCode));
             $recoveryCodes = $user->getDecryptedRecoveryCodes();
